@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, created_at, image_paths, ingredients(count)')
+    .select('id, title, description, servings, created_at, image_paths, ingredients(count)')
     .order('created_at', { ascending: false })
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
     id: r.id,
     title: r.title,
     description: r.description,
+    servings: r.servings,
     created_at: r.created_at,
     ingredientCount: r.ingredients?.[0]?.count ?? 0,
     imageUrls: (r.image_paths ?? []).map(toUrl),

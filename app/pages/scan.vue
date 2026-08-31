@@ -2,7 +2,7 @@
 interface ScannedItem {
   name: string
   quantity: number | null
-  unit: string | null
+  unit: string
 }
 
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -140,9 +140,9 @@ async function confirm() {
           <label class="label" :for="`q-${index}`">Qty</label>
           <input :id="`q-${index}`" v-model.number="item.quantity" type="number" step="any" min="0" class="input" />
         </div>
-        <div class="w-24">
+        <div class="w-28">
           <label class="label" :for="`u-${index}`">Unit</label>
-          <input :id="`u-${index}`" v-model="item.unit" class="input" />
+          <UnitInput v-model="item.unit" :input-id="`u-${index}`" />
         </div>
         <button type="button" class="btn-danger mb-0.5" @click="removeItem(index)">✕</button>
       </div>

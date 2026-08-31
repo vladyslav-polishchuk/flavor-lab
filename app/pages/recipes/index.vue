@@ -41,9 +41,12 @@ async function remove(id: string) {
             {{ r.title }}
           </NuxtLink>
           <p v-if="r.description" class="mt-1 text-sm text-slate-500">{{ r.description }}</p>
+          <p v-else class="mt-1 text-sm italic text-slate-300">No description added yet.</p>
         </div>
         <div class="mt-4 flex items-center justify-between">
-          <span class="text-xs text-slate-400">{{ r.ingredientCount }} ingredients</span>
+          <span class="text-xs text-slate-400">
+            {{ r.ingredientCount }} ingredients<template v-if="r.servings"> · serves {{ r.servings }}</template>
+          </span>
           <div class="flex gap-2">
             <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">Open</NuxtLink>
             <button class="btn-danger" @click="remove(r.id)">Delete</button>

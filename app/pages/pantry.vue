@@ -60,9 +60,9 @@ async function remove(id: string) {
         <label class="label" for="qty">Qty</label>
         <input id="qty" v-model.number="newItem.quantity" type="number" step="any" min="0" class="input" />
       </div>
-      <div class="w-24">
+      <div class="w-28">
         <label class="label" for="unit">Unit</label>
-        <input id="unit" v-model="newItem.unit" class="input" placeholder="l" />
+        <UnitInput v-model="newItem.unit" input-id="unit" placeholder="l" />
       </div>
       <button type="submit" class="btn-primary" :disabled="adding || !newItem.name.trim()">Add</button>
     </form>

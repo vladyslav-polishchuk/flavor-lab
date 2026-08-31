@@ -22,6 +22,7 @@ export const recipeInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
   description: z.string().trim().max(2000).nullable().optional(),
   instructions: z.string().trim().max(20000).nullable().optional(),
+  servings: z.number().int().positive().max(1000).nullable().optional(),
   ingredients: z.array(ingredientSchema).max(200).default([]),
   imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
 })

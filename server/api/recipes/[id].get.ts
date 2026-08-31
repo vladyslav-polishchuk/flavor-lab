@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, instructions, created_at, image_paths, ingredients(id, name, quantity, unit)')
+    .select('id, title, description, instructions, servings, created_at, image_paths, ingredients(id, name, quantity, unit)')
     .eq('id', id)
     .single()
 

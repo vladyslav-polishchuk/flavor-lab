@@ -13,7 +13,7 @@ create table if not exists public.recipes (
   title         text not null,
   description   text,
   instructions  text,
-  -- Storage paths of up to 3 main images (ordered; limit enforced in the app).
+  servings      integer,
   image_paths   text[] not null default '{}',
   created_at    timestamptz not null default now()
 );

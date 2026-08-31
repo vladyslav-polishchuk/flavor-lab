@@ -1,8 +1,13 @@
 <script setup lang="ts">
-interface IngredientRow {
+interface IngredientInput {
   name: string
   quantity: number | null
   unit: string | null
+}
+// Rows carry a stable client-side uid so drag-reordering keeps input focus and
+// values attached to the right row (index keys would break during reorder).
+interface IngredientRow extends IngredientInput {
+  uid: string
 }
 interface RecipeImage {
   path: string
@@ -12,7 +17,8 @@ interface RecipePayload {
   title: string
   description: string
   instructions: string
-  ingredients: IngredientRow[]
+  servings: number | null
+  ingredients: IngredientInput[]
   images: RecipeImage[]
 }
 
@@ -24,15 +30,28 @@ const props = defineProps<{
   saving?: boolean
 }>()
 
-const emit = defineEmits<{ submit: [payload: Omit<RecipePayload, 'images'> & { imagePaths: string[] }] }>()
+const emit = defineEmits<{
+  submit: [payload: Omit<RecipePayload, 'images'> & { imagePaths: string[] }]
+}>()
+
+let uidCounter = 0
+function makeRow(partial?: Partial<IngredientInput>): IngredientRow {
+  return {
+    uid: `row-${uidCounter++}`,
+    name: partial?.name ?? '',
+    quantity: partial?.quantity ?? null,
+    unit: partial?.unit ?? '',
+  }
+}
 
 const title = ref(props.initial?.title ?? '')
 const description = ref(props.initial?.description ?? '')
 const instructions = ref(props.initial?.instructions ?? '')
+const servings = ref<number | null>(props.initial?.servings ?? null)
 const ingredients = ref<IngredientRow[]>(
   props.initial?.ingredients?.length
-    ? props.initial.ingredients.map((i) => ({ ...i }))
-    : [{ name: '', quantity: null, unit: '' }],
+    ? props.initial.ingredients.map((i) => makeRow(i))
+    : [makeRow()],
 )
 
 const images = ref<RecipeImage[]>(props.initial?.images ? props.initial.images.map((i) => ({ ...i })) : [])
@@ -47,10 +66,28 @@ const imageGenError = ref('')
 const hasGeneratedImage = computed(() => images.value.some((i) => i.path.includes('/generated/')))
 
 function addRow() {
-  ingredients.value.push({ name: '', quantity: null, unit: '' })
+  ingredients.value.push(makeRow())
 }
 function removeRow(index: number) {
   ingredients.value.splice(index, 1)
+}
+
+// --- Drag & drop reordering (native HTML5) --------------------------------
+const dragIndex = ref<number | null>(null)
+
+function onDragStart(index: number) {
+  dragIndex.value = index
+}
+function onDrop(index: number) {
+  const from = dragIndex.value
+  dragIndex.value = null
+  if (from === null || from === index) return
+  const list = ingredients.value
+  const [moved] = list.splice(from, 1)
+  list.splice(index, 0, moved)
+}
+function onDragEnd() {
+  dragIndex.value = null
 }
 
 async function onImageChange(e: Event) {
@@ -118,10 +155,14 @@ function removeImage(index: number) {
 }
 
 function onSubmit() {
+  const parsedServings =
+    servings.value !== null && Number(servings.value) > 0 ? Number(servings.value) : null
+
   emit('submit', {
     title: title.value.trim(),
     description: description.value.trim(),
     instructions: instructions.value.trim(),
+    servings: parsedServings,
     ingredients: ingredients.value
       .filter((i) => i.name.trim().length > 0)
       .map((i) => ({
@@ -144,6 +185,19 @@ function onSubmit() {
       <div>
         <label class="label" for="description">Description</label>
         <input id="description" v-model="description" class="input" placeholder="A cozy weeknight classic" />
+      </div>
+      <div class="w-40">
+        <label class="label" for="servings">Servings</label>
+        <input
+          id="servings"
+          v-model.number="servings"
+          type="number"
+          min="1"
+          step="1"
+          class="input"
+          placeholder="e.g. 4"
+        />
+        <p class="mt-1 text-xs text-slate-400">How many people it feeds.</p>
       </div>
       <div>
         <label class="label" for="instructions">Instructions</label>
@@ -211,11 +265,31 @@ function onSubmit() {
 
     <div class="card space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-semibold text-slate-900">Ingredients</h2>
+        <div>
+          <h2 class="font-semibold text-slate-900">Ingredients</h2>
+          <p class="text-xs text-slate-400">Drag the handle to reorder.</p>
+        </div>
         <button type="button" class="btn-secondary" @click="addRow">+ Add</button>
       </div>
 
-      <div v-for="(row, index) in ingredients" :key="index" class="flex items-end gap-2">
+      <div
+        v-for="(row, index) in ingredients"
+        :key="row.uid"
+        class="flex items-end gap-2 rounded-lg transition"
+        :class="dragIndex === index ? 'opacity-40' : ''"
+        @dragover.prevent
+        @drop="onDrop(index)"
+      >
+        <button
+          type="button"
+          class="mb-0.5 cursor-move select-none rounded px-1.5 py-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          title="Drag to reorder"
+          draggable="true"
+          @dragstart="onDragStart(index)"
+          @dragend="onDragEnd"
+        >
+          ⠿
+        </button>
         <div class="flex-1">
           <label class="label" :for="`ing-name-${index}`">Name</label>
           <input :id="`ing-name-${index}`" v-model="row.name" class="input" placeholder="Flour" />
@@ -224,9 +298,9 @@ function onSubmit() {
           <label class="label" :for="`ing-qty-${index}`">Qty</label>
           <input :id="`ing-qty-${index}`" v-model.number="row.quantity" type="number" step="any" min="0" class="input" />
         </div>
-        <div class="w-24">
+        <div class="w-28">
           <label class="label" :for="`ing-unit-${index}`">Unit</label>
-          <input :id="`ing-unit-${index}`" v-model="row.unit" class="input" placeholder="g" />
+          <UnitInput v-model="row.unit" :input-id="`ing-unit-${index}`" placeholder="g" />
         </div>
         <button
           type="button"
