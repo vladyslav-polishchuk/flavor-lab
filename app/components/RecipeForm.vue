@@ -22,6 +22,8 @@ interface RecipePayload {
   images: RecipeImage[]
 }
 
+const { t } = useI18n()
+
 const MAX_IMAGES = 3
 
 const props = defineProps<{
@@ -99,7 +101,7 @@ async function onImageChange(e: Event) {
   imageError.value = ''
   const slots = MAX_IMAGES - images.value.length
   if (slots <= 0) {
-    imageError.value = `You can add up to ${MAX_IMAGES} images.`
+    imageError.value = t('recipeForm.maxImages', { max: MAX_IMAGES })
     return
   }
 
@@ -112,10 +114,10 @@ async function onImageChange(e: Event) {
       images.value.push(res)
     }
     if (files.length > slots) {
-      imageError.value = `Only ${MAX_IMAGES} images allowed — extra files were skipped.`
+      imageError.value = t('recipeForm.extraSkipped', { max: MAX_IMAGES })
     }
   } catch (err: any) {
-    imageError.value = err?.statusMessage || err?.message || 'Image upload failed.'
+    imageError.value = err?.statusMessage || err?.message || t('recipeForm.uploadFailed')
   } finally {
     uploading.value = false
   }
@@ -124,15 +126,15 @@ async function onImageChange(e: Event) {
 async function generateImage() {
   imageGenError.value = ''
   if (hasGeneratedImage.value) {
-    imageGenError.value = 'Only one generated image is allowed per recipe.'
+    imageGenError.value = t('recipeForm.onlyOneGenerated')
     return
   }
   if (images.value.length >= MAX_IMAGES) {
-    imageGenError.value = `You can add up to ${MAX_IMAGES} images.`
+    imageGenError.value = t('recipeForm.maxImages', { max: MAX_IMAGES })
     return
   }
   if (!description.value.trim()) {
-    imageGenError.value = 'Add a description first.'
+    imageGenError.value = t('recipeForm.addDescFirst')
     return
   }
 
@@ -144,7 +146,7 @@ async function generateImage() {
     })
     images.value.push(res)
   } catch (err: any) {
-    imageGenError.value = err?.statusMessage || err?.message || 'Image generation failed.'
+    imageGenError.value = err?.statusMessage || err?.message || t('recipeForm.genFailed')
   } finally {
     generating.value = false
   }
@@ -179,15 +181,15 @@ function onSubmit() {
   <form class="space-y-6" @submit.prevent="onSubmit">
     <div class="card space-y-4">
       <div>
-        <label class="label" for="title">Title</label>
-        <input id="title" v-model="title" required class="input" placeholder="Grandma's tomato soup" />
+        <label class="label" for="title">{{ t('recipeForm.titleLabel') }}</label>
+        <input id="title" v-model="title" required class="input" :placeholder="t('recipeForm.titlePlaceholder')" />
       </div>
       <div>
-        <label class="label" for="description">Description</label>
-        <input id="description" v-model="description" class="input" placeholder="A cozy weeknight classic" />
+        <label class="label" for="description">{{ t('recipeForm.descriptionLabel') }}</label>
+        <input id="description" v-model="description" class="input" :placeholder="t('recipeForm.descriptionPlaceholder')" />
       </div>
       <div class="w-40">
-        <label class="label" for="servings">Servings</label>
+        <label class="label" for="servings">{{ t('recipeForm.servingsLabel') }}</label>
         <input
           id="servings"
           v-model.number="servings"
@@ -195,31 +197,31 @@ function onSubmit() {
           min="1"
           step="1"
           class="input"
-          placeholder="e.g. 4"
+          :placeholder="t('recipeForm.servingsPlaceholder')"
         />
-        <p class="mt-1 text-xs text-slate-400">How many people it feeds.</p>
+        <p class="mt-1 text-xs text-slate-400">{{ t('recipeForm.servingsHint') }}</p>
       </div>
       <div>
-        <label class="label" for="instructions">Instructions</label>
-        <textarea id="instructions" v-model="instructions" rows="5" class="input" placeholder="Step by step…" />
+        <label class="label" for="instructions">{{ t('recipeForm.instructionsLabel') }}</label>
+        <textarea id="instructions" v-model="instructions" rows="5" class="input" :placeholder="t('recipeForm.instructionsPlaceholder')" />
       </div>
     </div>
 
     <div class="card space-y-3">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="font-semibold text-slate-900">Images</h2>
-          <p class="text-xs text-slate-400">Add up to {{ MAX_IMAGES }} photos of your dish.</p>
+          <h2 class="font-semibold text-slate-900">{{ t('recipeForm.imagesTitle') }}</h2>
+          <p class="text-xs text-slate-400">{{ t('recipeForm.imagesSubtitle', { max: MAX_IMAGES }) }}</p>
         </div>
         <div class="flex gap-2">
           <button
             type="button"
             class="btn-secondary"
             disabled
-            title="Available with a Premium subscription"
+            :title="t('recipeForm.generatePremium')"
             @click="generateImage"
           >
-            ✨ Generate image
+            {{ t('recipeForm.generateImage') }}
           </button>
           <button
             type="button"
@@ -227,7 +229,7 @@ function onSubmit() {
             :disabled="uploading || generating || images.length >= MAX_IMAGES"
             @click="imageInput?.click()"
           >
-            {{ uploading ? 'Uploading…' : '+ Add image' }}
+            {{ uploading ? t('recipeForm.uploading') : t('recipeForm.addImage') }}
           </button>
         </div>
       </div>
@@ -260,16 +262,16 @@ function onSubmit() {
           </button>
         </div>
       </div>
-      <p v-else class="text-sm text-slate-400">No images yet.</p>
+      <p v-else class="text-sm text-slate-400">{{ t('recipeForm.noImages') }}</p>
     </div>
 
     <div class="card space-y-3">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="font-semibold text-slate-900">Ingredients</h2>
-          <p class="text-xs text-slate-400">Drag the handle to reorder.</p>
+          <h2 class="font-semibold text-slate-900">{{ t('recipeForm.ingredientsTitle') }}</h2>
+          <p class="text-xs text-slate-400">{{ t('recipeForm.dragReorder') }}</p>
         </div>
-        <button type="button" class="btn-secondary" @click="addRow">+ Add</button>
+        <button type="button" class="btn-secondary" @click="addRow">{{ t('recipeForm.addRow') }}</button>
       </div>
 
       <div
@@ -283,7 +285,7 @@ function onSubmit() {
         <button
           type="button"
           class="mb-0.5 cursor-move select-none rounded px-1.5 py-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          title="Drag to reorder"
+          :title="t('recipeForm.dragHandle')"
           draggable="true"
           @dragstart="onDragStart(index)"
           @dragend="onDragEnd"
@@ -291,16 +293,16 @@ function onSubmit() {
           ⠿
         </button>
         <div class="flex-1">
-          <label class="label" :for="`ing-name-${index}`">Name</label>
-          <input :id="`ing-name-${index}`" v-model="row.name" class="input" placeholder="Flour" />
+          <label class="label" :for="`ing-name-${index}`">{{ t('common.name') }}</label>
+          <input :id="`ing-name-${index}`" v-model="row.name" class="input" :placeholder="t('recipeForm.namePlaceholder')" />
         </div>
         <div class="w-20">
-          <label class="label" :for="`ing-qty-${index}`">Qty</label>
+          <label class="label" :for="`ing-qty-${index}`">{{ t('common.qty') }}</label>
           <input :id="`ing-qty-${index}`" v-model.number="row.quantity" type="number" step="any" min="0" class="input" />
         </div>
         <div class="w-28">
-          <label class="label" :for="`ing-unit-${index}`">Unit</label>
-          <UnitInput v-model="row.unit" :input-id="`ing-unit-${index}`" placeholder="g" />
+          <label class="label" :for="`ing-unit-${index}`">{{ t('common.unit') }}</label>
+          <UnitInput v-model="row.unit" :input-id="`ing-unit-${index}`" :placeholder="t('recipeForm.unitPlaceholder')" />
         </div>
         <button
           type="button"
@@ -316,7 +318,7 @@ function onSubmit() {
     <div class="flex justify-end gap-2">
       <slot name="actions" />
       <button type="submit" class="btn-primary" :disabled="saving || !title.trim()">
-        {{ saving ? 'Saving…' : (submitLabel ?? 'Save recipe') }}
+        {{ saving ? t('common.saving') : (submitLabel ?? t('recipeForm.saveRecipe')) }}
       </button>
     </div>
   </form>

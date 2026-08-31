@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const route = useRoute()
 const id = route.params.id as string
 
@@ -32,7 +33,7 @@ async function save(payload: any) {
     editing.value = false
     await refresh()
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || 'Could not save.'
+    errorMsg.value = err?.statusMessage || err?.message || t('recipeDetail.couldNotSave')
   } finally {
     saving.value = false
   }
@@ -42,14 +43,14 @@ async function save(payload: any) {
 <template>
   <div class="space-y-6">
     <div class="flex items-center gap-3">
-      <NuxtLink to="/recipes" class="btn-secondary">← Back</NuxtLink>
+      <NuxtLink to="/recipes" class="btn-secondary">← {{ t('common.back') }}</NuxtLink>
       <h1 class="text-2xl font-bold text-slate-900">
-        {{ editing ? 'Edit recipe' : recipe?.title }}
+        {{ editing ? t('recipeDetail.editRecipe') : recipe?.title }}
       </h1>
     </div>
 
-    <p v-if="pending" class="text-slate-500">Loading…</p>
-    <p v-else-if="error" class="text-red-600">Recipe not found.</p>
+    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
+    <p v-else-if="error" class="text-red-600">{{ t('recipeDetail.notFound') }}</p>
 
     <template v-else-if="recipe">
       <div v-if="!editing" class="space-y-6">
@@ -68,18 +69,18 @@ async function save(payload: any) {
             v-if="recipe.servings"
             class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
           >
-            🍽 Serves {{ recipe.servings }}
+            🍽 {{ t('recipeDetail.serves', { count: recipe.servings }) }}
           </span>
           <p v-if="recipe.description" class="text-slate-600">{{ recipe.description }}</p>
-          <p v-else class="italic text-slate-400">No description added yet.</p>
+          <p v-else class="italic text-slate-400">{{ t('recipeDetail.noDescription') }}</p>
           <div v-if="recipe.instructions">
-            <h2 class="mb-1 font-semibold text-slate-900">Instructions</h2>
+            <h2 class="mb-1 font-semibold text-slate-900">{{ t('recipeDetail.instructions') }}</h2>
             <p class="whitespace-pre-line text-slate-600">{{ recipe.instructions }}</p>
           </div>
         </div>
 
         <div class="card">
-          <h2 class="mb-3 font-semibold text-slate-900">Ingredients</h2>
+          <h2 class="mb-3 font-semibold text-slate-900">{{ t('recipeDetail.ingredients') }}</h2>
           <ul class="divide-y divide-slate-100">
             <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex justify-between py-2">
               <span class="text-slate-700">{{ ing.name }}</span>
@@ -87,20 +88,20 @@ async function save(payload: any) {
                 {{ ing.quantity ?? '' }} {{ ing.unit ?? '' }}
               </span>
             </li>
-            <li v-if="!recipe.ingredients?.length" class="py-2 text-slate-400">No ingredients listed.</li>
+            <li v-if="!recipe.ingredients?.length" class="py-2 text-slate-400">{{ t('recipeDetail.noIngredients') }}</li>
           </ul>
         </div>
 
         <div class="flex justify-end">
-          <button class="btn-primary" @click="editing = true">Edit</button>
+          <button class="btn-primary" @click="editing = true">{{ t('common.edit') }}</button>
         </div>
       </div>
 
       <div v-else class="space-y-4">
         <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
-        <RecipeForm :initial="initial" :saving="saving" submit-label="Save changes" @submit="save">
+        <RecipeForm :initial="initial" :saving="saving" :submit-label="t('recipeDetail.saveChanges')" @submit="save">
           <template #actions>
-            <button type="button" class="btn-secondary" @click="editing = false">Cancel</button>
+            <button type="button" class="btn-secondary" @click="editing = false">{{ t('common.cancel') }}</button>
           </template>
         </RecipeForm>
       </div>

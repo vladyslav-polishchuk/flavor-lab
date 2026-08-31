@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const { data: items, pending, refresh } = await useFetch('/api/stock', { default: () => [] })
 
 const newItem = reactive({ name: '', quantity: 1, unit: '' })
@@ -23,7 +24,7 @@ async function addItem() {
     newItem.unit = ''
     await refresh()
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || 'Could not add item.'
+    errorMsg.value = err?.statusMessage || err?.message || t('pantry.couldNotAdd')
   } finally {
     adding.value = false
   }
@@ -47,33 +48,33 @@ async function remove(id: string) {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Pantry</h1>
-      <p class="mt-1 text-slate-500">What you currently have at home.</p>
+      <h1 class="text-2xl font-bold text-slate-900">{{ t('pantry.title') }}</h1>
+      <p class="mt-1 text-slate-500">{{ t('pantry.subtitle') }}</p>
     </div>
 
     <form class="card flex flex-wrap items-end gap-2" @submit.prevent="addItem">
       <div class="flex-1 min-w-[10rem]">
-        <label class="label" for="name">Item</label>
-        <input id="name" v-model="newItem.name" class="input" placeholder="Milk" />
+        <label class="label" for="name">{{ t('pantry.itemLabel') }}</label>
+        <input id="name" v-model="newItem.name" class="input" :placeholder="t('pantry.itemPlaceholder')" />
       </div>
       <div class="w-24">
-        <label class="label" for="qty">Qty</label>
+        <label class="label" for="qty">{{ t('common.qty') }}</label>
         <input id="qty" v-model.number="newItem.quantity" type="number" step="any" min="0" class="input" />
       </div>
       <div class="w-28">
-        <label class="label" for="unit">Unit</label>
-        <UnitInput v-model="newItem.unit" input-id="unit" placeholder="l" />
+        <label class="label" for="unit">{{ t('common.unit') }}</label>
+        <UnitInput v-model="newItem.unit" input-id="unit" :placeholder="t('pantry.unitPlaceholder')" />
       </div>
-      <button type="submit" class="btn-primary" :disabled="adding || !newItem.name.trim()">Add</button>
+      <button type="submit" class="btn-primary" :disabled="adding || !newItem.name.trim()">{{ t('common.add') }}</button>
     </form>
 
     <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
-    <p v-if="pending" class="text-slate-500">Loading…</p>
+    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
 
     <div v-else-if="items.length === 0" class="card text-center text-slate-500">
       <div class="text-4xl">🥫</div>
-      <p class="mt-2">Your pantry is empty. Add items or scan a receipt.</p>
+      <p class="mt-2">{{ t('pantry.empty') }}</p>
     </div>
 
     <div v-else class="card divide-y divide-slate-100 p-0">

@@ -5,6 +5,8 @@ interface ScannedItem {
   unit: string
 }
 
+const { t } = useI18n()
+
 const fileInput = ref<HTMLInputElement | null>(null)
 const previewUrl = ref('')
 const selectedFile = ref<File | null>(null)
@@ -43,10 +45,10 @@ async function scan() {
       unit: i.unit ?? '',
     }))
     if (items.value.length === 0) {
-      errorMsg.value = 'No products were detected. Try a clearer photo.'
+      errorMsg.value = t('scan.noProducts')
     }
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || 'Scan failed.'
+    errorMsg.value = err?.statusMessage || err?.message || t('scan.scanFailed')
   } finally {
     scanning.value = false
   }
@@ -73,12 +75,12 @@ async function confirm() {
           })),
       },
     })
-    doneMsg.value = `Added ${res.applied} item(s) to your pantry.`
+    doneMsg.value = t('scan.added', { count: res.applied })
     items.value = null
     previewUrl.value = ''
     selectedFile.value = null
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || 'Could not update pantry.'
+    errorMsg.value = err?.statusMessage || err?.message || t('scan.couldNotUpdate')
   } finally {
     confirming.value = false
   }
@@ -88,9 +90,9 @@ async function confirm() {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Scan a receipt</h1>
+      <h1 class="text-2xl font-bold text-slate-900">{{ t('scan.title') }}</h1>
       <p class="mt-1 text-slate-500">
-        Upload a grocery receipt photo and let AI refill your pantry.
+        {{ t('scan.subtitle') }}
       </p>
     </div>
 
@@ -110,17 +112,17 @@ async function confirm() {
       >
         <template v-if="previewUrl">
           <img :src="previewUrl" alt="Receipt preview" class="max-h-72 rounded-lg" />
-          <p class="mt-2 text-sm text-slate-500">Tap to choose a different photo</p>
+          <p class="mt-2 text-sm text-slate-500">{{ t('scan.tapDifferent') }}</p>
         </template>
         <template v-else>
           <div class="text-5xl">📸</div>
-          <p class="mt-2 font-medium text-slate-700">Tap to take or choose a photo</p>
-          <p class="text-xs text-slate-400">JPG, PNG, WebP or HEIC — up to 8MB</p>
+          <p class="mt-2 font-medium text-slate-700">{{ t('scan.tapTakeChoose') }}</p>
+          <p class="text-xs text-slate-400">{{ t('scan.fileHint') }}</p>
         </template>
       </div>
 
       <button class="btn-primary w-full" :disabled="!selectedFile || scanning" @click="scan">
-        {{ scanning ? 'Scanning…' : 'Scan receipt' }}
+        {{ scanning ? t('scan.scanning') : t('scan.scanReceipt') }}
       </button>
     </div>
 
@@ -128,27 +130,27 @@ async function confirm() {
     <p v-if="doneMsg" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ doneMsg }}</p>
 
     <div v-if="items && items.length" class="card space-y-3">
-      <h2 class="font-semibold text-slate-900">Review detected items</h2>
-      <p class="text-sm text-slate-500">Edit anything before adding to your pantry.</p>
+      <h2 class="font-semibold text-slate-900">{{ t('scan.reviewTitle') }}</h2>
+      <p class="text-sm text-slate-500">{{ t('scan.reviewSubtitle') }}</p>
 
       <div v-for="(item, index) in items" :key="index" class="flex items-end gap-2">
         <div class="flex-1">
-          <label class="label" :for="`n-${index}`">Name</label>
+          <label class="label" :for="`n-${index}`">{{ t('common.name') }}</label>
           <input :id="`n-${index}`" v-model="item.name" class="input" />
         </div>
         <div class="w-20">
-          <label class="label" :for="`q-${index}`">Qty</label>
+          <label class="label" :for="`q-${index}`">{{ t('common.qty') }}</label>
           <input :id="`q-${index}`" v-model.number="item.quantity" type="number" step="any" min="0" class="input" />
         </div>
         <div class="w-28">
-          <label class="label" :for="`u-${index}`">Unit</label>
+          <label class="label" :for="`u-${index}`">{{ t('common.unit') }}</label>
           <UnitInput v-model="item.unit" :input-id="`u-${index}`" />
         </div>
         <button type="button" class="btn-danger mb-0.5" @click="removeItem(index)">✕</button>
       </div>
 
       <button class="btn-primary w-full" :disabled="confirming" @click="confirm">
-        {{ confirming ? 'Adding…' : 'Add to pantry' }}
+        {{ confirming ? t('scan.adding') : t('scan.addToPantry') }}
       </button>
     </div>
   </div>

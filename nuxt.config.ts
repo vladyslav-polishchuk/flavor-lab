@@ -3,9 +3,27 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-08-01',
   devtools: { enabled: true },
 
-  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss'],
+  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss', '@nuxtjs/i18n'],
 
   css: ['~/assets/css/main.css'],
+
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'en',
+    // Persist the visitor's choice and fall back to the browser language on
+    // the very first visit.
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'flavor-lab-locale',
+      redirectOn: 'root',
+    },
+    locales: [
+      { code: 'en', name: 'English', language: 'en-US', file: 'en.json' },
+      { code: 'uk', name: 'Українська', language: 'uk-UA', file: 'uk.json' },
+      { code: 'ru', name: 'Русский', language: 'ru-RU', file: 'ru.json' },
+      { code: 'pl', name: 'Polski', language: 'pl-PL', file: 'pl.json' },
+    ],
+  },
 
   // This app is a client-rendered SPA. We only use Nitro server routes for the
   // AI proxy and authenticated data access, never full server-side rendering.

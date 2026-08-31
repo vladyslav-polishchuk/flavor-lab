@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "dashboard": "Огляд",
+    "recipes": "Рецепти",
+    "pantry": "Комора",
+    "shoppingList": "Список покупок",
+    "scanReceipt": "Сканувати чек"
+  },
+  "common": {
+    "appName": "Flavor Lab",
+    "signOut": "Вийти",
+    "loading": "Завантаження…",
+    "cancel": "Скасувати",
+    "back": "Назад",
+    "edit": "Редагувати",
+    "delete": "Видалити",
+    "open": "Відкрити",
+    "add": "Додати",
+    "name": "Назва",
+    "qty": "К-сть",
+    "unit": "Одиниця",
+    "saving": "Збереження…",
+    "somethingWrong": "Щось пішло не так."
+  },
+  "language": {
+    "label": "Мова"
+  },
+  "dashboard": {
+    "welcome": "З поверненням 👋",
+    "subtitle": "Ось короткий огляд вашої кухні.",
+    "statRecipes": "Рецепти",
+    "statPantryItems": "Продукти в коморі",
+    "statToBuy": "Купити",
+    "scanCardTitle": "Сканувати чек",
+    "scanCardDesc": "Сфотографуйте чек, щоб автоматично поповнити комору.",
+    "addRecipeTitle": "Додати рецепт",
+    "addRecipeDesc": "Збережіть улюблену страву разом зі списком інгредієнтів."
+  },
+  "login": {
+    "tagline": "Ваші рецепти, комора та розумний список покупок.",
+    "checkInbox": "Перевірте свою пошту",
+    "sentLinkTo": "Ми надіслали магічне посилання для входу на",
+    "redirecting": "Перенаправлення…",
+    "continueGoogle": "Продовжити з Google",
+    "or": "або",
+    "emailLabel": "Електронна пошта",
+    "sending": "Надсилання…",
+    "sendMagicLink": "Надіслати магічне посилання",
+    "noPassword": "Пароль не потрібен. Ми надішлемо вам одноразове посилання для входу."
+  },
+  "confirm": {
+    "signingIn": "Виконуємо вхід…"
+  },
+  "pantry": {
+    "title": "Комора",
+    "subtitle": "Те, що ви маєте вдома зараз.",
+    "itemLabel": "Продукт",
+    "itemPlaceholder": "Молоко",
+    "unitPlaceholder": "л",
+    "empty": "Ваша комора порожня. Додайте продукти або відскануйте чек.",
+    "couldNotAdd": "Не вдалося додати продукт."
+  },
+  "scan": {
+    "title": "Сканувати чек",
+    "subtitle": "Завантажте фото чека, і ШІ поповнить вашу комору.",
+    "tapDifferent": "Торкніться, щоб обрати інше фото",
+    "tapTakeChoose": "Торкніться, щоб зробити або обрати фото",
+    "fileHint": "JPG, PNG, WebP або HEIC — до 8 МБ",
+    "scanning": "Сканування…",
+    "scanReceipt": "Сканувати чек",
+    "noProducts": "Продуктів не виявлено. Спробуйте чіткіше фото.",
+    "scanFailed": "Сканування не вдалося.",
+    "reviewTitle": "Перегляньте виявлені продукти",
+    "reviewSubtitle": "Відредагуйте за потреби перед додаванням до комори.",
+    "adding": "Додавання…",
+    "addToPantry": "Додати до комори",
+    "added": "Додано {count} продукт(ів) до вашої комори.",
+    "couldNotUpdate": "Не вдалося оновити комору."
+  },
+  "shoppingList": {
+    "title": "Список покупок",
+    "subtitle": "Оберіть рецепти для приготування — ми складемо список того, що потрібно купити, віднявши те, що є в коморі.",
+    "generateFrom": "Створити з рецептів",
+    "addRecipesFirst": "Спершу додайте кілька рецептів.",
+    "generating": "Створення…",
+    "generateList": "Створити список",
+    "replaces": "Замінює ваш поточний список.",
+    "couldNotGenerate": "Не вдалося створити список.",
+    "empty": "Немає що купувати. Створіть список зі своїх рецептів."
+  },
+  "recipes": {
+    "title": "Рецепти",
+    "newRecipe": "+ Новий рецепт",
+    "empty": "Ще немає рецептів. Додайте свій перший улюблений!",
+    "noDescription": "Опис ще не додано.",
+    "ingredientsCount": "{count} інгредієнтів",
+    "serves": "порцій: {count}",
+    "confirmDelete": "Видалити цей рецепт?"
+  },
+  "recipeDetail": {
+    "editRecipe": "Редагувати рецепт",
+    "notFound": "Рецепт не знайдено.",
+    "serves": "Порцій: {count}",
+    "noDescription": "Опис ще не додано.",
+    "instructions": "Приготування",
+    "ingredients": "Інгредієнти",
+    "noIngredients": "Інгредієнти не вказано.",
+    "couldNotSave": "Не вдалося зберегти.",
+    "saveChanges": "Зберегти зміни"
+  },
+  "recipeNew": {
+    "title": "Новий рецепт",
+    "createRecipe": "Створити рецепт",
+    "couldNotSave": "Не вдалося зберегти рецепт."
+  },
+  "recipeForm": {
+    "titleLabel": "Назва",
+    "titlePlaceholder": "Томатний суп від бабусі",
+    "descriptionLabel": "Опис",
+    "descriptionPlaceholder": "Затишна класика на будній вечір",
+    "servingsLabel": "Порції",
+    "servingsPlaceholder": "напр. 4",
+    "servingsHint": "На скільки людей розрахована страва.",
+    "instructionsLabel": "Приготування",
+    "instructionsPlaceholder": "Крок за кроком…",
+    "imagesTitle": "Зображення",
+    "imagesSubtitle": "Додайте до {max} фото вашої страви.",
+    "generateImage": "✨ Згенерувати зображення",
+    "generatePremium": "Доступно з підпискою Premium",
+    "uploading": "Завантаження…",
+    "addImage": "+ Додати зображення",
+    "noImages": "Ще немає зображень.",
+    "maxImages": "Можна додати до {max} зображень.",
+    "extraSkipped": "Дозволено лише {max} зображень — зайві файли пропущено.",
+    "uploadFailed": "Не вдалося завантажити зображення.",
+    "onlyOneGenerated": "На рецепт дозволено лише одне згенероване зображення.",
+    "addDescFirst": "Спершу додайте опис.",
+    "genFailed": "Не вдалося згенерувати зображення.",
+    "ingredientsTitle": "Інгредієнти",
+    "dragReorder": "Перетягніть маркер, щоб змінити порядок.",
+    "dragHandle": "Перетягніть, щоб змінити порядок",
+    "addRow": "+ Додати",
+    "namePlaceholder": "Борошно",
+    "unitPlaceholder": "г",
+    "saveRecipe": "Зберегти рецепт"
+  },
+  "unitInput": {
+    "placeholder": "одиниця"
+  }
+}

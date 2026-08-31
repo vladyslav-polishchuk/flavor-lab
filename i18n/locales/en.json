@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "recipes": "Recipes",
+    "pantry": "Pantry",
+    "shoppingList": "Shopping list",
+    "scanReceipt": "Scan receipt"
+  },
+  "common": {
+    "appName": "Flavor Lab",
+    "signOut": "Sign out",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "back": "Back",
+    "edit": "Edit",
+    "delete": "Delete",
+    "open": "Open",
+    "add": "Add",
+    "name": "Name",
+    "qty": "Qty",
+    "unit": "Unit",
+    "saving": "Saving…",
+    "somethingWrong": "Something went wrong."
+  },
+  "language": {
+    "label": "Language"
+  },
+  "dashboard": {
+    "welcome": "Welcome back 👋",
+    "subtitle": "Here's a quick look at your kitchen.",
+    "statRecipes": "Recipes",
+    "statPantryItems": "Pantry items",
+    "statToBuy": "To buy",
+    "scanCardTitle": "Scan a receipt",
+    "scanCardDesc": "Snap a grocery receipt to auto-refill your pantry.",
+    "addRecipeTitle": "Add a recipe",
+    "addRecipeDesc": "Save a favorite with its ingredient list."
+  },
+  "login": {
+    "tagline": "Your recipes, pantry and smart shopping list.",
+    "checkInbox": "Check your inbox",
+    "sentLinkTo": "We sent a magic sign-in link to",
+    "redirecting": "Redirecting…",
+    "continueGoogle": "Continue with Google",
+    "or": "or",
+    "emailLabel": "Email address",
+    "sending": "Sending…",
+    "sendMagicLink": "Send magic link",
+    "noPassword": "No password needed. We'll email you a one-time sign-in link."
+  },
+  "confirm": {
+    "signingIn": "Signing you in…"
+  },
+  "pantry": {
+    "title": "Pantry",
+    "subtitle": "What you currently have at home.",
+    "itemLabel": "Item",
+    "itemPlaceholder": "Milk",
+    "unitPlaceholder": "l",
+    "empty": "Your pantry is empty. Add items or scan a receipt.",
+    "couldNotAdd": "Could not add item."
+  },
+  "scan": {
+    "title": "Scan a receipt",
+    "subtitle": "Upload a grocery receipt photo and let AI refill your pantry.",
+    "tapDifferent": "Tap to choose a different photo",
+    "tapTakeChoose": "Tap to take or choose a photo",
+    "fileHint": "JPG, PNG, WebP or HEIC — up to 8MB",
+    "scanning": "Scanning…",
+    "scanReceipt": "Scan receipt",
+    "noProducts": "No products were detected. Try a clearer photo.",
+    "scanFailed": "Scan failed.",
+    "reviewTitle": "Review detected items",
+    "reviewSubtitle": "Edit anything before adding to your pantry.",
+    "adding": "Adding…",
+    "addToPantry": "Add to pantry",
+    "added": "Added {count} item(s) to your pantry.",
+    "couldNotUpdate": "Could not update pantry."
+  },
+  "shoppingList": {
+    "title": "Shopping list",
+    "subtitle": "Pick recipes to cook — we'll list what you need to buy after subtracting your pantry.",
+    "generateFrom": "Generate from recipes",
+    "addRecipesFirst": "Add some recipes first.",
+    "generating": "Generating…",
+    "generateList": "Generate list",
+    "replaces": "Replaces your current list.",
+    "couldNotGenerate": "Could not generate list.",
+    "empty": "Nothing to buy. Generate a list from your recipes."
+  },
+  "recipes": {
+    "title": "Recipes",
+    "newRecipe": "+ New recipe",
+    "empty": "No recipes yet. Add your first favorite!",
+    "noDescription": "No description added yet.",
+    "ingredientsCount": "{count} ingredients",
+    "serves": "serves {count}",
+    "confirmDelete": "Delete this recipe?"
+  },
+  "recipeDetail": {
+    "editRecipe": "Edit recipe",
+    "notFound": "Recipe not found.",
+    "serves": "Serves {count}",
+    "noDescription": "No description added yet.",
+    "instructions": "Instructions",
+    "ingredients": "Ingredients",
+    "noIngredients": "No ingredients listed.",
+    "couldNotSave": "Could not save.",
+    "saveChanges": "Save changes"
+  },
+  "recipeNew": {
+    "title": "New recipe",
+    "createRecipe": "Create recipe",
+    "couldNotSave": "Could not save recipe."
+  },
+  "recipeForm": {
+    "titleLabel": "Title",
+    "titlePlaceholder": "Grandma's tomato soup",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "A cozy weeknight classic",
+    "servingsLabel": "Servings",
+    "servingsPlaceholder": "e.g. 4",
+    "servingsHint": "How many people it feeds.",
+    "instructionsLabel": "Instructions",
+    "instructionsPlaceholder": "Step by step…",
+    "imagesTitle": "Images",
+    "imagesSubtitle": "Add up to {max} photos of your dish.",
+    "generateImage": "✨ Generate image",
+    "generatePremium": "Available with a Premium subscription",
+    "uploading": "Uploading…",
+    "addImage": "+ Add image",
+    "noImages": "No images yet.",
+    "maxImages": "You can add up to {max} images.",
+    "extraSkipped": "Only {max} images allowed — extra files were skipped.",
+    "uploadFailed": "Image upload failed.",
+    "onlyOneGenerated": "Only one generated image is allowed per recipe.",
+    "addDescFirst": "Add a description first.",
+    "genFailed": "Image generation failed.",
+    "ingredientsTitle": "Ingredients",
+    "dragReorder": "Drag the handle to reorder.",
+    "dragHandle": "Drag to reorder",
+    "addRow": "+ Add",
+    "namePlaceholder": "Flour",
+    "unitPlaceholder": "g",
+    "saveRecipe": "Save recipe"
+  },
+  "unitInput": {
+    "placeholder": "unit"
+  }
+}

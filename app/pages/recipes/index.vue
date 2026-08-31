@@ -1,8 +1,9 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const { data: recipes, pending, refresh } = await useFetch('/api/recipes', { default: () => [] })
 
 async function remove(id: string) {
-  if (!confirm('Delete this recipe?')) return
+  if (!confirm(t('recipes.confirmDelete'))) return
   await $fetch(`/api/recipes/${id}`, { method: 'DELETE' })
   await refresh()
 }
@@ -11,15 +12,15 @@ async function remove(id: string) {
 <template>
   <div class="space-y-6">
     <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-slate-900">Recipes</h1>
-      <NuxtLink to="/recipes/new" class="btn-primary">+ New recipe</NuxtLink>
+      <h1 class="text-2xl font-bold text-slate-900">{{ t('recipes.title') }}</h1>
+      <NuxtLink to="/recipes/new" class="btn-primary">{{ t('recipes.newRecipe') }}</NuxtLink>
     </div>
 
-    <p v-if="pending" class="text-slate-500">Loading…</p>
+    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
 
     <div v-else-if="recipes.length === 0" class="card text-center text-slate-500">
       <div class="text-4xl">📖</div>
-      <p class="mt-2">No recipes yet. Add your first favorite!</p>
+      <p class="mt-2">{{ t('recipes.empty') }}</p>
     </div>
 
     <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -41,15 +42,15 @@ async function remove(id: string) {
             {{ r.title }}
           </NuxtLink>
           <p v-if="r.description" class="mt-1 text-sm text-slate-500">{{ r.description }}</p>
-          <p v-else class="mt-1 text-sm italic text-slate-300">No description added yet.</p>
+          <p v-else class="mt-1 text-sm italic text-slate-300">{{ t('recipes.noDescription') }}</p>
         </div>
         <div class="mt-4 flex items-center justify-between">
           <span class="text-xs text-slate-400">
-            {{ r.ingredientCount }} ingredients<template v-if="r.servings"> · serves {{ r.servings }}</template>
+            {{ t('recipes.ingredientsCount', { count: r.ingredientCount }) }}<template v-if="r.servings"> · {{ t('recipes.serves', { count: r.servings }) }}</template>
           </span>
           <div class="flex gap-2">
-            <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">Open</NuxtLink>
-            <button class="btn-danger" @click="remove(r.id)">Delete</button>
+            <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">{{ t('common.open') }}</NuxtLink>
+            <button class="btn-danger" @click="remove(r.id)">{{ t('common.delete') }}</button>
           </div>
         </div>
       </div>

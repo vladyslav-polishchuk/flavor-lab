@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "dashboard": "Pulpit",
+    "recipes": "Przepisy",
+    "pantry": "Spiżarnia",
+    "shoppingList": "Lista zakupów",
+    "scanReceipt": "Skanuj paragon"
+  },
+  "common": {
+    "appName": "Flavor Lab",
+    "signOut": "Wyloguj",
+    "loading": "Ładowanie…",
+    "cancel": "Anuluj",
+    "back": "Wstecz",
+    "edit": "Edytuj",
+    "delete": "Usuń",
+    "open": "Otwórz",
+    "add": "Dodaj",
+    "name": "Nazwa",
+    "qty": "Ilość",
+    "unit": "Jednostka",
+    "saving": "Zapisywanie…",
+    "somethingWrong": "Coś poszło nie tak."
+  },
+  "language": {
+    "label": "Język"
+  },
+  "dashboard": {
+    "welcome": "Witaj ponownie 👋",
+    "subtitle": "Oto krótki przegląd Twojej kuchni.",
+    "statRecipes": "Przepisy",
+    "statPantryItems": "Produkty w spiżarni",
+    "statToBuy": "Do kupienia",
+    "scanCardTitle": "Skanuj paragon",
+    "scanCardDesc": "Zrób zdjęcie paragonu, aby automatycznie uzupełnić spiżarnię.",
+    "addRecipeTitle": "Dodaj przepis",
+    "addRecipeDesc": "Zapisz ulubione danie wraz z listą składników."
+  },
+  "login": {
+    "tagline": "Twoje przepisy, spiżarnia i inteligentna lista zakupów.",
+    "checkInbox": "Sprawdź swoją skrzynkę",
+    "sentLinkTo": "Wysłaliśmy magiczny link do logowania na",
+    "redirecting": "Przekierowywanie…",
+    "continueGoogle": "Kontynuuj z Google",
+    "or": "lub",
+    "emailLabel": "Adres e-mail",
+    "sending": "Wysyłanie…",
+    "sendMagicLink": "Wyślij magiczny link",
+    "noPassword": "Hasło nie jest potrzebne. Wyślemy Ci jednorazowy link do logowania."
+  },
+  "confirm": {
+    "signingIn": "Logowanie…"
+  },
+  "pantry": {
+    "title": "Spiżarnia",
+    "subtitle": "To, co masz teraz w domu.",
+    "itemLabel": "Produkt",
+    "itemPlaceholder": "Mleko",
+    "unitPlaceholder": "l",
+    "empty": "Twoja spiżarnia jest pusta. Dodaj produkty lub zeskanuj paragon.",
+    "couldNotAdd": "Nie udało się dodać produktu."
+  },
+  "scan": {
+    "title": "Skanuj paragon",
+    "subtitle": "Prześlij zdjęcie paragonu, a AI uzupełni Twoją spiżarnię.",
+    "tapDifferent": "Dotknij, aby wybrać inne zdjęcie",
+    "tapTakeChoose": "Dotknij, aby zrobić lub wybrać zdjęcie",
+    "fileHint": "JPG, PNG, WebP lub HEIC — do 8 MB",
+    "scanning": "Skanowanie…",
+    "scanReceipt": "Skanuj paragon",
+    "noProducts": "Nie wykryto produktów. Spróbuj wyraźniejszego zdjęcia.",
+    "scanFailed": "Skanowanie nie powiodło się.",
+    "reviewTitle": "Sprawdź wykryte produkty",
+    "reviewSubtitle": "Edytuj według potrzeb przed dodaniem do spiżarni.",
+    "adding": "Dodawanie…",
+    "addToPantry": "Dodaj do spiżarni",
+    "added": "Dodano {count} produkt(ów) do Twojej spiżarni.",
+    "couldNotUpdate": "Nie udało się zaktualizować spiżarni."
+  },
+  "shoppingList": {
+    "title": "Lista zakupów",
+    "subtitle": "Wybierz przepisy do przygotowania — wypiszemy, co trzeba kupić, po odjęciu zawartości spiżarni.",
+    "generateFrom": "Utwórz z przepisów",
+    "addRecipesFirst": "Najpierw dodaj kilka przepisów.",
+    "generating": "Tworzenie…",
+    "generateList": "Utwórz listę",
+    "replaces": "Zastępuje Twoją obecną listę.",
+    "couldNotGenerate": "Nie udało się utworzyć listy.",
+    "empty": "Nic do kupienia. Utwórz listę ze swoich przepisów."
+  },
+  "recipes": {
+    "title": "Przepisy",
+    "newRecipe": "+ Nowy przepis",
+    "empty": "Brak przepisów. Dodaj swój pierwszy ulubiony!",
+    "noDescription": "Nie dodano jeszcze opisu.",
+    "ingredientsCount": "{count} składników",
+    "serves": "porcje: {count}",
+    "confirmDelete": "Usunąć ten przepis?"
+  },
+  "recipeDetail": {
+    "editRecipe": "Edytuj przepis",
+    "notFound": "Nie znaleziono przepisu.",
+    "serves": "Porcje: {count}",
+    "noDescription": "Nie dodano jeszcze opisu.",
+    "instructions": "Instrukcje",
+    "ingredients": "Składniki",
+    "noIngredients": "Nie podano składników.",
+    "couldNotSave": "Nie udało się zapisać.",
+    "saveChanges": "Zapisz zmiany"
+  },
+  "recipeNew": {
+    "title": "Nowy przepis",
+    "createRecipe": "Utwórz przepis",
+    "couldNotSave": "Nie udało się zapisać przepisu."
+  },
+  "recipeForm": {
+    "titleLabel": "Tytuł",
+    "titlePlaceholder": "Zupa pomidorowa babci",
+    "descriptionLabel": "Opis",
+    "descriptionPlaceholder": "Przytulny klasyk na wieczór w tygodniu",
+    "servingsLabel": "Porcje",
+    "servingsPlaceholder": "np. 4",
+    "servingsHint": "Dla ilu osób wystarczy.",
+    "instructionsLabel": "Instrukcje",
+    "instructionsPlaceholder": "Krok po kroku…",
+    "imagesTitle": "Zdjęcia",
+    "imagesSubtitle": "Dodaj do {max} zdjęć swojego dania.",
+    "generateImage": "✨ Wygeneruj zdjęcie",
+    "generatePremium": "Dostępne z subskrypcją Premium",
+    "uploading": "Przesyłanie…",
+    "addImage": "+ Dodaj zdjęcie",
+    "noImages": "Brak zdjęć.",
+    "maxImages": "Możesz dodać maksymalnie {max} zdjęć.",
+    "extraSkipped": "Dozwolone tylko {max} zdjęć — nadmiarowe pliki pominięto.",
+    "uploadFailed": "Nie udało się przesłać zdjęcia.",
+    "onlyOneGenerated": "Na przepis dozwolone jest tylko jedno wygenerowane zdjęcie.",
+    "addDescFirst": "Najpierw dodaj opis.",
+    "genFailed": "Nie udało się wygenerować zdjęcia.",
+    "ingredientsTitle": "Składniki",
+    "dragReorder": "Przeciągnij uchwyt, aby zmienić kolejność.",
+    "dragHandle": "Przeciągnij, aby zmienić kolejność",
+    "addRow": "+ Dodaj",
+    "namePlaceholder": "Mąka",
+    "unitPlaceholder": "g",
+    "saveRecipe": "Zapisz przepis"
+  },
+  "unitInput": {
+    "placeholder": "jednostka"
+  }
+}

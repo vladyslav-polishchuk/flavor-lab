@@ -3,6 +3,8 @@
 // still allowing any custom value to be typed in.
 const model = defineModel<string>({ default: '' })
 
+const { t } = useI18n()
+
 const props = defineProps<{
   inputId?: string
   placeholder?: string
@@ -37,7 +39,7 @@ const COMMON_UNITS = [
       v-model="model"
       :list="listId"
       class="input"
-      :placeholder="props.placeholder ?? 'unit'"
+      :placeholder="props.placeholder ?? t('unitInput.placeholder')"
       autocomplete="off"
     />
     <datalist :id="listId">

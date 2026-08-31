@@ -2,14 +2,15 @@
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 const route = useRoute()
+const { t, locale, locales, setLocale } = useI18n()
 
-const nav = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/recipes', label: 'Recipes' },
-  { to: '/pantry', label: 'Pantry' },
-  { to: '/shopping-list', label: 'Shopping list' },
-  { to: '/scan', label: 'Scan receipt' },
-]
+const nav = computed(() => [
+  { to: '/', label: t('nav.dashboard') },
+  { to: '/recipes', label: t('nav.recipes') },
+  { to: '/pantry', label: t('nav.pantry') },
+  { to: '/shopping-list', label: t('nav.shoppingList') },
+  { to: '/scan', label: t('nav.scanReceipt') },
+])
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -29,7 +30,7 @@ async function signOut() {
       <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <NuxtLink to="/" class="flex items-center gap-2 font-bold text-slate-900">
           <span class="text-xl">🧪</span>
-          <span>Flavor Lab</span>
+          <span>{{ t('common.appName') }}</span>
         </NuxtLink>
 
         <nav class="hidden items-center gap-1 sm:flex">
@@ -46,7 +47,17 @@ async function signOut() {
           </NuxtLink>
         </nav>
 
-        <button class="btn-secondary" @click="signOut">Sign out</button>
+        <div class="flex items-center gap-2">
+          <select
+            :value="locale"
+            :aria-label="t('language.label')"
+            class="input h-9 w-auto py-0 pr-8 text-sm"
+            @change="setLocale(($event.target as HTMLSelectElement).value as any)"
+          >
+            <option v-for="l in locales" :key="l.code" :value="l.code">{{ l.name }}</option>
+          </select>
+          <button class="btn-secondary" @click="signOut">{{ t('common.signOut') }}</button>
+        </div>
       </div>
 
       <nav class="flex gap-1 overflow-x-auto border-t border-slate-100 px-4 py-2 sm:hidden">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: list, pending, refresh } = await useFetch('/api/shopping-list', { default: () => [] })
 
@@ -23,7 +24,7 @@ async function generate() {
     })
     await refresh()
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || 'Could not generate list.'
+    errorMsg.value = err?.statusMessage || err?.message || t('shoppingList.couldNotGenerate')
   } finally {
     generating.value = false
   }
@@ -46,15 +47,15 @@ async function remove(id: string) {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Shopping list</h1>
+      <h1 class="text-2xl font-bold text-slate-900">{{ t('shoppingList.title') }}</h1>
       <p class="mt-1 text-slate-500">
-        Pick recipes to cook — we'll list what you need to buy after subtracting your pantry.
+        {{ t('shoppingList.subtitle') }}
       </p>
     </div>
 
     <div class="card space-y-3">
-      <h2 class="font-semibold text-slate-900">Generate from recipes</h2>
-      <p v-if="recipes.length === 0" class="text-sm text-slate-500">Add some recipes first.</p>
+      <h2 class="font-semibold text-slate-900">{{ t('shoppingList.generateFrom') }}</h2>
+      <p v-if="recipes.length === 0" class="text-sm text-slate-500">{{ t('shoppingList.addRecipesFirst') }}</p>
       <div v-else class="flex flex-wrap gap-2">
         <button
           v-for="r in recipes"
@@ -71,19 +72,19 @@ async function remove(id: string) {
       </div>
       <div class="flex items-center gap-3">
         <button class="btn-primary" :disabled="generating || selected.length === 0" @click="generate">
-          {{ generating ? 'Generating…' : 'Generate list' }}
+          {{ generating ? t('shoppingList.generating') : t('shoppingList.generateList') }}
         </button>
-        <span class="text-xs text-slate-400">Replaces your current list.</span>
+        <span class="text-xs text-slate-400">{{ t('shoppingList.replaces') }}</span>
       </div>
     </div>
 
     <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
-    <p v-if="pending" class="text-slate-500">Loading…</p>
+    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
 
     <div v-else-if="list.length === 0" class="card text-center text-slate-500">
       <div class="text-4xl">🛒</div>
-      <p class="mt-2">Nothing to buy. Generate a list from your recipes.</p>
+      <p class="mt-2">{{ t('shoppingList.empty') }}</p>
     </div>
 
     <div v-else class="card divide-y divide-slate-100 p-0">
