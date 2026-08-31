@@ -1,0 +1,87 @@
+<script setup lang="ts">
+const route = useRoute()
+const id = route.params.id as string
+
+const { data: recipe, pending, error, refresh } = await useFetch(`/api/recipes/${id}`)
+
+const editing = ref(false)
+const saving = ref(false)
+const errorMsg = ref('')
+
+const initial = computed(() => ({
+  title: recipe.value?.title ?? '',
+  description: recipe.value?.description ?? '',
+  instructions: recipe.value?.instructions ?? '',
+  ingredients: (recipe.value?.ingredients ?? []).map((i: any) => ({
+    name: i.name,
+    quantity: i.quantity,
+    unit: i.unit,
+  })),
+}))
+
+async function save(payload: any) {
+  errorMsg.value = ''
+  saving.value = true
+  try {
+    await $fetch(`/api/recipes/${id}`, { method: 'PUT', body: payload })
+    editing.value = false
+    await refresh()
+  } catch (err: any) {
+    errorMsg.value = err?.statusMessage || err?.message || 'Could not save.'
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <div class="flex items-center gap-3">
+      <NuxtLink to="/recipes" class="btn-secondary">← Back</NuxtLink>
+      <h1 class="text-2xl font-bold text-slate-900">
+        {{ editing ? 'Edit recipe' : recipe?.title }}
+      </h1>
+    </div>
+
+    <p v-if="pending" class="text-slate-500">Loading…</p>
+    <p v-else-if="error" class="text-red-600">Recipe not found.</p>
+
+    <template v-else-if="recipe">
+      <div v-if="!editing" class="space-y-6">
+        <div class="card space-y-3">
+          <p v-if="recipe.description" class="text-slate-600">{{ recipe.description }}</p>
+          <div v-if="recipe.instructions">
+            <h2 class="mb-1 font-semibold text-slate-900">Instructions</h2>
+            <p class="whitespace-pre-line text-slate-600">{{ recipe.instructions }}</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="mb-3 font-semibold text-slate-900">Ingredients</h2>
+          <ul class="divide-y divide-slate-100">
+            <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex justify-between py-2">
+              <span class="text-slate-700">{{ ing.name }}</span>
+              <span class="text-slate-500">
+                {{ ing.quantity ?? '' }} {{ ing.unit ?? '' }}
+              </span>
+            </li>
+            <li v-if="!recipe.ingredients?.length" class="py-2 text-slate-400">No ingredients listed.</li>
+          </ul>
+        </div>
+
+        <div class="flex justify-end">
+          <button class="btn-primary" @click="editing = true">Edit</button>
+        </div>
+      </div>
+
+      <div v-else class="space-y-4">
+        <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
+        <RecipeForm :initial="initial" :saving="saving" submit-label="Save changes" @submit="save">
+          <template #actions>
+            <button type="button" class="btn-secondary" @click="editing = false">Cancel</button>
+          </template>
+        </RecipeForm>
+      </div>
+    </template>
+  </div>
+</template>

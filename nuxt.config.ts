@@ -1,0 +1,41 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  compatibilityDate: '2026-08-01',
+  devtools: { enabled: true },
+
+  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss'],
+
+  css: ['~/assets/css/main.css'],
+
+  // This app is a client-rendered SPA. We only use Nitro server routes for the
+  // AI proxy and authenticated data access, never full server-side rendering.
+  ssr: false,
+
+  supabase: {
+    // Routes that do NOT require authentication. Everything else is protected
+    // by the module's redirect middleware and bounces to `/login`.
+    redirectOptions: {
+      login: '/login',
+      callback: '/confirm',
+      exclude: ['/login', '/confirm'],
+    },
+  },
+
+  runtimeConfig: {
+    // Server-only secrets. Populated from NUXT_GEMINI_API_KEY / NUXT_GEMINI_MODEL.
+    // Never exposed to the client because they live outside `public`.
+    geminiApiKey: '',
+    geminiModel: 'gemini-2.5-flash',
+  },
+
+  app: {
+    head: {
+      title: 'Flavor Lab',
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'description', content: 'Recipes, pantry stock and AI receipt scanning.' },
+      ],
+    },
+  },
+})

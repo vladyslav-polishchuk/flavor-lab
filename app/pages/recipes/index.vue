@@ -1,0 +1,43 @@
+<script setup lang="ts">
+const { data: recipes, pending, refresh } = await useFetch('/api/recipes', { default: () => [] })
+
+async function remove(id: string) {
+  if (!confirm('Delete this recipe?')) return
+  await $fetch(`/api/recipes/${id}`, { method: 'DELETE' })
+  await refresh()
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold text-slate-900">Recipes</h1>
+      <NuxtLink to="/recipes/new" class="btn-primary">+ New recipe</NuxtLink>
+    </div>
+
+    <p v-if="pending" class="text-slate-500">Loading…</p>
+
+    <div v-else-if="recipes.length === 0" class="card text-center text-slate-500">
+      <div class="text-4xl">📖</div>
+      <p class="mt-2">No recipes yet. Add your first favorite!</p>
+    </div>
+
+    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div v-for="r in recipes" :key="r.id" class="card flex flex-col justify-between">
+        <div>
+          <NuxtLink :to="`/recipes/${r.id}`" class="text-lg font-semibold text-slate-900 hover:text-emerald-700">
+            {{ r.title }}
+          </NuxtLink>
+          <p v-if="r.description" class="mt-1 text-sm text-slate-500">{{ r.description }}</p>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <span class="text-xs text-slate-400">{{ r.ingredientCount }} ingredients</span>
+          <div class="flex gap-2">
+            <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">Open</NuxtLink>
+            <button class="btn-danger" @click="remove(r.id)">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

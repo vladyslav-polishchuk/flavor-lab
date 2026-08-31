@@ -1,0 +1,50 @@
+import { z } from 'zod'
+
+// Reusable primitives -------------------------------------------------------
+
+export const ingredientSchema = z.object({
+  name: z.string().trim().min(1, 'Ingredient name is required').max(200),
+  quantity: z.number().nonnegative().nullable().optional(),
+  unit: z.string().trim().max(50).nullable().optional(),
+})
+
+export const recipeInputSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(200),
+  description: z.string().trim().max(2000).nullable().optional(),
+  instructions: z.string().trim().max(20000).nullable().optional(),
+  ingredients: z.array(ingredientSchema).max(200).default([]),
+})
+
+export const stockInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  quantity: z.number().nonnegative().default(0),
+  unit: z.string().trim().max(50).nullable().optional(),
+})
+
+export const stockUpdateSchema = z.object({
+  quantity: z.number().nonnegative(),
+  unit: z.string().trim().max(50).nullable().optional(),
+})
+
+export const generateListSchema = z.object({
+  recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe'),
+})
+
+export const shoppingItemPatchSchema = z.object({
+  checked: z.boolean().optional(),
+  quantity: z.number().nonnegative().nullable().optional(),
+})
+
+// Parsed receipt items coming back from the AI / confirmed by the user.
+export const receiptItemSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  quantity: z.number().nonnegative().nullable().optional(),
+  unit: z.string().trim().max(50).nullable().optional(),
+})
+
+export const confirmReceiptSchema = z.object({
+  items: z.array(receiptItemSchema).min(1).max(200),
+})
+
+export type Ingredient = z.infer<typeof ingredientSchema>
+export type ReceiptItem = z.infer<typeof receiptItemSchema>
