@@ -26,6 +26,11 @@ export const recipeInputSchema = z.object({
   imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
 })
 
+export const generateImageSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(200),
+  description: z.string().trim().min(1, 'Add a description first').max(2000),
+})
+
 export const stockInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   quantity: z.number().nonnegative().default(0),

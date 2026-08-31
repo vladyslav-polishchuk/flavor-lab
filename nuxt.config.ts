@@ -26,6 +26,7 @@ export default defineNuxtConfig({
     // Never exposed to the client because they live outside `public`.
     geminiApiKey: '',
     geminiModel: 'gemini-2.5-flash',
+    geminiImageModel: 'gemini-2.5-flash-image',
   },
 
   app: {

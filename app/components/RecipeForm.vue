@@ -39,6 +39,12 @@ const images = ref<RecipeImage[]>(props.initial?.images ? props.initial.images.m
 const imageInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const imageError = ref('')
+const generating = ref(false)
+const imageGenError = ref('')
+
+// Generated images live in a `generated/` subfolder, so their presence marks
+// that this recipe already has its one allowed AI image.
+const hasGeneratedImage = computed(() => images.value.some((i) => i.path.includes('/generated/')))
 
 function addRow() {
   ingredients.value.push({ name: '', quantity: null, unit: '' })
@@ -75,6 +81,35 @@ async function onImageChange(e: Event) {
     imageError.value = err?.statusMessage || err?.message || 'Image upload failed.'
   } finally {
     uploading.value = false
+  }
+}
+
+async function generateImage() {
+  imageGenError.value = ''
+  if (hasGeneratedImage.value) {
+    imageGenError.value = 'Only one generated image is allowed per recipe.'
+    return
+  }
+  if (images.value.length >= MAX_IMAGES) {
+    imageGenError.value = `You can add up to ${MAX_IMAGES} images.`
+    return
+  }
+  if (!description.value.trim()) {
+    imageGenError.value = 'Add a description first.'
+    return
+  }
+
+  generating.value = true
+  try {
+    const res = await $fetch<RecipeImage>('/api/recipes/generate-image', {
+      method: 'POST',
+      body: { title: title.value.trim(), description: description.value.trim() },
+    })
+    images.value.push(res)
+  } catch (err: any) {
+    imageGenError.value = err?.statusMessage || err?.message || 'Image generation failed.'
+  } finally {
+    generating.value = false
   }
 }
 
@@ -122,14 +157,25 @@ function onSubmit() {
           <h2 class="font-semibold text-slate-900">Images</h2>
           <p class="text-xs text-slate-400">Add up to {{ MAX_IMAGES }} photos of your dish.</p>
         </div>
-        <button
-          type="button"
-          class="btn-secondary"
-          :disabled="uploading || images.length >= MAX_IMAGES"
-          @click="imageInput?.click()"
-        >
-          {{ uploading ? 'Uploading…' : '+ Add image' }}
-        </button>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="btn-secondary"
+            disabled
+            title="Available with a Premium subscription"
+            @click="generateImage"
+          >
+            ✨ Generate image
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            :disabled="uploading || generating || images.length >= MAX_IMAGES"
+            @click="imageInput?.click()"
+          >
+            {{ uploading ? 'Uploading…' : '+ Add image' }}
+          </button>
+        </div>
       </div>
 
       <input
@@ -142,6 +188,7 @@ function onSubmit() {
       />
 
       <p v-if="imageError" class="text-sm text-red-600">{{ imageError }}</p>
+      <p v-if="imageGenError" class="text-sm text-red-600">{{ imageGenError }}</p>
 
       <div v-if="images.length" class="grid grid-cols-3 gap-3">
         <div
