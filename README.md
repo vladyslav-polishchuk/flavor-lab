@@ -52,6 +52,9 @@ npm install
    `receipts` storage bucket.
 3. Under **Authentication -> Providers -> Email**, make sure email sign-in is
    enabled (magic links work out of the box).
+4. (Optional) After signing in to the app once, run
+   [`supabase/seed.sql`](supabase/seed.sql) in the SQL editor to load a few
+   sample recipes, pantry items and a starter shopping list.
 
 ### 3. Get a Gemini API key
 
