@@ -19,6 +19,16 @@ declare
   r_pelmeni uuid;
   r_herring uuid;
   r_shrimp uuid;
+  r_grechka uuid;
+  r_draniki uuid;
+  r_puree uuid;
+  r_rice uuid;
+  r_sandwich uuid;
+  r_pizza uuid;
+  r_carbonara uuid;
+  r_tacos uuid;
+  r_hearts uuid;
+  r_rabbit uuid;
 begin
   if target_email <> '' then
     select id into uid from auth.users where email = target_email limit 1;
@@ -91,6 +101,189 @@ begin
     (r_shrimp, 'Лайм', 1, 'шт'),
     (r_shrimp, 'Соєвий соус', 50, 'мл'),
     (r_shrimp, 'Шоколад «Кіндер»', 1, 'шт');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Гречка с куриными ножками в аэрогриле и помидоркой с бальзамиком',
+    'Сытный ужин: рассыпчатая гречка, румяные ножки из аэрогриля и свежие помидоры с бальзамиком.',
+    E'1. Отварите гречку в подсоленной воде.\n2. Запеките куриные ножки в аэрогриле до румяной корочки.\n3. Нарежьте помидоры, сбрызните оливковым маслом и бальзамиком, посолите.',
+    2
+  )
+  returning id into r_grechka;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_grechka, 'Гречка', 200, 'г'),
+    (r_grechka, 'Куриные ножки', 4, 'шт'),
+    (r_grechka, 'Помидоры', 2, 'шт'),
+    (r_grechka, 'Бальзамический уксус', 2, 'ст. л.'),
+    (r_grechka, 'Оливковое масло', 1, 'ст. л.'),
+    (r_grechka, 'Соль', 1, 'щепотка');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Драники со сметаной',
+    'Хрустящие картофельные драники, поданные со сметаной.',
+    E'1. Натрите картофель и лук, отожмите лишнюю жидкость.\n2. Смешайте с яйцом, мукой и солью.\n3. Обжарьте на масле до золотистой корочки, подавайте со сметаной.',
+    3
+  )
+  returning id into r_draniki;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_draniki, 'Картофель', 800, 'г'),
+    (r_draniki, 'Лук', 1, 'шт'),
+    (r_draniki, 'Яйцо', 1, 'шт'),
+    (r_draniki, 'Мука', 3, 'ст. л.'),
+    (r_draniki, 'Соль', 1, 'щепотка'),
+    (r_draniki, 'Растительное масло', 50, 'мл'),
+    (r_draniki, 'Сметана', 200, 'г');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Пюрешка с лососем',
+    'Нежное картофельное пюре с запеченным филе лосося.',
+    E'1. Отварите картофель, сделайте пюре с молоком и маслом.\n2. Запеките лосось с солью, перцем и лимоном.\n3. Подавайте лосось на пюре.',
+    2
+  )
+  returning id into r_puree;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_puree, 'Картофель', 700, 'г'),
+    (r_puree, 'Молоко', 150, 'мл'),
+    (r_puree, 'Сливочное масло', 40, 'г'),
+    (r_puree, 'Филе лосося', 300, 'г'),
+    (r_puree, 'Лимон', 0.5, 'шт'),
+    (r_puree, 'Соль', 1, 'щепотка'),
+    (r_puree, 'Перец', 1, 'щепотка');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Рис с яйцами, нори и соусом',
+    'Быстрая миска риса с яйцами, листами нори и соевым соусом.',
+    E'1. Отварите рис.\n2. Приготовьте яичницу или отварите яйца.\n3. Соберите миску: рис, яйца, нарезанные нори, полейте соусом.',
+    2
+  )
+  returning id into r_rice;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_rice, 'Рис', 200, 'г'),
+    (r_rice, 'Яйца', 2, 'шт'),
+    (r_rice, 'Нори', 2, 'лист'),
+    (r_rice, 'Соевый соус', 3, 'ст. л.'),
+    (r_rice, 'Кунжутное масло', 1, 'ч. л.');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Бутерброды с авокадо, лососем, крем-сыром, яйцом пашот и кунжутом',
+    'Праздничные тосты с авокадо, слабосоленым лососем, крем-сыром и яйцом пашот.',
+    E'1. Поджарьте хлеб, намажьте крем-сыром.\n2. Выложите авокадо и лосось.\n3. Сверху — яйцо пашот, посыпьте кунжутом и солью.',
+    2
+  )
+  returning id into r_sandwich;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_sandwich, 'Хлеб', 4, 'ломтик'),
+    (r_sandwich, 'Авокадо', 1, 'шт'),
+    (r_sandwich, 'Слабосоленый лосось', 150, 'г'),
+    (r_sandwich, 'Крем-сыр', 100, 'г'),
+    (r_sandwich, 'Яйца', 2, 'шт'),
+    (r_sandwich, 'Кунжут', 1, 'ст. л.'),
+    (r_sandwich, 'Соль', 1, 'щепотка');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Пицца Маргарита',
+    'Классическая пицца с томатным соусом, моцареллой и свежим базиликом.',
+    E'1. Раскатайте тесто, смажьте томатным соусом.\n2. Разложите моцареллу.\n3. Запекайте до готовности, украсьте базиликом и оливковым маслом.',
+    2
+  )
+  returning id into r_pizza;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_pizza, 'Тесто для пиццы', 1, 'шт'),
+    (r_pizza, 'Томатный соус', 150, 'мл'),
+    (r_pizza, 'Моцарелла', 200, 'г'),
+    (r_pizza, 'Свежий базилик', 1, 'пучок'),
+    (r_pizza, 'Оливковое масло', 1, 'ст. л.');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Паста карбонара',
+    'Кремовая карбонара с гуанчиале, яйцами и пармезаном.',
+    E'1. Отварите спагетти al dente.\n2. Обжарьте гуанчиале, смешайте яйца с пармезаном.\n3. Соедините пасту с яичной смесью и беконом, поперчите.',
+    2
+  )
+  returning id into r_carbonara;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_carbonara, 'Спагетти', 200, 'г'),
+    (r_carbonara, 'Гуанчиале', 120, 'г'),
+    (r_carbonara, 'Яйца', 2, 'шт'),
+    (r_carbonara, 'Пармезан', 60, 'г'),
+    (r_carbonara, 'Черный перец', 1, 'щепотка'),
+    (r_carbonara, 'Соль', 1, 'щепотка');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Тако с креветками и пивом «Корона»',
+    'Тако с обжаренными креветками, свежими овощами и холодным пивом.',
+    E'1. Обжарьте креветки со специями и лаймом.\n2. Прогрейте тортильи, наполните креветками и овощами.\n3. Подавайте с пивом «Корона».',
+    3
+  )
+  returning id into r_tacos;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_tacos, 'Креветки', 500, 'г'),
+    (r_tacos, 'Тортильи', 6, 'шт'),
+    (r_tacos, 'Лайм', 1, 'шт'),
+    (r_tacos, 'Красный лук', 1, 'шт'),
+    (r_tacos, 'Кинза', 1, 'пучок'),
+    (r_tacos, 'Пиво «Корона»', 2, 'шт');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Куриные сердца с чем-то',
+    'Тушеные куриные сердца с луком в сметанном соусе.',
+    E'1. Обжарьте куриные сердца с луком.\n2. Добавьте сметану и специи, тушите до мягкости.\n3. Подавайте с гарниром на выбор.',
+    2
+  )
+  returning id into r_hearts;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_hearts, 'Куриные сердца', 500, 'г'),
+    (r_hearts, 'Лук', 1, 'шт'),
+    (r_hearts, 'Сметана', 150, 'г'),
+    (r_hearts, 'Растительное масло', 2, 'ст. л.'),
+    (r_hearts, 'Соль', 1, 'щепотка'),
+    (r_hearts, 'Перец', 1, 'щепотка');
+
+  insert into public.recipes (user_id, title, description, instructions, servings)
+  values (
+    uid,
+    'Печеные кроличьи ножки с салатом из томатов, руколы, авокадо и моцареллы',
+    'Запеченные кроличьи ножки с легким салатом из томатов, руколы, авокадо и моцареллы.',
+    E'1. Запеките кроличьи ножки с чесноком и травами.\n2. Нарежьте томаты, авокадо и моцареллу, добавьте руколу.\n3. Заправьте салат оливковым маслом, подавайте с ножками.',
+    2
+  )
+  returning id into r_rabbit;
+
+  insert into public.ingredients (recipe_id, name, quantity, unit) values
+    (r_rabbit, 'Кроличьи ножки', 2, 'шт'),
+    (r_rabbit, 'Чеснок', 3, 'зубчик'),
+    (r_rabbit, 'Томаты', 2, 'шт'),
+    (r_rabbit, 'Рукола', 1, 'пучок'),
+    (r_rabbit, 'Авокадо', 1, 'шт'),
+    (r_rabbit, 'Моцарелла', 125, 'г'),
+    (r_rabbit, 'Оливковое масло', 2, 'ст. л.'),
+    (r_rabbit, 'Соль', 1, 'щепотка');
 
   ---------------------------------------------------------------------------
   -- Pantry stock (some overlap with recipes so the shopping list is useful)
