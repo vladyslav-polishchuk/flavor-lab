@@ -87,7 +87,9 @@
     "generateList": "Utwórz listę",
     "replaces": "Zastępuje Twoją obecną listę.",
     "couldNotGenerate": "Nie udało się utworzyć listy.",
-    "empty": "Nic do kupienia. Utwórz listę ze swoich przepisów."
+    "empty": "Nic do kupienia. Utwórz listę ze swoich przepisów.",
+    "deleteAll": "Usuń wszystko",
+    "confirmDeleteAll": "Usunąć wszystkie pozycje z listy zakupów?"
   },
   "recipes": {
     "title": "Przepisy",

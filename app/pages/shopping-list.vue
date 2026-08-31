@@ -43,6 +43,12 @@ async function remove(id: string) {
   await $fetch(`/api/shopping-list/${id}`, { method: 'DELETE' })
   await refresh()
 }
+
+async function removeAll() {
+  if (!confirm(t('shoppingList.confirmDeleteAll'))) return
+  await $fetch('/api/shopping-list', { method: 'DELETE' })
+  await refresh()
+}
 </script>
 
 <template>
@@ -92,7 +98,12 @@ async function remove(id: string) {
       <p class="mt-2">{{ t('shoppingList.empty') }}</p>
     </div>
 
-    <div v-else class="card divide-y divide-slate-100 p-0">
+    <div v-else class="space-y-3">
+      <div v-if="canEdit" class="flex justify-end">
+        <button class="btn-danger" @click="removeAll">{{ t('shoppingList.deleteAll') }}</button>
+      </div>
+
+      <div class="card divide-y divide-slate-100 p-0">
       <label
         v-for="item in list"
         :key="item.id"
@@ -115,6 +126,7 @@ async function remove(id: string) {
         </span>
         <button v-if="canEdit" class="btn-danger" @click.prevent="remove(item.id)">✕</button>
       </label>
+      </div>
     </div>
   </div>
 </template>

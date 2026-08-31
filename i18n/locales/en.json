@@ -87,7 +87,9 @@
     "generateList": "Generate list",
     "replaces": "Replaces your current list.",
     "couldNotGenerate": "Could not generate list.",
-    "empty": "Nothing to buy. Generate a list from your recipes."
+    "empty": "Nothing to buy. Generate a list from your recipes.",
+    "deleteAll": "Delete all",
+    "confirmDeleteAll": "Delete all items from your shopping list?"
   },
   "recipes": {
     "title": "Recipes",
