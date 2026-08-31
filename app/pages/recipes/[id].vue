@@ -17,6 +17,10 @@ const initial = computed(() => ({
     quantity: i.quantity,
     unit: i.unit,
   })),
+  images: (recipe.value?.imageUrls ?? []).map((url: string, idx: number) => ({
+    path: recipe.value?.imagePaths?.[idx] ?? '',
+    url,
+  })),
 }))
 
 async function save(payload: any) {
@@ -48,6 +52,16 @@ async function save(payload: any) {
 
     <template v-else-if="recipe">
       <div v-if="!editing" class="space-y-6">
+        <div v-if="recipe.imageUrls?.length" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <img
+            v-for="(url, index) in recipe.imageUrls"
+            :key="index"
+            :src="url"
+            alt="Recipe image"
+            class="aspect-square w-full rounded-xl object-cover"
+          />
+        </div>
+
         <div class="card space-y-3">
           <p v-if="recipe.description" class="text-slate-600">{{ recipe.description }}</p>
           <div v-if="recipe.instructions">

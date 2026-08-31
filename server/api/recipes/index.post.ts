@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
       title: body.title,
       description: body.description ?? null,
       instructions: body.instructions ?? null,
+      image_paths: body.imagePaths,
     })
     .select('id')
     .single()

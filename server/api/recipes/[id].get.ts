@@ -7,11 +7,16 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, instructions, created_at, ingredients(id, name, quantity, unit)')
+    .select('id, title, description, instructions, created_at, image_paths, ingredients(id, name, quantity, unit)')
     .eq('id', id)
     .single()
 
   if (error) throw createError({ statusCode: 404, statusMessage: 'Recipe not found' })
 
-  return data
+  const imagePaths: string[] = data.image_paths ?? []
+  const imageUrls = imagePaths.map(
+    (path) => client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl,
+  )
+
+  return { ...data, imagePaths, imageUrls }
 })

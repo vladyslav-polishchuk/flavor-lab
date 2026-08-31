@@ -25,6 +25,18 @@ async function remove(id: string) {
     <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div v-for="r in recipes" :key="r.id" class="card flex flex-col justify-between">
         <div>
+          <NuxtLink v-if="r.imageUrls?.length" :to="`/recipes/${r.id}`" class="block">
+            <div class="mb-3 flex gap-2">
+              <img
+                v-for="(url, index) in r.imageUrls"
+                :key="index"
+                :src="url"
+                alt=""
+                class="h-40 flex-1 rounded-lg object-cover"
+                :class="{ 'max-w-[33%]': r.imageUrls.length > 1 }"
+              />
+            </div>
+          </NuxtLink>
           <NuxtLink :to="`/recipes/${r.id}`" class="text-lg font-semibold text-slate-900 hover:text-emerald-700">
             {{ r.title }}
           </NuxtLink>

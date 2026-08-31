@@ -8,11 +8,22 @@ export const ingredientSchema = z.object({
   unit: z.string().trim().max(50).nullable().optional(),
 })
 
+// Storage paths of a recipe's images. These come from our own upload endpoint
+// (server-generated `<uid>/<uuid>.<ext>` paths), so we only need light shape
+// validation here; the values are never used to build filesystem paths.
+export const recipeImagePathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .regex(/^[a-zA-Z0-9/_.-]+$/, 'Invalid image path')
+
 export const recipeInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
   description: z.string().trim().max(2000).nullable().optional(),
   instructions: z.string().trim().max(20000).nullable().optional(),
   ingredients: z.array(ingredientSchema).max(200).default([]),
+  imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
 })
 
 export const stockInputSchema = z.object({
