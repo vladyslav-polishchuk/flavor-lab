@@ -1,12 +1,14 @@
-import { getClient, requireUser } from '../../utils/db'
+import { getClient } from '../../utils/db'
+import { getActiveHouse } from '../../utils/house'
 
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  const house = await getActiveHouse(event)
   const client = await getClient(event)
 
   const { data, error } = await client
     .from('recipes')
     .select('id, title, description, servings, created_at, image_paths, ingredients(count)')
+    .eq('house_id', house.id)
     .order('created_at', { ascending: false })
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })

@@ -1,4 +1,5 @@
 import { getClient, requireUser } from '../../utils/db'
+import { requireOwnerHouse } from '../../utils/house'
 
 const MAX_BYTES = 8 * 1024 * 1024 // 8 MB
 const ALLOWED: Record<string, string> = {
@@ -14,6 +15,8 @@ const ALLOWED: Record<string, string> = {
 // part of the recipe payload (works for both create and edit flows).
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
+  // Uploading images is part of creating/editing a recipe, so viewers can't.
+  await requireOwnerHouse(event)
   const client = await getClient(event)
 
   const form = await readMultipartFormData(event)

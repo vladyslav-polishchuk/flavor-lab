@@ -1,8 +1,9 @@
-import { getClient, requireUser } from '../../utils/db'
+import { getClient } from '../../utils/db'
+import { requireOwnerHouse } from '../../utils/house'
 import { recipeInputSchema } from '../../utils/schemas'
 
 export default defineEventHandler(async (event) => {
-  const user = await requireUser(event)
+  const house = await requireOwnerHouse(event)
   const client = await getClient(event)
 
   // Validate all external input before touching the database.
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const { data: recipe, error } = await client
     .from('recipes')
     .insert({
-      user_id: user.id,
+      house_id: house.id,
       title: body.title,
       description: body.description ?? null,
       instructions: body.instructions ?? null,

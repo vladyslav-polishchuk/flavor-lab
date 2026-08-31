@@ -4,8 +4,18 @@
 const { t } = useI18n()
 const user = useSupabaseUser()
 
+// If the user arrived from an invite link before signing in, resume it.
+const pendingInvite = useCookie<string | null>('flavor-lab-pending-invite', { path: '/' })
+
 watchEffect(() => {
-  if (user.value) navigateTo('/')
+  if (!user.value) return
+  if (pendingInvite.value) {
+    const token = pendingInvite.value
+    pendingInvite.value = null
+    navigateTo(`/invite/${token}`)
+  } else {
+    navigateTo('/')
+  }
 })
 </script>
 

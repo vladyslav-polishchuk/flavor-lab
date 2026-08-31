@@ -1,4 +1,5 @@
-import { getClient, requireUser } from '../../utils/db'
+import { getClient } from '../../utils/db'
+import { requireOwnerHouse } from '../../utils/house'
 import { generateListSchema } from '../../utils/schemas'
 
 /**
@@ -10,7 +11,7 @@ import { generateListSchema } from '../../utils/schemas'
  * The generated list replaces the current one.
  */
 export default defineEventHandler(async (event) => {
-  const user = await requireUser(event)
+  const house = await requireOwnerHouse(event)
   const client = await getClient(event)
   const { recipeIds } = generateListSchema.parse(await readBody(event))
 
@@ -23,6 +24,7 @@ export default defineEventHandler(async (event) => {
   const { data: stock, error: stockErr } = await client
     .from('stock_items')
     .select('name, quantity, unit')
+    .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
 
   const key = (name: string, unit: string | null | undefined) =>
@@ -50,16 +52,16 @@ export default defineEventHandler(async (event) => {
     stockMap.set(key(s.name, s.unit), Number(s.quantity ?? 0))
   }
 
-  const rows: Array<{ user_id: string; name: string; quantity: number | null; unit: string | null }> = []
+  const rows: Array<{ house_id: string; name: string; quantity: number | null; unit: string | null }> = []
   for (const [k, item] of needed) {
     const have = stockMap.get(k) ?? 0
     if (item.quantity === null) {
       // Unknown amount needed: only add if we have none in stock.
-      if (have <= 0) rows.push({ user_id: user.id, name: item.name, quantity: null, unit: item.unit })
+      if (have <= 0) rows.push({ house_id: house.id, name: item.name, quantity: null, unit: item.unit })
     } else {
       const remaining = item.quantity - have
       if (remaining > 0) {
-        rows.push({ user_id: user.id, name: item.name, quantity: remaining, unit: item.unit })
+        rows.push({ house_id: house.id, name: item.name, quantity: remaining, unit: item.unit })
       }
     }
   }
@@ -68,7 +70,7 @@ export default defineEventHandler(async (event) => {
   const { error: clearErr } = await client
     .from('shopping_list_items')
     .delete()
-    .eq('user_id', user.id)
+    .eq('house_id', house.id)
   if (clearErr) throw createError({ statusCode: 500, statusMessage: clearErr.message })
 
   if (rows.length > 0) {

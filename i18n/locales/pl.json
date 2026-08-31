@@ -4,7 +4,8 @@
     "recipes": "Przepisy",
     "pantry": "Spiżarnia",
     "shoppingList": "Lista zakupów",
-    "scanReceipt": "Skanuj paragon"
+    "scanReceipt": "Skanuj paragon",
+    "household": "Gospodarstwo"
   },
   "common": {
     "appName": "Flavor Lab",
@@ -146,5 +147,53 @@
   },
   "unitInput": {
     "placeholder": "jednostka"
+  },
+  "house": {
+    "title": "Gospodarstwo",
+    "subtitle": "Dziel się swoją kuchnią z rodziną i przyjaciółmi.",
+    "switcherLabel": "Aktywne gospodarstwo",
+    "yourHouses": "Twoje gospodarstwa",
+    "active": "Aktywne",
+    "switch": "Przełącz",
+    "membersCount": "członkowie: {count}",
+    "newHousePlaceholder": "Nazwa nowego gospodarstwa",
+    "createHouse": "Utwórz gospodarstwo",
+    "couldNotCreate": "Nie udało się utworzyć gospodarstwa.",
+    "rename": "Zmień nazwę",
+    "save": "Zapisz",
+    "youAre": "Jesteś: {role}",
+    "roleOwner": "Właściciel",
+    "roleViewer": "Obserwator",
+    "viewerNotice": "Masz dostęp tylko do odczytu tego gospodarstwa. Poproś właściciela o wprowadzenie zmian.",
+    "viewerReadonly": "Masz tu dostęp tylko do odczytu — zmiany mogą wprowadzać tylko właściciele.",
+    "inviteTitle": "Zaproś osoby",
+    "inviteSubtitle": "Wygeneruj link i udostępnij go. Każdy, kto go otworzy, może dołączyć do gospodarstwa.",
+    "inviteAs": "Zaproś jako",
+    "generateLink": "Wygeneruj link zaproszenia",
+    "couldNotInvite": "Nie udało się utworzyć zaproszenia.",
+    "expired": "Wygasło",
+    "copy": "Kopiuj link",
+    "copied": "Skopiowano!",
+    "revoke": "Unieważnij",
+    "noInvites": "Brak aktywnych linków zaproszeń.",
+    "membersTitle": "Członkowie",
+    "unknownUser": "Oczekujący członek",
+    "you": "Ty",
+    "leave": "Opuść",
+    "confirmLeave": "Opuścić to gospodarstwo?",
+    "confirmRemove": "Usunąć tego członka?"
+  },
+  "invite": {
+    "title": "Dołącz do {house}",
+    "body": "Zostałeś zaproszony, aby dołączyć jako {role}.",
+    "join": "Dołącz do {house}",
+    "joining": "Dołączanie…",
+    "signInFirst": "Zaloguj się, aby przyjąć to zaproszenie.",
+    "signInToJoin": "Zaloguj się, aby dołączyć",
+    "couldNotJoin": "Nie udało się dołączyć do tego gospodarstwa.",
+    "invalidTitle": "Nie znaleziono zaproszenia",
+    "invalidBody": "Ten link zaproszenia jest nieprawidłowy lub został unieważniony.",
+    "expiredTitle": "Zaproszenie wygasło",
+    "expiredBody": "Ten link zaproszenia wygasł. Poproś o nowy."
   }
 }

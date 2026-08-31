@@ -35,7 +35,9 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
-      exclude: ['/login', '/confirm'],
+      // `/invite/*` is public so a logged-out person can see what they're being
+      // invited to; the page itself prompts them to sign in before joining.
+      exclude: ['/login', '/confirm', '/invite/*'],
     },
   },
 

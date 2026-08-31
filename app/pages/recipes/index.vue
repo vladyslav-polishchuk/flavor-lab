@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { canEdit } = useHouse()
 const { data: recipes, pending, refresh } = await useFetch('/api/recipes', { default: () => [] })
 
 async function remove(id: string) {
@@ -13,7 +14,7 @@ async function remove(id: string) {
   <div class="space-y-6">
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold text-slate-900">{{ t('recipes.title') }}</h1>
-      <NuxtLink to="/recipes/new" class="btn-primary">{{ t('recipes.newRecipe') }}</NuxtLink>
+      <NuxtLink v-if="canEdit" to="/recipes/new" class="btn-primary">{{ t('recipes.newRecipe') }}</NuxtLink>
     </div>
 
     <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
@@ -50,7 +51,7 @@ async function remove(id: string) {
           </span>
           <div class="flex gap-2">
             <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">{{ t('common.open') }}</NuxtLink>
-            <button class="btn-danger" @click="remove(r.id)">{{ t('common.delete') }}</button>
+            <button v-if="canEdit" class="btn-danger" @click="remove(r.id)">{{ t('common.delete') }}</button>
           </div>
         </div>
       </div>

@@ -4,7 +4,8 @@
     "recipes": "Recipes",
     "pantry": "Pantry",
     "shoppingList": "Shopping list",
-    "scanReceipt": "Scan receipt"
+    "scanReceipt": "Scan receipt",
+    "household": "Household"
   },
   "common": {
     "appName": "Flavor Lab",
@@ -146,5 +147,53 @@
   },
   "unitInput": {
     "placeholder": "unit"
+  },
+  "house": {
+    "title": "Household",
+    "subtitle": "Share your kitchen with family and friends.",
+    "switcherLabel": "Active household",
+    "yourHouses": "Your households",
+    "active": "Active",
+    "switch": "Switch",
+    "membersCount": "{count} member(s)",
+    "newHousePlaceholder": "New household name",
+    "createHouse": "Create household",
+    "couldNotCreate": "Could not create household.",
+    "rename": "Rename",
+    "save": "Save",
+    "youAre": "You are: {role}",
+    "roleOwner": "Owner",
+    "roleViewer": "Viewer",
+    "viewerNotice": "You have view-only access to this household. Ask an owner to edit anything.",
+    "viewerReadonly": "You have view-only access here — only owners can make changes.",
+    "inviteTitle": "Invite people",
+    "inviteSubtitle": "Generate a link and share it. Anyone who opens it can join this household.",
+    "inviteAs": "Invite as",
+    "generateLink": "Generate invite link",
+    "couldNotInvite": "Could not create invite.",
+    "expired": "Expired",
+    "copy": "Copy link",
+    "copied": "Copied!",
+    "revoke": "Revoke",
+    "noInvites": "No active invite links.",
+    "membersTitle": "Members",
+    "unknownUser": "Pending member",
+    "you": "you",
+    "leave": "Leave",
+    "confirmLeave": "Leave this household?",
+    "confirmRemove": "Remove this member?"
+  },
+  "invite": {
+    "title": "Join {house}",
+    "body": "You've been invited to join as {role}.",
+    "join": "Join {house}",
+    "joining": "Joining…",
+    "signInFirst": "Sign in to accept this invitation.",
+    "signInToJoin": "Sign in to join",
+    "couldNotJoin": "Could not join this household.",
+    "invalidTitle": "Invite not found",
+    "invalidBody": "This invite link is invalid or has been revoked.",
+    "expiredTitle": "Invite expired",
+    "expiredBody": "This invite link has expired. Ask for a new one."
   }
 }

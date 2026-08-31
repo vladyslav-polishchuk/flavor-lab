@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { canEdit } = useHouse()
 const saving = ref(false)
 const errorMsg = ref('')
 
@@ -26,6 +27,9 @@ async function create(payload: any) {
 
     <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
-    <RecipeForm :saving="saving" :submit-label="t('recipeNew.createRecipe')" @submit="create" />
+    <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
+      {{ t('house.viewerReadonly') }}
+    </p>
+    <RecipeForm v-else :saving="saving" :submit-label="t('recipeNew.createRecipe')" @submit="create" />
   </div>
 </template>

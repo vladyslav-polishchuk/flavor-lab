@@ -63,5 +63,30 @@ export const confirmReceiptSchema = z.object({
   items: z.array(receiptItemSchema).min(1).max(200),
 })
 
+// House / sharing --------------------------------------------------------
+
+export const houseRoleSchema = z.enum(['owner', 'viewer'])
+
+export const houseNameSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100),
+})
+
+export const setActiveHouseSchema = z.object({
+  houseId: z.string().uuid(),
+})
+
+export const createInviteSchema = z.object({
+  role: houseRoleSchema,
+})
+
+export const acceptInviteSchema = z.object({
+  // Invite tokens are opaque random strings we generate server-side.
+  token: z.string().trim().min(1).max(200),
+})
+
+export const updateMemberRoleSchema = z.object({
+  role: houseRoleSchema,
+})
+
 export type Ingredient = z.infer<typeof ingredientSchema>
 export type ReceiptItem = z.infer<typeof receiptItemSchema>

@@ -6,6 +6,7 @@ interface ScannedItem {
 }
 
 const { t } = useI18n()
+const { canEdit } = useHouse()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const previewUrl = ref('')
@@ -96,7 +97,11 @@ async function confirm() {
       </p>
     </div>
 
-    <div class="card space-y-4">
+    <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
+      {{ t('house.viewerReadonly') }}
+    </p>
+
+    <div v-if="canEdit" class="card space-y-4">
       <input
         ref="fileInput"
         type="file"

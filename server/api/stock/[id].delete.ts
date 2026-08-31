@@ -1,7 +1,8 @@
-import { getClient, requireUser } from '../../utils/db'
+import { getClient } from '../../utils/db'
+import { requireOwnerHouse } from '../../utils/house'
 
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  await requireOwnerHouse(event)
   const client = await getClient(event)
   const id = getRouterParam(event, 'id')
 

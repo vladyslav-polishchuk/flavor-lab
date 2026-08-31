@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { canEdit } = useHouse()
 
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: stock } = await useFetch('/api/stock', { default: () => [] })
@@ -34,7 +35,7 @@ const stats = computed(() => [
       </NuxtLink>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div v-if="canEdit" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <NuxtLink to="/scan" class="card flex items-center gap-4 transition hover:shadow-md">
         <span class="text-4xl">📸</span>
         <div>

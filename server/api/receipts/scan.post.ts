@@ -1,4 +1,5 @@
 import { getClient, requireUser } from '../../utils/db'
+import { requireOwnerHouse } from '../../utils/house'
 import { parseReceiptImage } from '../../utils/gemini'
 
 const MAX_BYTES = 8 * 1024 * 1024 // 8 MB
@@ -12,6 +13,8 @@ const ALLOWED: Record<string, string> = {
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
+  // Scanning refills the pantry, so it's an owner-only action.
+  const house = await requireOwnerHouse(event)
   const client = await getClient(event)
 
   const form = await readMultipartFormData(event)
@@ -46,7 +49,7 @@ export default defineEventHandler(async (event) => {
 
   // Keep an audit trail of the scan.
   const { error: recError } = await client.from('receipts').insert({
-    user_id: user.id,
+    house_id: house.id,
     image_path: storagePath,
     parsed_json: items,
   })

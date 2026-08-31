@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { canEdit } = useHouse()
 const { data: items, pending, refresh } = await useFetch('/api/stock', { default: () => [] })
 
 const newItem = reactive({ name: '', quantity: 1, unit: '' })
@@ -52,7 +53,11 @@ async function remove(id: string) {
       <p class="mt-1 text-slate-500">{{ t('pantry.subtitle') }}</p>
     </div>
 
-    <form class="card flex flex-wrap items-end gap-2" @submit.prevent="addItem">
+    <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
+      {{ t('house.viewerReadonly') }}
+    </p>
+
+    <form v-if="canEdit" class="card flex flex-wrap items-end gap-2" @submit.prevent="addItem">
       <div class="flex-1 min-w-[10rem]">
         <label class="label" for="name">{{ t('pantry.itemLabel') }}</label>
         <input id="name" v-model="newItem.name" class="input" :placeholder="t('pantry.itemPlaceholder')" />
@@ -82,13 +87,13 @@ async function remove(id: string) {
         <span class="font-medium text-slate-800">{{ item.name }}</span>
         <div class="flex items-center gap-3">
           <div class="flex items-center gap-2">
-            <button class="btn-secondary px-2 py-1" @click="adjust(item, -1)">−</button>
+            <button v-if="canEdit" class="btn-secondary px-2 py-1" @click="adjust(item, -1)">−</button>
             <span class="w-16 text-center tabular-nums">
               {{ item.quantity }} <span class="text-slate-400">{{ item.unit }}</span>
             </span>
-            <button class="btn-secondary px-2 py-1" @click="adjust(item, 1)">+</button>
+            <button v-if="canEdit" class="btn-secondary px-2 py-1" @click="adjust(item, 1)">+</button>
           </div>
-          <button class="btn-danger" @click="remove(item.id)">✕</button>
+          <button v-if="canEdit" class="btn-danger" @click="remove(item.id)">✕</button>
         </div>
       </div>
     </div>

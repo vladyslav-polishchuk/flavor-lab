@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { canEdit } = useHouse()
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: list, pending, refresh } = await useFetch('/api/shopping-list', { default: () => [] })
 
@@ -53,7 +54,11 @@ async function remove(id: string) {
       </p>
     </div>
 
-    <div class="card space-y-3">
+    <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
+      {{ t('house.viewerReadonly') }}
+    </p>
+
+    <div v-if="canEdit" class="card space-y-3">
       <h2 class="font-semibold text-slate-900">{{ t('shoppingList.generateFrom') }}</h2>
       <p v-if="recipes.length === 0" class="text-sm text-slate-500">{{ t('shoppingList.addRecipesFirst') }}</p>
       <div v-else class="flex flex-wrap gap-2">
@@ -97,7 +102,8 @@ async function remove(id: string) {
           <input
             type="checkbox"
             :checked="item.checked"
-            class="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            :disabled="!canEdit"
+            class="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-50"
             @change="toggleChecked(item)"
           />
           <span :class="item.checked ? 'text-slate-400 line-through' : 'text-slate-800'">
@@ -107,7 +113,7 @@ async function remove(id: string) {
             </span>
           </span>
         </span>
-        <button class="btn-danger" @click.prevent="remove(item.id)">✕</button>
+        <button v-if="canEdit" class="btn-danger" @click.prevent="remove(item.id)">✕</button>
       </label>
     </div>
   </div>

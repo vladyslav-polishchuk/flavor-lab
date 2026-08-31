@@ -1,4 +1,5 @@
 import { getClient, requireUser } from '../../utils/db'
+import { requireOwnerHouse } from '../../utils/house'
 import { generateRecipeImage } from '../../utils/gemini'
 import { generateImageSchema } from '../../utils/schemas'
 
@@ -15,6 +16,8 @@ const EXT_BY_MIME: Record<string, string> = {
 // from uploaded ones (used to enforce one generated image per recipe).
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
+  // Generating images is part of editing a recipe, so viewers can't.
+  await requireOwnerHouse(event)
   const client = await getClient(event)
 
   // Validate all external input before touching the model or storage.

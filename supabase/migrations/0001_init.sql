@@ -1,15 +1,56 @@
 -- Flavor Lab schema
 -- Run this in the Supabase SQL editor (or via the Supabase CLI) for your project.
--- Every table is scoped to the authenticated user via Row Level Security so a
--- user can only ever read/write their own rows.
+--
+-- Data is scoped to a "house" (a shared kitchen), not to a single user. Users
+-- belong to houses through `house_members` with a role:
+--   * owner  – full access (create / edit / delete everything)
+--   * viewer – read-only (can see recipes, pantry, etc. but cannot change them)
+-- Owners can invite family/friends with a shareable link (see `house_invites`).
+--
+-- Every new auth user automatically gets their own personal house (via a
+-- trigger), so the app always has an active house to work with.
 
 -- ---------------------------------------------------------------------------
--- Tables
+-- Houses, members and invites
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.houses (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null default 'My Kitchen',
+  created_by  uuid not null references auth.users (id) on delete cascade,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.house_members (
+  house_id    uuid not null references public.houses (id) on delete cascade,
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  -- Denormalized email so members can be listed without querying auth.users
+  -- (which is not readable through the anon/authenticated API).
+  email       text,
+  role        text not null check (role in ('owner', 'viewer')),
+  created_at  timestamptz not null default now(),
+  primary key (house_id, user_id)
+);
+
+-- Reusable invite links. A link stays valid until it expires or is revoked
+-- (deleted), so an owner can share one link with several family members.
+create table if not exists public.house_invites (
+  id          uuid primary key default gen_random_uuid(),
+  house_id    uuid not null references public.houses (id) on delete cascade,
+  role        text not null check (role in ('owner', 'viewer')),
+  token       text not null unique,
+  created_by  uuid not null references auth.users (id) on delete cascade,
+  expires_at  timestamptz not null default (now() + interval '7 days'),
+  created_at  timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Domain tables (scoped to a house)
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.recipes (
   id            uuid primary key default gen_random_uuid(),
-  user_id       uuid not null references auth.users (id) on delete cascade,
+  house_id      uuid not null references public.houses (id) on delete cascade,
   title         text not null,
   description   text,
   instructions  text,
@@ -28,17 +69,17 @@ create table if not exists public.ingredients (
 
 create table if not exists public.stock_items (
   id          uuid primary key default gen_random_uuid(),
-  user_id     uuid not null references auth.users (id) on delete cascade,
+  house_id    uuid not null references public.houses (id) on delete cascade,
   name        text not null,
   quantity    numeric not null default 0,
   unit        text,
   updated_at  timestamptz not null default now(),
-  unique (user_id, name)
+  unique (house_id, name)
 );
 
 create table if not exists public.shopping_list_items (
   id         uuid primary key default gen_random_uuid(),
-  user_id    uuid not null references auth.users (id) on delete cascade,
+  house_id   uuid not null references public.houses (id) on delete cascade,
   name       text not null,
   quantity   numeric,
   unit       text,
@@ -48,57 +89,368 @@ create table if not exists public.shopping_list_items (
 
 create table if not exists public.receipts (
   id          uuid primary key default gen_random_uuid(),
-  user_id     uuid not null references auth.users (id) on delete cascade,
+  house_id    uuid not null references public.houses (id) on delete cascade,
   image_path  text,
   parsed_json jsonb,
   created_at  timestamptz not null default now()
 );
 
 create index if not exists ingredients_recipe_id_idx on public.ingredients (recipe_id);
-create index if not exists recipes_user_id_idx on public.recipes (user_id);
-create index if not exists stock_items_user_id_idx on public.stock_items (user_id);
+create index if not exists recipes_house_id_idx on public.recipes (house_id);
+create index if not exists stock_items_house_id_idx on public.stock_items (house_id);
+create index if not exists shopping_list_items_house_id_idx on public.shopping_list_items (house_id);
+create index if not exists house_members_user_id_idx on public.house_members (user_id);
+create index if not exists house_invites_house_id_idx on public.house_invites (house_id);
+
+-- ---------------------------------------------------------------------------
+-- Membership helper functions
+--
+-- These are SECURITY DEFINER so they can read `house_members` without being
+-- subject to that table's own RLS. That both keeps the policies terse and,
+-- crucially, avoids infinite recursion (a house_members policy that queried
+-- house_members directly would recurse).
+-- ---------------------------------------------------------------------------
+
+create or replace function public.is_house_member(_house_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.house_members m
+    where m.house_id = _house_id and m.user_id = auth.uid()
+  );
+$$;
+
+create or replace function public.is_house_owner(_house_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.house_members m
+    where m.house_id = _house_id
+      and m.user_id = auth.uid()
+      and m.role = 'owner'
+  );
+$$;
+
+-- ---------------------------------------------------------------------------
+-- New users get their own personal house automatically.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_house_id uuid;
+begin
+  insert into public.houses (name, created_by)
+  values ('My Kitchen', new.id)
+  returning id into new_house_id;
+
+  insert into public.house_members (house_id, user_id, email, role)
+  values (new_house_id, new.id, new.email, 'owner');
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Fallback for callers whose personal house is somehow missing (e.g. users who
+-- existed before the trigger). Returns the caller's default house id, creating
+-- one if needed. SECURITY DEFINER so the very first membership row can be
+-- inserted before any owner-check policy would allow it.
+create or replace function public.ensure_personal_house()
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select house_id into hid
+  from public.house_members
+  where user_id = auth.uid()
+  order by created_at asc
+  limit 1;
+
+  if hid is not null then
+    return hid;
+  end if;
+
+  insert into public.houses (name, created_by)
+  values ('My Kitchen', auth.uid())
+  returning id into hid;
+
+  insert into public.house_members (house_id, user_id, email, role)
+  values (hid, auth.uid(), auth.email(), 'owner');
+
+  return hid;
+end;
+$$;
+
+-- Create a new house and make the caller its first owner, atomically.
+-- SECURITY DEFINER because the very first membership row must be inserted
+-- before the "only owners can add members" policy would allow it.
+create or replace function public.create_house(_name text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hid uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  insert into public.houses (name, created_by)
+  values (coalesce(nullif(btrim(_name), ''), 'My Kitchen'), auth.uid())
+  returning id into hid;
+
+  insert into public.house_members (house_id, user_id, email, role)
+  values (hid, auth.uid(), auth.email(), 'owner');
+
+  return hid;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Invite preview + acceptance
+-- ---------------------------------------------------------------------------
+
+-- Read a minimal preview of an invite without being a member yet. SECURITY
+-- DEFINER so a not-yet-member can see which house they're being invited to.
+create or replace function public.preview_house_invite(_token text)
+returns table (house_name text, role text, valid boolean)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select h.name, i.role, (i.expires_at > now()) as valid
+  from public.house_invites i
+  join public.houses h on h.id = i.house_id
+  where i.token = _token;
+$$;
+
+-- Accept an invite: adds the caller to the house with the invite's role.
+-- SECURITY DEFINER so the caller can insert their own membership row (normal
+-- INSERT policy only allows existing owners to add members).
+create or replace function public.accept_house_invite(_token text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  inv public.house_invites;
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into inv from public.house_invites where token = _token;
+
+  if inv.id is null then
+    raise exception 'Invite not found';
+  end if;
+  if inv.expires_at < now() then
+    raise exception 'Invite has expired';
+  end if;
+
+  insert into public.house_members (house_id, user_id, email, role)
+  values (inv.house_id, auth.uid(), auth.email(), inv.role)
+  on conflict (house_id, user_id) do update set role = excluded.role;
+
+  return inv.house_id;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------------
 
+alter table public.houses enable row level security;
+alter table public.house_members enable row level security;
+alter table public.house_invites enable row level security;
 alter table public.recipes enable row level security;
 alter table public.ingredients enable row level security;
 alter table public.stock_items enable row level security;
 alter table public.shopping_list_items enable row level security;
 alter table public.receipts enable row level security;
 
--- recipes: owner-only
-drop policy if exists "recipes_owner" on public.recipes;
-create policy "recipes_owner" on public.recipes
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- houses: any member can read; anyone can create their own; owners manage.
+drop policy if exists "houses_select" on public.houses;
+create policy "houses_select" on public.houses
+  for select using (public.is_house_member(id));
 
--- ingredients: access controlled through the parent recipe's owner
-drop policy if exists "ingredients_via_recipe" on public.ingredients;
-create policy "ingredients_via_recipe" on public.ingredients
-  for all using (
+drop policy if exists "houses_insert" on public.houses;
+create policy "houses_insert" on public.houses
+  for insert with check (created_by = auth.uid());
+
+drop policy if exists "houses_update" on public.houses;
+create policy "houses_update" on public.houses
+  for update using (public.is_house_owner(id)) with check (public.is_house_owner(id));
+
+drop policy if exists "houses_delete" on public.houses;
+create policy "houses_delete" on public.houses
+  for delete using (public.is_house_owner(id));
+
+-- house_members: members see co-members; owners add/update; owners or the
+-- member themselves (leaving) can delete.
+drop policy if exists "members_select" on public.house_members;
+create policy "members_select" on public.house_members
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "members_insert" on public.house_members;
+create policy "members_insert" on public.house_members
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "members_update" on public.house_members;
+create policy "members_update" on public.house_members
+  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
+
+drop policy if exists "members_delete" on public.house_members;
+create policy "members_delete" on public.house_members
+  for delete using (public.is_house_owner(house_id) or user_id = auth.uid());
+
+-- house_invites: only owners can see/create/revoke invites for their house.
+drop policy if exists "invites_select" on public.house_invites;
+create policy "invites_select" on public.house_invites
+  for select using (public.is_house_owner(house_id));
+
+drop policy if exists "invites_insert" on public.house_invites;
+create policy "invites_insert" on public.house_invites
+  for insert with check (public.is_house_owner(house_id) and created_by = auth.uid());
+
+drop policy if exists "invites_delete" on public.house_invites;
+create policy "invites_delete" on public.house_invites
+  for delete using (public.is_house_owner(house_id));
+
+-- recipes: members read, owners write.
+drop policy if exists "recipes_select" on public.recipes;
+create policy "recipes_select" on public.recipes
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "recipes_insert" on public.recipes;
+create policy "recipes_insert" on public.recipes
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "recipes_update" on public.recipes;
+create policy "recipes_update" on public.recipes
+  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
+
+drop policy if exists "recipes_delete" on public.recipes;
+create policy "recipes_delete" on public.recipes
+  for delete using (public.is_house_owner(house_id));
+
+-- ingredients: access flows through the parent recipe's house.
+drop policy if exists "ingredients_select" on public.ingredients;
+create policy "ingredients_select" on public.ingredients
+  for select using (
     exists (
       select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and r.user_id = auth.uid()
+      where r.id = ingredients.recipe_id and public.is_house_member(r.house_id)
+    )
+  );
+
+drop policy if exists "ingredients_insert" on public.ingredients;
+create policy "ingredients_insert" on public.ingredients
+  for insert with check (
+    exists (
+      select 1 from public.recipes r
+      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
+    )
+  );
+
+drop policy if exists "ingredients_update" on public.ingredients;
+create policy "ingredients_update" on public.ingredients
+  for update using (
+    exists (
+      select 1 from public.recipes r
+      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
     )
   ) with check (
     exists (
       select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and r.user_id = auth.uid()
+      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
     )
   );
 
-drop policy if exists "stock_owner" on public.stock_items;
-create policy "stock_owner" on public.stock_items
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "ingredients_delete" on public.ingredients;
+create policy "ingredients_delete" on public.ingredients
+  for delete using (
+    exists (
+      select 1 from public.recipes r
+      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
+    )
+  );
 
-drop policy if exists "shopping_owner" on public.shopping_list_items;
-create policy "shopping_owner" on public.shopping_list_items
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- stock_items: members read, owners write.
+drop policy if exists "stock_select" on public.stock_items;
+create policy "stock_select" on public.stock_items
+  for select using (public.is_house_member(house_id));
 
-drop policy if exists "receipts_owner" on public.receipts;
-create policy "receipts_owner" on public.receipts
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "stock_insert" on public.stock_items;
+create policy "stock_insert" on public.stock_items
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "stock_update" on public.stock_items;
+create policy "stock_update" on public.stock_items
+  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
+
+drop policy if exists "stock_delete" on public.stock_items;
+create policy "stock_delete" on public.stock_items
+  for delete using (public.is_house_owner(house_id));
+
+-- shopping_list_items: members read, owners write.
+drop policy if exists "shopping_select" on public.shopping_list_items;
+create policy "shopping_select" on public.shopping_list_items
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "shopping_insert" on public.shopping_list_items;
+create policy "shopping_insert" on public.shopping_list_items
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "shopping_update" on public.shopping_list_items;
+create policy "shopping_update" on public.shopping_list_items
+  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
+
+drop policy if exists "shopping_delete" on public.shopping_list_items;
+create policy "shopping_delete" on public.shopping_list_items
+  for delete using (public.is_house_owner(house_id));
+
+-- receipts: members read, owners write.
+drop policy if exists "receipts_select" on public.receipts;
+create policy "receipts_select" on public.receipts
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "receipts_insert" on public.receipts;
+create policy "receipts_insert" on public.receipts
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "receipts_delete" on public.receipts;
+create policy "receipts_delete" on public.receipts
+  for delete using (public.is_house_owner(house_id));
 
 -- ---------------------------------------------------------------------------
 -- Storage bucket for receipt images (private)
@@ -130,9 +482,9 @@ create policy "receipt_objects_owner_delete" on storage.objects
 
 -- ---------------------------------------------------------------------------
 -- Storage bucket for recipe images (public read).
--- Public read keeps card/detail rendering simple (no signed URLs needed);
--- writes/deletes are still restricted to the owner's own uid folder,
--- e.g. `recipe-images/<uid>/<file>`.
+-- Public read keeps card/detail rendering simple (no signed URLs needed) and
+-- lets every house member see the images. Writes/deletes are still restricted
+-- to the uploader's own uid folder, e.g. `recipe-images/<uid>/<file>`.
 -- ---------------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public)

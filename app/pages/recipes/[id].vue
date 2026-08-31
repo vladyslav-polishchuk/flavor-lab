@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { canEdit } = useHouse()
 const route = useRoute()
 const id = route.params.id as string
 
@@ -92,7 +93,7 @@ async function save(payload: any) {
           </ul>
         </div>
 
-        <div class="flex justify-end">
+        <div v-if="canEdit" class="flex justify-end">
           <button class="btn-primary" @click="editing = true">{{ t('common.edit') }}</button>
         </div>
       </div>

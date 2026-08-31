@@ -31,7 +31,7 @@ export async function getClient(event: H3Event) {
  */
 export async function applyStock(
   event: H3Event,
-  userId: string,
+  houseId: string,
   items: ReceiptItem[],
 ) {
   const client = await getClient(event)
@@ -43,7 +43,7 @@ export async function applyStock(
     const { data: existing, error: selectError } = await client
       .from('stock_items')
       .select('id, quantity')
-      .eq('user_id', userId)
+      .eq('house_id', houseId)
       .ilike('name', name)
       .maybeSingle()
 
@@ -60,7 +60,7 @@ export async function applyStock(
       if (error) throw createError({ statusCode: 500, statusMessage: error.message })
     } else {
       const { error } = await client.from('stock_items').insert({
-        user_id: userId,
+        house_id: houseId,
         name,
         quantity: addQty,
         unit: item.unit ?? null,

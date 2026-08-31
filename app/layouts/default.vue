@@ -10,10 +10,27 @@ const nav = computed(() => [
   { to: '/pantry', label: t('nav.pantry') },
   { to: '/shopping-list', label: t('nav.shoppingList') },
   { to: '/scan', label: t('nav.scanReceipt') },
+  { to: '/house', label: t('nav.household') },
 ])
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
+
+// House switcher (shared fetch with pages via useHouse composable).
+const { houses, activeHouseId } = useHouse()
+const switching = ref(false)
+
+async function onSwitchHouse(event: Event) {
+  const id = (event.target as HTMLSelectElement).value
+  if (!id || id === activeHouseId.value) return
+  switching.value = true
+  try {
+    await $fetch('/api/houses/active', { method: 'POST', body: { houseId: id } })
+    reloadNuxtApp({ force: true })
+  } catch {
+    switching.value = false
+  }
+}
 
 async function signOut() {
   await supabase.auth.signOut()
@@ -48,6 +65,16 @@ async function signOut() {
         </nav>
 
         <div class="flex items-center gap-2">
+          <select
+            v-if="houses.length > 1"
+            :value="activeHouseId"
+            :aria-label="t('house.switcherLabel')"
+            :disabled="switching"
+            class="input h-9 w-auto max-w-[10rem] py-0 pr-8 text-sm"
+            @change="onSwitchHouse"
+          >
+            <option v-for="h in houses" :key="h.id" :value="h.id">🏠 {{ h.name }}</option>
+          </select>
           <select
             :value="locale"
             :aria-label="t('language.label')"
