@@ -114,9 +114,9 @@ begin
   returning id into r_pelmeni;
 
   insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
-    (r_pelmeni, public.seed_ingredient(hid, 'Пельмені'), 500, 'g'),
-    (r_pelmeni, public.seed_ingredient(hid, 'Сметана'), 200, 'g'),
-    (r_pelmeni, public.seed_ingredient(hid, 'Вершкове масло'), 30, 'g'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Пельмені'), 600, 'g'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Сметана'), 150, 'g'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Вершкове масло'), 20, 'g'),
     (r_pelmeni, public.seed_ingredient(hid, 'Сіль'), 1, 'tbsp'),
     (r_pelmeni, public.seed_ingredient(hid, 'Оцет'), 3, 'tbsp');
 
@@ -139,7 +139,7 @@ begin
     (r_herring, public.seed_ingredient(hid, 'Вершкове масло'), 40, 'g'),
     (r_herring, public.seed_ingredient(hid, 'Червона цибуля'), 1, 'pieces'),
     (r_herring, public.seed_ingredient(hid, 'Сіль'), 1, 'tbsp'),
-    (r_herring, public.seed_ingredient(hid, 'Оцет'), 2, 'tbsp');
+    (r_herring, public.seed_ingredient(hid, 'Оцет'), 3, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -154,7 +154,7 @@ begin
   returning id into r_shrimp;
 
   insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
-    (r_shrimp, public.seed_ingredient(hid, 'Креветки'), 2, 'kg'),
+    (r_shrimp, public.seed_ingredient(hid, 'Креветки'), 1.75, 'kg'),
     (r_shrimp, public.seed_ingredient(hid, 'Пиво «Корона»'), 4, 'pieces'),
     (r_shrimp, public.seed_ingredient(hid, 'Лайм'), 1, 'pieces'),
     (r_shrimp, public.seed_ingredient(hid, 'Соєвий соус'), 50, 'ml'),
@@ -173,7 +173,7 @@ begin
   returning id into r_grechka;
 
   insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
-    (r_grechka, public.seed_ingredient(hid, 'Гречка'), 200, 'g'),
+    (r_grechka, public.seed_ingredient(hid, 'Гречка'), 100, 'g'),
     (r_grechka, public.seed_ingredient(hid, 'Курячі ніжки'), 4, 'pieces'),
     (r_grechka, public.seed_ingredient(hid, 'Томати'), 2, 'pieces'),
     (r_grechka, public.seed_ingredient(hid, 'Бальзамічний оцет'), 2, 'tbsp'),
@@ -405,9 +405,9 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кінза');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 30,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Кунжут');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 60,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Кунжутна олія');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.1,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Сіль');
+  update public.ingredients set stock_quantity = 0.5,  stock_unit = 'kg',     price = 5,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Сіль');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.2,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Чорний перець');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 6,    price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Оцет');
+  update public.ingredients set stock_quantity = 0.2,  stock_unit = 'l',      price = 6,    price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Оцет');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 30,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 30,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Пельмені');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
