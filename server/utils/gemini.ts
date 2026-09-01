@@ -1,5 +1,14 @@
+import { z } from 'zod'
 import type { ReceiptItem } from './schemas'
-import { receiptItemSchema } from './schemas'
+import { UNIT_CODES, normalizeUnit } from './units'
+
+// Lenient shape for AI output: units arrive as free-form text and are then
+// normalized onto the canonical codes (unknown units become null).
+const rawReceiptItemSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  quantity: z.number().nonnegative().nullable().optional(),
+  unit: z.string().trim().max(50).nullable().optional(),
+})
 
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 
@@ -7,7 +16,7 @@ const PROMPT = `You are a grocery receipt parser. Look at this photo of a store 
 and extract the food/grocery products purchased. For each product return:
 - name: a short, human-friendly product name (e.g. "Milk", "Bananas"), not the raw receipt code
 - quantity: the number of units purchased as a number (default 1 if unclear)
-- unit: the unit if present (e.g. "kg", "l", "pack"), otherwise null
+- unit: one of "g", "kg", "ml", "l", "pieces", "tsp", "tbsp" if it applies, otherwise null
 
 Ignore totals, taxes, discounts, store info, payment lines and anything that is not a purchased product.
 Return ONLY the structured data.`
@@ -65,7 +74,7 @@ export async function parseReceiptImage(
             properties: {
               name: { type: 'STRING' },
               quantity: { type: 'NUMBER' },
-              unit: { type: 'STRING', nullable: true },
+              unit: { type: 'STRING', nullable: true, enum: [...UNIT_CODES] },
             },
             required: ['name'],
           },
@@ -84,10 +93,15 @@ export async function parseReceiptImage(
     throw createError({ statusCode: 502, statusMessage: 'AI returned malformed data.' })
   }
 
-  // Validate every item the model returned before trusting it downstream.
-  const parsed = receiptItemSchema.array().safeParse(raw)
+  // Validate every item the model returned before trusting it downstream, then
+  // coerce free-form units onto the canonical codes.
+  const parsed = rawReceiptItemSchema.array().safeParse(raw)
   if (!parsed.success) return []
-  return parsed.data
+  return parsed.data.map((item) => ({
+    name: item.name,
+    quantity: item.quantity ?? null,
+    unit: normalizeUnit(item.unit),
+  }))
 }
 
 /**

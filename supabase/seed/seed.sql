@@ -59,9 +59,12 @@ begin
     on conflict (house_id, user_id) do nothing;
   end if;
 
+  update public.houses set currency = 'PLN' where id = hid;
+
   -- Clean slate for this house (ingredients cascade with their recipes).
   delete from public.shopping_list_items where house_id = hid;
   delete from public.stock_items where house_id = hid;
+  delete from public.ingredient_prices where house_id = hid;
   delete from public.recipes where house_id = hid;
 
   ---------------------------------------------------------------------------
@@ -80,11 +83,11 @@ begin
   returning id into r_pelmeni;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_pelmeni, 'Пельмені', 500, 'г'),
-    (r_pelmeni, 'Сметана', 200, 'г'),
-    (r_pelmeni, 'Вершкове масло', 30, 'г'),
-    (r_pelmeni, 'Сіль', 1, 'ст. л.'),
-    (r_pelmeni, 'Оцет', 3, 'ст. л.');
+    (r_pelmeni, 'Пельмені', 500, 'g'),
+    (r_pelmeni, 'Сметана', 200, 'g'),
+    (r_pelmeni, 'Вершкове масло', 30, 'g'),
+    (r_pelmeni, 'Сіль', 1, 'tbsp'),
+    (r_pelmeni, 'Оцет', 3, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -98,13 +101,13 @@ begin
   returning id into r_herring;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_herring, 'Оселедець', 1, 'шт'),
-    (r_herring, 'Картопля', 500, 'г'),
-    (r_herring, 'Молоко', 150, 'мл'),
-    (r_herring, 'Вершкове масло', 40, 'г'),
-    (r_herring, 'Червона цибуля', 1, 'шт'),
-    (r_herring, 'Сіль', 1, 'ст. л.'),
-    (r_herring, 'Оцет', 2, 'ст. л.');
+    (r_herring, 'Оселедець', 1, 'pieces'),
+    (r_herring, 'Картопля', 500, 'g'),
+    (r_herring, 'Молоко', 150, 'ml'),
+    (r_herring, 'Вершкове масло', 40, 'g'),
+    (r_herring, 'Червона цибуля', 1, 'pieces'),
+    (r_herring, 'Сіль', 1, 'tbsp'),
+    (r_herring, 'Оцет', 2, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -118,11 +121,11 @@ begin
   returning id into r_shrimp;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_shrimp, 'Креветки', 2, 'кг'),
-    (r_shrimp, 'Пиво «Корона»', 4, 'шт'),
-    (r_shrimp, 'Лайм', 1, 'шт'),
-    (r_shrimp, 'Соєвий соус', 50, 'мл'),
-    (r_shrimp, 'Шоколад «Кіндер»', 1, 'шт');
+    (r_shrimp, 'Креветки', 2, 'kg'),
+    (r_shrimp, 'Пиво «Корона»', 4, 'pieces'),
+    (r_shrimp, 'Лайм', 1, 'pieces'),
+    (r_shrimp, 'Соєвий соус', 50, 'ml'),
+    (r_shrimp, 'Шоколад «Кіндер»', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -136,12 +139,12 @@ begin
   returning id into r_grechka;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_grechka, 'Гречка', 200, 'г'),
-    (r_grechka, 'Курячі ніжки', 4, 'шт'),
-    (r_grechka, 'Помідори', 2, 'шт'),
-    (r_grechka, 'Бальзамічний оцет', 2, 'ст. л.'),
-    (r_grechka, 'Оливкова олія', 1, 'ст. л.'),
-    (r_grechka, 'Сіль', 1, 'дрібка');
+    (r_grechka, 'Гречка', 200, 'g'),
+    (r_grechka, 'Курячі ніжки', 4, 'pieces'),
+    (r_grechka, 'Помідори', 2, 'pieces'),
+    (r_grechka, 'Бальзамічний оцет', 2, 'tbsp'),
+    (r_grechka, 'Оливкова олія', 1, 'tbsp'),
+    (r_grechka, 'Сіль', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -155,13 +158,13 @@ begin
   returning id into r_draniki;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_draniki, 'Картопля', 800, 'г'),
-    (r_draniki, 'Цибуля', 1, 'шт'),
-    (r_draniki, 'Яйце', 1, 'шт'),
-    (r_draniki, 'Борошно', 3, 'ст. л.'),
-    (r_draniki, 'Сіль', 1, 'дрібка'),
-    (r_draniki, 'Олія', 50, 'мл'),
-    (r_draniki, 'Сметана', 200, 'г');
+    (r_draniki, 'Картопля', 800, 'g'),
+    (r_draniki, 'Цибуля', 1, 'pieces'),
+    (r_draniki, 'Яйце', 1, 'pieces'),
+    (r_draniki, 'Борошно', 3, 'tbsp'),
+    (r_draniki, 'Сіль', 1, 'pieces'),
+    (r_draniki, 'Олія', 50, 'ml'),
+    (r_draniki, 'Сметана', 200, 'g');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -175,13 +178,13 @@ begin
   returning id into r_puree;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_puree, 'Картопля', 700, 'г'),
-    (r_puree, 'Молоко', 150, 'мл'),
-    (r_puree, 'Вершкове масло', 40, 'г'),
-    (r_puree, 'Філе лосося', 300, 'г'),
-    (r_puree, 'Лимон', 0.5, 'шт'),
-    (r_puree, 'Сіль', 1, 'дрібка'),
-    (r_puree, 'Перець', 1, 'дрібка');
+    (r_puree, 'Картопля', 700, 'g'),
+    (r_puree, 'Молоко', 150, 'ml'),
+    (r_puree, 'Вершкове масло', 40, 'g'),
+    (r_puree, 'Філе лосося', 300, 'g'),
+    (r_puree, 'Лимон', 0.5, 'pieces'),
+    (r_puree, 'Сіль', 1, 'pieces'),
+    (r_puree, 'Перець', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -195,11 +198,11 @@ begin
   returning id into r_rice;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_rice, 'Рис', 200, 'г'),
-    (r_rice, 'Яйця', 2, 'шт'),
-    (r_rice, 'Норі', 2, 'лист'),
-    (r_rice, 'Соєвий соус', 3, 'ст. л.'),
-    (r_rice, 'Кунжутна олія', 1, 'ч. л.');
+    (r_rice, 'Рис', 200, 'g'),
+    (r_rice, 'Яйця', 2, 'pieces'),
+    (r_rice, 'Норі', 2, 'pieces'),
+    (r_rice, 'Соєвий соус', 3, 'tbsp'),
+    (r_rice, 'Кунжутна олія', 1, 'tsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -213,13 +216,13 @@ begin
   returning id into r_sandwich;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_sandwich, 'Хліб', 4, 'скибка'),
-    (r_sandwich, 'Авокадо', 1, 'шт'),
-    (r_sandwich, 'Слабосолений лосось', 150, 'г'),
-    (r_sandwich, 'Крем-сир', 100, 'г'),
-    (r_sandwich, 'Яйця', 2, 'шт'),
-    (r_sandwich, 'Кунжут', 1, 'ст. л.'),
-    (r_sandwich, 'Сіль', 1, 'дрібка');
+    (r_sandwich, 'Хліб', 4, 'pieces'),
+    (r_sandwich, 'Авокадо', 1, 'pieces'),
+    (r_sandwich, 'Слабосолений лосось', 150, 'g'),
+    (r_sandwich, 'Крем-сир', 100, 'g'),
+    (r_sandwich, 'Яйця', 2, 'pieces'),
+    (r_sandwich, 'Кунжут', 1, 'tbsp'),
+    (r_sandwich, 'Сіль', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -233,11 +236,11 @@ begin
   returning id into r_pizza;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_pizza, 'Тісто для піци', 1, 'шт'),
-    (r_pizza, 'Томатний соус', 150, 'мл'),
-    (r_pizza, 'Моцарела', 200, 'г'),
-    (r_pizza, 'Свіжий базилік', 1, 'пучок'),
-    (r_pizza, 'Оливкова олія', 1, 'ст. л.');
+    (r_pizza, 'Тісто для піци', 1, 'pieces'),
+    (r_pizza, 'Томатний соус', 150, 'ml'),
+    (r_pizza, 'Моцарела', 200, 'g'),
+    (r_pizza, 'Свіжий базилік', 1, 'pieces'),
+    (r_pizza, 'Оливкова олія', 1, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -251,12 +254,12 @@ begin
   returning id into r_carbonara;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_carbonara, 'Спагеті', 200, 'г'),
-    (r_carbonara, 'Гуанчіале', 120, 'г'),
-    (r_carbonara, 'Яйця', 2, 'шт'),
-    (r_carbonara, 'Пармезан', 60, 'г'),
-    (r_carbonara, 'Чорний перець', 1, 'дрібка'),
-    (r_carbonara, 'Сіль', 1, 'дрібка');
+    (r_carbonara, 'Спагеті', 200, 'g'),
+    (r_carbonara, 'Гуанчіале', 120, 'g'),
+    (r_carbonara, 'Яйця', 2, 'pieces'),
+    (r_carbonara, 'Пармезан', 60, 'g'),
+    (r_carbonara, 'Чорний перець', 1, 'pieces'),
+    (r_carbonara, 'Сіль', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -270,12 +273,12 @@ begin
   returning id into r_tacos;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_tacos, 'Креветки', 500, 'г'),
-    (r_tacos, 'Тортильї', 6, 'шт'),
-    (r_tacos, 'Лайм', 1, 'шт'),
-    (r_tacos, 'Червона цибуля', 1, 'шт'),
-    (r_tacos, 'Кінза', 1, 'пучок'),
-    (r_tacos, 'Пиво «Корона»', 2, 'шт');
+    (r_tacos, 'Креветки', 500, 'g'),
+    (r_tacos, 'Тортильї', 6, 'pieces'),
+    (r_tacos, 'Лайм', 1, 'pieces'),
+    (r_tacos, 'Червона цибуля', 1, 'pieces'),
+    (r_tacos, 'Кінза', 1, 'pieces'),
+    (r_tacos, 'Пиво «Корона»', 2, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -289,12 +292,12 @@ begin
   returning id into r_hearts;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_hearts, 'Курячі серця', 500, 'г'),
-    (r_hearts, 'Цибуля', 1, 'шт'),
-    (r_hearts, 'Сметана', 150, 'г'),
-    (r_hearts, 'Олія', 2, 'ст. л.'),
-    (r_hearts, 'Сіль', 1, 'дрібка'),
-    (r_hearts, 'Перець', 1, 'дрібка');
+    (r_hearts, 'Курячі серця', 500, 'g'),
+    (r_hearts, 'Цибуля', 1, 'pieces'),
+    (r_hearts, 'Сметана', 150, 'g'),
+    (r_hearts, 'Олія', 2, 'tbsp'),
+    (r_hearts, 'Сіль', 1, 'pieces'),
+    (r_hearts, 'Перець', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
   values (
@@ -308,26 +311,26 @@ begin
   returning id into r_rabbit;
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_rabbit, 'Кролячі ніжки', 2, 'шт'),
-    (r_rabbit, 'Часник', 3, 'зубчик'),
-    (r_rabbit, 'Томати', 2, 'шт'),
-    (r_rabbit, 'Рукола', 1, 'пучок'),
-    (r_rabbit, 'Авокадо', 1, 'шт'),
-    (r_rabbit, 'Моцарела', 125, 'г'),
-    (r_rabbit, 'Оливкова олія', 2, 'ст. л.'),
-    (r_rabbit, 'Сіль', 1, 'дрібка');
+    (r_rabbit, 'Кролячі ніжки', 2, 'pieces'),
+    (r_rabbit, 'Часник', 3, 'pieces'),
+    (r_rabbit, 'Томати', 2, 'pieces'),
+    (r_rabbit, 'Рукола', 1, 'pieces'),
+    (r_rabbit, 'Авокадо', 1, 'pieces'),
+    (r_rabbit, 'Моцарела', 125, 'g'),
+    (r_rabbit, 'Оливкова олія', 2, 'tbsp'),
+    (r_rabbit, 'Сіль', 1, 'pieces');
 
   ---------------------------------------------------------------------------
   -- Pantry stock (some overlap with recipes so the shopping list is useful)
   ---------------------------------------------------------------------------
 
   insert into public.stock_items (house_id, name, quantity, unit) values
-    (hid, 'Olive oil', 1, 'bottle'),
-    (hid, 'Onion', 3, 'piece'),
-    (hid, 'Garlic', 1, 'pack'),
+    (hid, 'Olive oil', 1, 'pieces'),
+    (hid, 'Onion', 3, 'pieces'),
+    (hid, 'Garlic', 1, 'pieces'),
     (hid, 'Rice', 1000, 'g'),
     (hid, 'Flour', 500, 'g'),
-    (hid, 'Egg', 6, 'piece'),
+    (hid, 'Egg', 6, 'pieces'),
     (hid, 'Milk', 1000, 'ml');
 
   ---------------------------------------------------------------------------
@@ -336,8 +339,67 @@ begin
 
   insert into public.shopping_list_items (house_id, name, quantity, unit, checked) values
     (hid, 'Canned tomatoes', 800, 'g', false),
-    (hid, 'Fresh basil', 1, 'pack', false),
+    (hid, 'Fresh basil', 1, 'pieces', false),
     (hid, 'Chicken breast', 500, 'g', false),
-    (hid, 'Bell pepper', 2, 'piece', false);
+    (hid, 'Bell pepper', 2, 'pieces', false);
+
+  ---------------------------------------------------------------------------
+  -- Ingredient price catalog (typical, non-sale prices in the house currency)
+  --
+  -- Prices are house-scoped and reused across every recipe by name. Each entry
+  -- is a `price` for a reference `quantity` + `unit`; estimated dish cost scales
+  -- that to the recipe's ingredient quantity when the unit matches. Names/units
+  -- deliberately mirror the seeded recipes above so costs are populated.
+  ---------------------------------------------------------------------------
+
+  insert into public.ingredient_prices (house_id, name, price, quantity, unit) values
+    (hid, 'Картопля', 40, 1000, 'g'),
+    (hid, 'Молоко', 40, 1000, 'ml'),
+    (hid, 'Вершкове масло', 120, 200, 'g'),
+    (hid, 'Сметана', 60, 350, 'g'),
+    (hid, 'Яйця', 5, 1, 'pieces'),
+    (hid, 'Яйце', 5, 1, 'pieces'),
+    (hid, 'Цибуля', 12, 1, 'pieces'),
+    (hid, 'Червона цибуля', 15, 1, 'pieces'),
+    (hid, 'Часник', 3, 1, 'pieces'),
+    (hid, 'Оливкова олія', 8, 1, 'tbsp'),
+    (hid, 'Олія', 3, 1, 'tbsp'),
+    (hid, 'Борошно', 2, 1, 'tbsp'),
+    (hid, 'Рис', 60, 1000, 'g'),
+    (hid, 'Гречка', 55, 1000, 'g'),
+    (hid, 'Спагеті', 50, 500, 'g'),
+    (hid, 'Помідори', 20, 1, 'pieces'),
+    (hid, 'Томати', 20, 1, 'pieces'),
+    (hid, 'Авокадо', 45, 1, 'pieces'),
+    (hid, 'Лимон', 18, 1, 'pieces'),
+    (hid, 'Лайм', 25, 1, 'pieces'),
+    (hid, 'Філе лосося', 900, 1000, 'g'),
+    (hid, 'Слабосолений лосось', 1200, 1000, 'g'),
+    (hid, 'Моцарела', 180, 1000, 'g'),
+    (hid, 'Пармезан', 600, 1000, 'g'),
+    (hid, 'Гуанчіале', 700, 1000, 'g'),
+    (hid, 'Креветки', 500, 1000, 'g'),
+    (hid, 'Курячі ніжки', 25, 1, 'pieces'),
+    (hid, 'Курячі серця', 120, 1000, 'g'),
+    (hid, 'Кролячі ніжки', 90, 1, 'pieces'),
+    (hid, 'Тортильї', 12, 1, 'pieces'),
+    (hid, 'Хліб', 4, 1, 'pieces'),
+    (hid, 'Крем-сир', 90, 300, 'g'),
+    (hid, 'Норі', 10, 1, 'pieces'),
+    (hid, 'Пиво «Корона»', 45, 1, 'pieces'),
+    (hid, 'Оселедець', 60, 1, 'pieces'),
+    (hid, 'Соєвий соус', 3, 1, 'tbsp'),
+    (hid, 'Томатний соус', 40, 500, 'ml'),
+    (hid, 'Тісто для піци', 50, 1, 'pieces'),
+    (hid, 'Свіжий базилік', 25, 1, 'pieces'),
+    (hid, 'Рукола', 30, 1, 'pieces'),
+    (hid, 'Кінза', 15, 1, 'pieces'),
+    (hid, 'Кунжут', 5, 1, 'tbsp'),
+    (hid, 'Кунжутна олія', 6, 1, 'tsp'),
+    (hid, 'Сіль', 1, 1, 'pieces'),
+    (hid, 'Перець', 1, 1, 'pieces'),
+    (hid, 'Чорний перець', 1, 1, 'pieces'),
+    (hid, 'Оцет', 2, 1, 'tbsp'),
+    (hid, 'Бальзамічний оцет', 6, 1, 'tbsp');
 
 end $$;

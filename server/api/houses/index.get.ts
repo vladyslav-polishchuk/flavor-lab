@@ -39,5 +39,5 @@ export default defineEventHandler(async (event) => {
     }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 
-  return { houses, activeHouseId: active.id }
+  return { houses, activeHouseId: active.id, activeCurrency: active.currency }
 })

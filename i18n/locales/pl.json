@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Pulpit",
     "recipes": "Przepisy",
+    "prices": "Ceny",
     "pantry": "Spiżarnia",
     "shoppingList": "Lista zakupów",
     "scanReceipt": "Skanuj paragon",
@@ -98,6 +99,8 @@
     "noDescription": "Nie dodano jeszcze opisu.",
     "ingredientsCount": "{count} składników",
     "serves": "porcje: {count}",
+    "estimatedCost": "Szac. {amount}",
+    "estimatedCostApprox": "Szac. {amount}+",
     "confirmDelete": "Usunąć ten przepis?"
   },
   "recipeDetail": {
@@ -108,6 +111,8 @@
     "instructions": "Instrukcje",
     "ingredients": "Składniki",
     "noIngredients": "Nie podano składników.",
+    "estimatedTotal": "Szacowany koszt",
+    "estimatedTotalApprox": "Szacowany koszt (częściowy)",
     "couldNotSave": "Nie udało się zapisać.",
     "saveChanges": "Zapisz zmiany"
   },
@@ -145,10 +150,30 @@
     "addRow": "+ Dodaj",
     "namePlaceholder": "Mąka",
     "unitPlaceholder": "g",
+    "priceLabel": "Cena ({currency})",
+    "pricePlaceholder": "0,00",
+    "pricePer": "za",
     "saveRecipe": "Zapisz przepis"
   },
   "unitInput": {
     "placeholder": "jednostka"
+  },
+  "units": {
+    "g": "g",
+    "kg": "kg",
+    "ml": "ml",
+    "l": "l",
+    "pieces": "szt.",
+    "tsp": "łyżeczka",
+    "tbsp": "łyżka"
+  },
+  "prices": {
+    "title": "Ceny składników",
+    "subtitle": "Typowe ceny (bez promocji). Ustaw raz i używaj we wszystkich przepisach.",
+    "namePlaceholder": "Jajka",
+    "priceLabel": "Cena ({currency})",
+    "perQty": "za",
+    "empty": "Brak cen. Dodaj ceny składników, aby szacować koszty dań."
   },
   "house": {
     "title": "Gospodarstwo",
@@ -168,6 +193,9 @@
     "roleViewer": "Obserwator",
     "viewerNotice": "Masz dostęp tylko do odczytu tego gospodarstwa. Poproś właściciela o wprowadzenie zmian.",
     "viewerReadonly": "Masz tu dostęp tylko do odczytu — zmiany mogą wprowadzać tylko właściciele.",
+    "currencyTitle": "Waluta",
+    "currencySubtitle": "Używana do wyświetlania cen składników i szacowanych kosztów dań.",
+    "currencyLabel": "Waluta",
     "inviteTitle": "Zaproś osoby",
     "inviteSubtitle": "Wygeneruj link i udostępnij go. Każdy, kto go otworzy, może dołączyć do gospodarstwa.",
     "inviteAs": "Zaproś jako",

@@ -17,6 +17,7 @@
 create table if not exists public.houses (
   id          uuid primary key default gen_random_uuid(),
   name        text not null default 'My Kitchen',
+  currency    text not null default 'USD',
   created_by  uuid not null references auth.users (id) on delete cascade,
   created_at  timestamptz not null default now()
 );
@@ -77,6 +78,21 @@ create table if not exists public.stock_items (
   unique (house_id, name)
 );
 
+-- Reusable, house-scoped ingredient price catalog. Prices are keyed by
+-- ingredient name per house, so a price set once for "eggs" is reused by every
+-- recipe that uses "eggs". Each row holds a typical (non-sale) `price` for a
+-- reference `quantity` + `unit`; estimated dish cost scales that to a recipe's
+-- ingredient quantity when the unit matches.
+create table if not exists public.ingredient_prices (
+  id          uuid primary key default gen_random_uuid(),
+  house_id    uuid not null references public.houses (id) on delete cascade,
+  name        text not null,
+  price       numeric not null,
+  quantity    numeric not null default 1,
+  unit        text,
+  updated_at  timestamptz not null default now()
+);
+
 create table if not exists public.shopping_list_items (
   id         uuid primary key default gen_random_uuid(),
   house_id   uuid not null references public.houses (id) on delete cascade,
@@ -98,6 +114,10 @@ create table if not exists public.receipts (
 create index if not exists ingredients_recipe_id_idx on public.ingredients (recipe_id);
 create index if not exists recipes_house_id_idx on public.recipes (house_id);
 create index if not exists stock_items_house_id_idx on public.stock_items (house_id);
+create index if not exists ingredient_prices_house_id_idx on public.ingredient_prices (house_id);
+-- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single price.
+create unique index if not exists ingredient_prices_house_name_idx
+  on public.ingredient_prices (house_id, lower(name));
 create index if not exists shopping_list_items_house_id_idx on public.shopping_list_items (house_id);
 create index if not exists house_members_user_id_idx on public.house_members (user_id);
 create index if not exists house_invites_house_id_idx on public.house_invites (house_id);
@@ -295,6 +315,7 @@ alter table public.house_invites enable row level security;
 alter table public.recipes enable row level security;
 alter table public.ingredients enable row level security;
 alter table public.stock_items enable row level security;
+alter table public.ingredient_prices enable row level security;
 alter table public.shopping_list_items enable row level security;
 alter table public.receipts enable row level security;
 
@@ -420,6 +441,23 @@ create policy "stock_update" on public.stock_items
 
 drop policy if exists "stock_delete" on public.stock_items;
 create policy "stock_delete" on public.stock_items
+  for delete using (public.is_house_owner(house_id));
+
+-- ingredient_prices: members read, owners write.
+drop policy if exists "ingredient_prices_select" on public.ingredient_prices;
+create policy "ingredient_prices_select" on public.ingredient_prices
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "ingredient_prices_insert" on public.ingredient_prices;
+create policy "ingredient_prices_insert" on public.ingredient_prices
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "ingredient_prices_update" on public.ingredient_prices;
+create policy "ingredient_prices_update" on public.ingredient_prices
+  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
+
+drop policy if exists "ingredient_prices_delete" on public.ingredient_prices;
+create policy "ingredient_prices_delete" on public.ingredient_prices
   for delete using (public.is_house_owner(house_id));
 
 -- shopping_list_items: members read, owners write.

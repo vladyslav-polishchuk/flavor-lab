@@ -17,18 +17,19 @@ export function useHouse() {
 
   const { data, refresh } = useFetch('/api/houses', {
     key: 'houses-summary',
-    default: () => ({ houses: [] as HouseSummary[], activeHouseId: '' }),
+    default: () => ({ houses: [] as HouseSummary[], activeHouseId: '', activeCurrency: 'USD' }),
     immediate: !!user.value,
     watch: [user],
   })
 
   const houses = computed<HouseSummary[]>(() => data.value?.houses ?? [])
   const activeHouseId = computed(() => data.value?.activeHouseId ?? '')
+  const currency = computed(() => data.value?.activeCurrency ?? 'USD')
   const activeRole = computed<'owner' | 'viewer'>(
     () => houses.value.find((h) => h.isActive)?.role ?? 'owner',
   )
   // Owners can create/edit/delete; viewers are read-only.
   const canEdit = computed(() => activeRole.value === 'owner')
 
-  return { houses, activeHouseId, activeRole, canEdit, refresh }
+  return { houses, activeHouseId, currency, activeRole, canEdit, refresh }
 }

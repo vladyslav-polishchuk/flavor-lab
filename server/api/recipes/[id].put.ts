@@ -1,9 +1,10 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { recipeInputSchema } from '../../utils/schemas'
+import { upsertIngredientPrice } from '../../utils/prices'
 
 export default defineEventHandler(async (event) => {
-  await requireOwnerHouse(event)
+  const house = await requireOwnerHouse(event)
   const client = await getClient(event)
   const id = getRouterParam(event, 'id')
 
@@ -35,6 +36,19 @@ export default defineEventHandler(async (event) => {
     }))
     const { error: insError } = await client.from('ingredients').insert(rows)
     if (insError) throw createError({ statusCode: 500, statusMessage: insError.message })
+  }
+
+  // Reusable prices: any ingredient with a price becomes/updates a house-scoped
+  // catalog entry, so the same price applies to every recipe using that name.
+  for (const ing of body.ingredients) {
+    if (ing.price !== null && ing.price !== undefined) {
+      await upsertIngredientPrice(client, house.id, {
+        name: ing.name,
+        price: ing.price,
+        quantity: ing.priceQuantity ?? 1,
+        unit: ing.priceUnit ?? ing.unit ?? null,
+      })
+    }
   }
 
   return { id }

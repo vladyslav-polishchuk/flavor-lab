@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const { canEdit } = useHouse()
+const { formatAmount } = useCurrency()
+const { unitLabel } = useUnits()
 const route = useRoute()
 const id = route.params.id as string
 
@@ -19,6 +21,9 @@ const initial = computed(() => ({
     name: i.name,
     quantity: i.quantity,
     unit: i.unit,
+    price: i.priceValue ?? null,
+    priceQuantity: i.priceQuantity ?? 1,
+    priceUnit: i.priceUnit ?? null,
   })),
   images: (recipe.value?.imageUrls ?? []).map((url: string, idx: number) => ({
     path: recipe.value?.imagePaths?.[idx] ?? '',
@@ -83,14 +88,34 @@ async function save(payload: any) {
         <div class="card">
           <h2 class="mb-3 font-semibold text-slate-900">{{ t('recipeDetail.ingredients') }}</h2>
           <ul class="divide-y divide-slate-100">
-            <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex justify-between py-2">
+            <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex items-center justify-between gap-3 py-2">
               <span class="text-slate-700">{{ ing.name }}</span>
-              <span class="text-slate-500">
-                {{ ing.quantity ?? '' }} {{ ing.unit ?? '' }}
+              <span class="flex items-center gap-2 text-sm">
+                <!-- Full calculation: recipe amount x (price / reference amount)
+                     = line total, with the currency shown to the left. -->
+                <template v-if="ing.cost !== null && ing.cost !== undefined">
+                  <span class="text-slate-400">
+                    {{ ing.quantity ?? '' }} {{ unitLabel(ing.unit) }} ×
+                    {{ formatAmount(ing.priceValue) }}<template v-if="ing.priceUnit || ing.priceQuantity > 1">/{{ ing.priceQuantity }} {{ unitLabel(ing.priceUnit) }}</template> =
+                  </span>
+                  <span class="font-medium text-emerald-700">{{ formatAmount(ing.cost) }}</span>
+                </template>
+                <span v-else class="text-slate-500">
+                  {{ ing.quantity ?? '' }} {{ unitLabel(ing.unit) }}
+                </span>
               </span>
             </li>
             <li v-if="!recipe.ingredients?.length" class="py-2 text-slate-400">{{ t('recipeDetail.noIngredients') }}</li>
           </ul>
+          <div
+            v-if="recipe.estimatedCost !== null && recipe.estimatedCost !== undefined"
+            class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3"
+          >
+            <span class="font-semibold text-slate-900">
+              {{ recipe.costIsPartial ? t('recipeDetail.estimatedTotalApprox') : t('recipeDetail.estimatedTotal') }}
+            </span>
+            <span class="font-semibold text-emerald-700">{{ formatAmount(recipe.estimatedCost) }}</span>
+          </div>
         </div>
 
         <div v-if="canEdit" class="flex justify-end">

@@ -1,49 +1,21 @@
 <script setup lang="ts">
-// A unit picker that suggests common metrics via a native <datalist> while
-// still allowing any custom value to be typed in.
+// A unit picker restricted to the fixed, canonical unit list. Free-typed values
+// are not allowed; users can only choose from the translatable options (or the
+// blank "no unit" option).
 const model = defineModel<string>({ default: '' })
 
 const { t } = useI18n()
+const { unitOptions } = useUnits()
 
-const props = defineProps<{
+defineProps<{
   inputId?: string
   placeholder?: string
 }>()
-
-// Unique id so multiple instances on one page don't collide.
-const listId = useId()
-
-const COMMON_UNITS = [
-  'g',
-  'kg',
-  'ml',
-  'l',
-  'tsp',
-  'tbsp',
-  'cup',
-  'piece',
-  'pack',
-  'can',
-  'bottle',
-  'clove',
-  'pinch',
-  'slice',
-  'dozen',
-]
 </script>
 
 <template>
-  <div>
-    <input
-      :id="props.inputId"
-      v-model="model"
-      :list="listId"
-      class="input"
-      :placeholder="props.placeholder ?? t('unitInput.placeholder')"
-      autocomplete="off"
-    />
-    <datalist :id="listId">
-      <option v-for="u in COMMON_UNITS" :key="u" :value="u" />
-    </datalist>
-  </div>
+  <select :id="inputId" v-model="model" class="input">
+    <option value="">{{ placeholder ?? t('unitInput.placeholder') }}</option>
+    <option v-for="u in unitOptions" :key="u.code" :value="u.code">{{ u.label }}</option>
+  </select>
 </template>

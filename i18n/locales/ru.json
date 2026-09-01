@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Обзор",
     "recipes": "Рецепты",
+    "prices": "Цены",
     "pantry": "Кладовая",
     "shoppingList": "Список покупок",
     "scanReceipt": "Сканировать чек",
@@ -98,6 +99,8 @@
     "noDescription": "Описание ещё не добавлено.",
     "ingredientsCount": "{count} ингредиентов",
     "serves": "порций: {count}",
+    "estimatedCost": "≈ {amount}",
+    "estimatedCostApprox": "≈ {amount}+",
     "confirmDelete": "Удалить этот рецепт?"
   },
   "recipeDetail": {
@@ -108,6 +111,8 @@
     "instructions": "Приготовление",
     "ingredients": "Ингредиенты",
     "noIngredients": "Ингредиенты не указаны.",
+    "estimatedTotal": "Ориентировочная стоимость",
+    "estimatedTotalApprox": "Ориентировочная стоимость (частично)",
     "couldNotSave": "Не удалось сохранить.",
     "saveChanges": "Сохранить изменения"
   },
@@ -145,10 +150,30 @@
     "addRow": "+ Добавить",
     "namePlaceholder": "Мука",
     "unitPlaceholder": "г",
+    "priceLabel": "Цена ({currency})",
+    "pricePlaceholder": "0.00",
+    "pricePer": "за",
     "saveRecipe": "Сохранить рецепт"
   },
   "unitInput": {
     "placeholder": "единица"
+  },
+  "units": {
+    "g": "г",
+    "kg": "кг",
+    "ml": "мл",
+    "l": "л",
+    "pieces": "шт",
+    "tsp": "ч.л.",
+    "tbsp": "ст.л."
+  },
+  "prices": {
+    "title": "Цены на ингредиенты",
+    "subtitle": "Обычные цены (без скидок). Задаются один раз и используются во всех рецептах.",
+    "namePlaceholder": "Яйца",
+    "priceLabel": "Цена ({currency})",
+    "perQty": "за",
+    "empty": "Пока нет цен. Добавьте цены ингредиентов, чтобы оценивать стоимость блюд."
   },
   "house": {
     "title": "Дом",
@@ -168,6 +193,9 @@
     "roleViewer": "Зритель",
     "viewerNotice": "У вас доступ только для просмотра этого дома. Попросите владельца внести изменения.",
     "viewerReadonly": "Здесь у вас доступ только для просмотра — изменения могут вносить только владельцы.",
+    "currencyTitle": "Валюта",
+    "currencySubtitle": "Используется для отображения цен ингредиентов и оценки стоимости блюд.",
+    "currencyLabel": "Валюта",
     "inviteTitle": "Пригласить людей",
     "inviteSubtitle": "Сгенерируйте ссылку и поделитесь ею. Любой, кто её откроет, сможет присоединиться к дому.",
     "inviteAs": "Пригласить как",

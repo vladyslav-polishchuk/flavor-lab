@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Огляд",
     "recipes": "Рецепти",
+    "prices": "Ціни",
     "pantry": "Комора",
     "shoppingList": "Список покупок",
     "scanReceipt": "Сканувати чек",
@@ -98,6 +99,8 @@
     "noDescription": "Опис ще не додано.",
     "ingredientsCount": "{count} інгредієнтів",
     "serves": "порцій: {count}",
+    "estimatedCost": "≈ {amount}",
+    "estimatedCostApprox": "≈ {amount}+",
     "confirmDelete": "Видалити цей рецепт?"
   },
   "recipeDetail": {
@@ -108,6 +111,8 @@
     "instructions": "Приготування",
     "ingredients": "Інгредієнти",
     "noIngredients": "Інгредієнти не вказано.",
+    "estimatedTotal": "Орієнтовна вартість",
+    "estimatedTotalApprox": "Орієнтовна вартість (частково)",
     "couldNotSave": "Не вдалося зберегти.",
     "saveChanges": "Зберегти зміни"
   },
@@ -145,10 +150,30 @@
     "addRow": "+ Додати",
     "namePlaceholder": "Борошно",
     "unitPlaceholder": "г",
+    "priceLabel": "Ціна ({currency})",
+    "pricePlaceholder": "0.00",
+    "pricePer": "за",
     "saveRecipe": "Зберегти рецепт"
   },
   "unitInput": {
     "placeholder": "одиниця"
+  },
+  "units": {
+    "g": "г",
+    "kg": "кг",
+    "ml": "мл",
+    "l": "л",
+    "pieces": "шт",
+    "tsp": "ч.л.",
+    "tbsp": "ст.л."
+  },
+  "prices": {
+    "title": "Ціни на інгредієнти",
+    "subtitle": "Звичайні ціни (без акцій). Задаються один раз і використовуються в усіх рецептах.",
+    "namePlaceholder": "Яйця",
+    "priceLabel": "Ціна ({currency})",
+    "perQty": "за",
+    "empty": "Ще немає цін. Додайте ціни інгредієнтів, щоб оцінювати вартість страв."
   },
   "house": {
     "title": "Дім",
@@ -168,6 +193,9 @@
     "roleViewer": "Глядач",
     "viewerNotice": "У вас є доступ лише для перегляду цього дому. Попросіть власника внести зміни.",
     "viewerReadonly": "Тут ви маєте доступ лише для перегляду — зміни можуть вносити лише власники.",
+    "currencyTitle": "Валюта",
+    "currencySubtitle": "Використовується для показу цін інгредієнтів та орієнтовної вартості страв.",
+    "currencyLabel": "Валюта",
     "inviteTitle": "Запросити людей",
     "inviteSubtitle": "Згенеруйте посилання й поділіться ним. Будь-хто, хто його відкриє, зможе приєднатися до дому.",
     "inviteAs": "Запросити як",

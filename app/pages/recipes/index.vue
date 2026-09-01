@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const { canEdit } = useHouse()
+const { formatAmount } = useCurrency()
 const { data: recipes, pending, refresh } = await useFetch('/api/recipes', { default: () => [] })
 
 async function remove(id: string) {
@@ -44,6 +45,9 @@ async function remove(id: string) {
           </NuxtLink>
           <p v-if="r.description" class="mt-1 text-sm text-slate-500">{{ r.description }}</p>
           <p v-else class="mt-1 text-sm italic text-slate-300">{{ t('recipes.noDescription') }}</p>
+          <p v-if="r.estimatedCost !== null && r.estimatedCost !== undefined" class="mt-2 text-sm font-semibold text-emerald-700">
+            {{ r.costIsPartial ? t('recipes.estimatedCostApprox', { amount: formatAmount(r.estimatedCost) }) : t('recipes.estimatedCost', { amount: formatAmount(r.estimatedCost) }) }}
+          </p>
         </div>
         <div class="mt-4 flex items-center justify-between">
           <span class="text-xs text-slate-400">

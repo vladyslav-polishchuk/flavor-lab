@@ -23,6 +23,7 @@ interface Invite {
 interface HouseDetail {
   id: string
   name: string
+  currency: string
   isOwnHouse: boolean
   myRole: 'owner' | 'viewer'
   members: Member[]
@@ -30,6 +31,7 @@ interface HouseDetail {
 }
 
 const { t } = useI18n()
+const { currencies } = useCurrency()
 
 const { data: housesData, refresh: refreshHouses } = await useFetch('/api/houses', {
   default: () => ({ houses: [] as HouseSummary[], activeHouseId: '' }),
@@ -99,6 +101,22 @@ async function saveRename() {
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
   } finally {
+    busy.value = false
+  }
+}
+
+// --- Currency -------------------------------------------------------------
+async function changeCurrency(currency: string) {
+  if (currency === detail.value?.currency) return
+  errorMsg.value = ''
+  busy.value = true
+  try {
+    await $fetch(`/api/houses/${activeId.value}`, { method: 'PATCH', body: { currency } })
+    // Reload so every page (recipe costs, price labels) re-scopes to the new
+    // currency via the shared useHouse fetch.
+    reloadNuxtApp({ force: true })
+  } catch (err: any) {
+    fail(err, t('common.somethingWrong'))
     busy.value = false
   }
 }
@@ -269,6 +287,28 @@ function roleLabel(role: 'owner' | 'viewer') {
       <p v-if="!isOwner" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
         {{ t('house.viewerNotice') }}
       </p>
+
+      <!-- Currency (owners only) -->
+      <div v-if="isOwner" class="card space-y-3">
+        <div>
+          <h3 class="font-semibold text-slate-900">{{ t('house.currencyTitle') }}</h3>
+          <p class="text-sm text-slate-500">{{ t('house.currencySubtitle') }}</p>
+        </div>
+        <div class="sm:w-64">
+          <label class="label" for="house-currency">{{ t('house.currencyLabel') }}</label>
+          <select
+            id="house-currency"
+            class="input"
+            :value="detail.currency"
+            :disabled="busy"
+            @change="changeCurrency(($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="c in currencies" :key="c.code" :value="c.code">
+              {{ c.symbol }} {{ c.code }} — {{ c.label }}
+            </option>
+          </select>
+        </div>
+      </div>
 
       <!-- Invite links (owners only) -->
       <div v-if="isOwner" class="card space-y-4">

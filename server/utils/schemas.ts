@@ -1,11 +1,22 @@
 import { z } from 'zod'
+import { UNIT_CODES } from './units'
 
 // Reusable primitives -------------------------------------------------------
+
+// Units are restricted to the fixed, canonical set (see `server/utils/units.ts`).
+export const unitSchema = z.enum(UNIT_CODES).nullable().optional()
 
 export const ingredientSchema = z.object({
   name: z.string().trim().min(1, 'Ingredient name is required').max(200),
   quantity: z.number().nonnegative().nullable().optional(),
-  unit: z.string().trim().max(50).nullable().optional(),
+  unit: unitSchema,
+  // Optional typical (non-sale) price for this ingredient, entered inline in
+  // the recipe form. When present it is upserted into the house-scoped
+  // ingredient price catalog so the price is reused across all recipes.
+  // `price` is for `priceQuantity` of `priceUnit` (e.g. 10 per 1 kg).
+  price: z.number().nonnegative().nullable().optional(),
+  priceQuantity: z.number().positive().nullable().optional(),
+  priceUnit: unitSchema,
 })
 
 // Storage paths of a recipe's images. These come from our own upload endpoint
@@ -35,12 +46,12 @@ export const generateImageSchema = z.object({
 export const stockInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   quantity: z.number().nonnegative().default(0),
-  unit: z.string().trim().max(50).nullable().optional(),
+  unit: unitSchema,
 })
 
 export const stockUpdateSchema = z.object({
   quantity: z.number().nonnegative(),
-  unit: z.string().trim().max(50).nullable().optional(),
+  unit: unitSchema,
 })
 
 export const generateListSchema = z.object({
@@ -56,11 +67,26 @@ export const shoppingItemPatchSchema = z.object({
 export const receiptItemSchema = z.object({
   name: z.string().trim().min(1).max(200),
   quantity: z.number().nonnegative().nullable().optional(),
-  unit: z.string().trim().max(50).nullable().optional(),
+  unit: unitSchema,
 })
 
 export const confirmReceiptSchema = z.object({
   items: z.array(receiptItemSchema).min(1).max(200),
+})
+
+// Ingredient price catalog -----------------------------------------------
+
+// Currencies the app supports. Keep in sync with the client-side list in
+// `app/composables/useCurrency.ts`.
+export const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'PLN', 'UAH'] as const
+
+export const currencySchema = z.enum(SUPPORTED_CURRENCIES)
+
+export const ingredientPriceSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(200),
+  price: z.number().nonnegative(),
+  quantity: z.number().positive().default(1),
+  unit: unitSchema,
 })
 
 // House / sharing --------------------------------------------------------
@@ -70,6 +96,16 @@ export const houseRoleSchema = z.enum(['owner', 'viewer'])
 export const houseNameSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
 })
+
+// Patch payload for a house: either a rename, a currency change, or both.
+export const housePatchSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required').max(100).optional(),
+    currency: currencySchema.optional(),
+  })
+  .refine((v) => v.name !== undefined || v.currency !== undefined, {
+    message: 'Nothing to update',
+  })
 
 export const setActiveHouseSchema = z.object({
   houseId: z.string().uuid(),

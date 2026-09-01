@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "recipes": "Recipes",
+    "prices": "Prices",
     "pantry": "Pantry",
     "shoppingList": "Shopping list",
     "scanReceipt": "Scan receipt",
@@ -98,6 +99,8 @@
     "noDescription": "No description added yet.",
     "ingredientsCount": "{count} ingredients",
     "serves": "serves {count}",
+    "estimatedCost": "Est. {amount}",
+    "estimatedCostApprox": "Est. {amount}+",
     "confirmDelete": "Delete this recipe?"
   },
   "recipeDetail": {
@@ -108,6 +111,8 @@
     "instructions": "Instructions",
     "ingredients": "Ingredients",
     "noIngredients": "No ingredients listed.",
+    "estimatedTotal": "Estimated cost",
+    "estimatedTotalApprox": "Estimated cost (partial)",
     "couldNotSave": "Could not save.",
     "saveChanges": "Save changes"
   },
@@ -145,10 +150,30 @@
     "addRow": "+ Add",
     "namePlaceholder": "Flour",
     "unitPlaceholder": "g",
+    "priceLabel": "Price ({currency})",
+    "pricePlaceholder": "0.00",
+    "pricePer": "per",
     "saveRecipe": "Save recipe"
   },
   "unitInput": {
     "placeholder": "unit"
+  },
+  "units": {
+    "g": "g",
+    "kg": "kg",
+    "ml": "ml",
+    "l": "l",
+    "pieces": "pcs",
+    "tsp": "tsp",
+    "tbsp": "tbsp"
+  },
+  "prices": {
+    "title": "Ingredient prices",
+    "subtitle": "Typical prices (without sales). Set once and reused across all recipes.",
+    "namePlaceholder": "Eggs",
+    "priceLabel": "Price ({currency})",
+    "perQty": "per",
+    "empty": "No prices yet. Add ingredient prices to estimate dish costs."
   },
   "house": {
     "title": "Household",
@@ -168,6 +193,9 @@
     "roleViewer": "Viewer",
     "viewerNotice": "You have view-only access to this household. Ask an owner to edit anything.",
     "viewerReadonly": "You have view-only access here — only owners can make changes.",
+    "currencyTitle": "Currency",
+    "currencySubtitle": "Used to show ingredient prices and estimated dish costs.",
+    "currencyLabel": "Currency",
     "inviteTitle": "Invite people",
     "inviteSubtitle": "Generate a link and share it. Anyone who opens it can join this household.",
     "inviteAs": "Invite as",

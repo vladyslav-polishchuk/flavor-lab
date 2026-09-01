@@ -3,6 +3,11 @@ interface IngredientInput {
   name: string
   quantity: number | null
   unit: string | null
+  // Typical (non-sale) price for `priceQuantity` of `priceUnit` (e.g. 10 per
+  // 1 kg). Reused across recipes via the house-scoped ingredient price catalog.
+  price: number | null
+  priceQuantity: number | null
+  priceUnit: string | null
 }
 // Rows carry a stable client-side uid so drag-reordering keeps input focus and
 // values attached to the right row (index keys would break during reorder).
@@ -23,6 +28,8 @@ interface RecipePayload {
 }
 
 const { t } = useI18n()
+const { currency } = useCurrency()
+const { unitOptions } = useUnits()
 
 const MAX_IMAGES = 3
 
@@ -43,6 +50,9 @@ function makeRow(partial?: Partial<IngredientInput>): IngredientRow {
     name: partial?.name ?? '',
     quantity: partial?.quantity ?? null,
     unit: partial?.unit ?? '',
+    price: partial?.price ?? null,
+    priceQuantity: partial?.priceQuantity ?? 1,
+    priceUnit: partial?.priceUnit ?? '',
   }
 }
 
@@ -55,6 +65,38 @@ const ingredients = ref<IngredientRow[]>(
     ? props.initial.ingredients.map((i) => makeRow(i))
     : [makeRow()],
 )
+
+// House-scoped price catalog, used to auto-fill an ingredient's price by name
+// so a price set once ("eggs = 10") is reused across recipes.
+interface CatalogPrice {
+  id: string
+  name: string
+  price: number
+  quantity: number
+  unit: string | null
+}
+const { data: catalog } = useFetch<CatalogPrice[]>('/api/ingredient-prices', { default: () => [] })
+const priceByName = computed(() => {
+  const map = new Map<string, CatalogPrice>()
+  for (const p of catalog.value ?? []) map.set(p.name.trim().toLowerCase(), p)
+  return map
+})
+
+// Fill a row's price (value + reference quantity + unit) from the catalog when
+// the name matches and no price has been entered yet. Called on name input and
+// once the catalog loads.
+function autofillPrice(row: IngredientRow) {
+  if (row.price !== null && row.price !== undefined) return
+  const entry = priceByName.value.get(row.name.trim().toLowerCase())
+  if (!entry) return
+  row.price = entry.price
+  row.priceQuantity = entry.quantity > 0 ? entry.quantity : 1
+  row.priceUnit = entry.unit ?? ''
+}
+
+watch(priceByName, () => {
+  for (const row of ingredients.value) autofillPrice(row)
+})
 
 const images = ref<RecipeImage[]>(props.initial?.images ? props.initial.images.map((i) => ({ ...i })) : [])
 const imageInput = ref<HTMLInputElement | null>(null)
@@ -167,11 +209,20 @@ function onSubmit() {
     servings: parsedServings,
     ingredients: ingredients.value
       .filter((i) => i.name.trim().length > 0)
-      .map((i) => ({
-        name: i.name.trim(),
-        quantity: i.quantity === null || Number.isNaN(i.quantity) ? null : Number(i.quantity),
-        unit: i.unit?.trim() ? i.unit.trim() : null,
-      })),
+      .map((i) => {
+        const price =
+          i.price === null || i.price === undefined || Number.isNaN(i.price) ? null : Number(i.price)
+        return {
+          name: i.name.trim(),
+          quantity: i.quantity === null || Number.isNaN(i.quantity) ? null : Number(i.quantity),
+          unit: i.unit?.trim() ? i.unit.trim() : null,
+          price,
+          // Only meaningful when a price is set; default the reference to 1.
+          priceQuantity:
+            price === null ? null : i.priceQuantity && i.priceQuantity > 0 ? Number(i.priceQuantity) : 1,
+          priceUnit: price === null ? null : i.priceUnit?.trim() ? i.priceUnit.trim() : null,
+        }
+      }),
     imagePaths: images.value.map((i) => i.path),
   })
 }
@@ -294,7 +345,13 @@ function onSubmit() {
         </button>
         <div class="flex-1">
           <label class="label" :for="`ing-name-${index}`">{{ t('common.name') }}</label>
-          <input :id="`ing-name-${index}`" v-model="row.name" class="input" :placeholder="t('recipeForm.namePlaceholder')" />
+          <input
+            :id="`ing-name-${index}`"
+            v-model="row.name"
+            class="input"
+            :placeholder="t('recipeForm.namePlaceholder')"
+            @input="autofillPrice(row)"
+          />
         </div>
         <div class="w-20">
           <label class="label" :for="`ing-qty-${index}`">{{ t('common.qty') }}</label>
@@ -303,6 +360,40 @@ function onSubmit() {
         <div class="w-28">
           <label class="label" :for="`ing-unit-${index}`">{{ t('common.unit') }}</label>
           <UnitInput v-model="row.unit" :input-id="`ing-unit-${index}`" :placeholder="t('recipeForm.unitPlaceholder')" />
+        </div>
+        <div class="w-20">
+          <label class="label" :for="`ing-price-${index}`">
+            {{ t('recipeForm.priceLabel', { currency }) }}
+          </label>
+          <input
+            :id="`ing-price-${index}`"
+            v-model.number="row.price"
+            type="number"
+            step="any"
+            min="0"
+            class="input"
+            :placeholder="t('recipeForm.pricePlaceholder')"
+          />
+        </div>
+        <span class="mb-2.5 self-end text-xs text-slate-400">{{ t('recipeForm.pricePer') }}</span>
+        <div class="w-16">
+          <label class="label" :for="`ing-price-qty-${index}`">{{ t('common.qty') }}</label>
+          <input
+            :id="`ing-price-qty-${index}`"
+            v-model.number="row.priceQuantity"
+            type="number"
+            step="any"
+            min="0"
+            class="input"
+          />
+        </div>
+        <div class="w-24">
+          <label class="label" :for="`ing-price-unit-${index}`">{{ t('common.unit') }}</label>
+          <UnitInput
+            v-model="row.priceUnit"
+            :input-id="`ing-price-unit-${index}`"
+            :placeholder="t('recipeForm.unitPlaceholder')"
+          />
         </div>
         <button
           type="button"

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: house, error: houseErr } = await client
     .from('houses')
-    .select('id, name, created_by')
+    .select('id, name, created_by, currency')
     .eq('id', houseId)
     .maybeSingle()
   if (houseErr) throw createError({ statusCode: 500, statusMessage: houseErr.message })
@@ -49,6 +49,7 @@ export default defineEventHandler(async (event) => {
   return {
     id: house.id,
     name: house.name,
+    currency: house.currency ?? 'USD',
     isOwnHouse: house.created_by === user.id,
     myRole,
     members: (members ?? []).map((m) => ({

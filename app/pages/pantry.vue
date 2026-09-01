@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const { canEdit } = useHouse()
+const { unitLabel } = useUnits()
 const { data: items, pending, refresh } = await useFetch('/api/stock', { default: () => [] })
 
 const newItem = reactive({ name: '', quantity: 1, unit: '' })
@@ -89,7 +90,7 @@ async function remove(id: string) {
           <div class="flex items-center gap-2">
             <button v-if="canEdit" class="btn-secondary px-2 py-1" @click="adjust(item, -1)">−</button>
             <span class="w-16 text-center tabular-nums">
-              {{ item.quantity }} <span class="text-slate-400">{{ item.unit }}</span>
+              {{ item.quantity }} <span class="text-slate-400">{{ unitLabel(item.unit) }}</span>
             </span>
             <button v-if="canEdit" class="btn-secondary px-2 py-1" @click="adjust(item, 1)">+</button>
           </div>

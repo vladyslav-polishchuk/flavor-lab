@@ -8,6 +8,7 @@ export type HouseRole = 'owner' | 'viewer'
 export interface ActiveHouse {
   id: string
   role: HouseRole
+  currency: string
 }
 
 /**
@@ -25,7 +26,7 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
 
   const { data: memberships, error } = await client
     .from('house_members')
-    .select('house_id, role, created_at, houses(created_by)')
+    .select('house_id, role, created_at, houses(created_by, currency)')
     .order('created_at', { ascending: true })
 
   if (error) {
@@ -40,7 +41,13 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
     if (rpcError) {
       throw createError({ statusCode: 500, statusMessage: rpcError.message })
     }
-    rows = [{ house_id: hid as string, role: 'owner', houses: { created_by: user.id } as any }]
+    rows = [
+      {
+        house_id: hid as string,
+        role: 'owner',
+        houses: { created_by: user.id, currency: 'USD' } as any,
+      },
+    ]
   }
 
   // The cookie is validated against membership below, so it's safe to read.
@@ -51,7 +58,11 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
     rows.find((m: any) => m.houses?.created_by === user.id) ??
     rows[0]
 
-  return { id: chosen.house_id, role: chosen.role as HouseRole }
+  return {
+    id: chosen.house_id,
+    role: chosen.role as HouseRole,
+    currency: (chosen as any).houses?.currency ?? 'USD',
+  }
 }
 
 /**
