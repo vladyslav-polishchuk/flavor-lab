@@ -145,7 +145,7 @@ begin
   insert into public.ingredients (recipe_id, name, quantity, unit) values
     (r_grechka, 'Гречка', 200, 'g'),
     (r_grechka, 'Курячі ніжки', 4, 'pieces'),
-    (r_grechka, 'Помідори', 2, 'pieces'),
+    (r_grechka, 'Томати', 2, 'pieces'),
     (r_grechka, 'Бальзамічний оцет', 2, 'tbsp'),
     (r_grechka, 'Оливкова олія', 1, 'tbsp'),
     (r_grechka, 'Сіль', 1, 'pieces');
@@ -165,7 +165,7 @@ begin
   insert into public.ingredients (recipe_id, name, quantity, unit) values
     (r_draniki, 'Картопля', 800, 'g'),
     (r_draniki, 'Цибуля', 1, 'pieces'),
-    (r_draniki, 'Яйце', 1, 'pieces'),
+    (r_draniki, 'Яйця', 1, 'pieces'),
     (r_draniki, 'Борошно', 3, 'tbsp'),
     (r_draniki, 'Сіль', 1, 'pieces'),
     (r_draniki, 'Олія', 50, 'ml'),
@@ -190,7 +190,7 @@ begin
     (r_puree, 'Філе лосося', 300, 'g'),
     (r_puree, 'Лимон', 0.5, 'pieces'),
     (r_puree, 'Сіль', 1, 'pieces'),
-    (r_puree, 'Перець', 1, 'pieces');
+    (r_puree, 'Чорний перець', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -255,7 +255,7 @@ begin
   values (
     hid,
     'Паста карбонара',
-    'Кремова карбонара з гуанчіале, яйцями та пармезаном.',
+    'Кремова карбонара, яйцями та пармезаном.',
     E'1. Відваріть спагеті al dente.\n2. Обсмажте гуанчіале, змішайте яйця з пармезаном.\n3. Поєднайте пасту з яєчною сумішшю та беконом, поперчіть.',
     2,
     25,
@@ -265,7 +265,6 @@ begin
 
   insert into public.ingredients (recipe_id, name, quantity, unit) values
     (r_carbonara, 'Спагеті', 200, 'g'),
-    (r_carbonara, 'Гуанчіале', 120, 'g'),
     (r_carbonara, 'Яйця', 2, 'pieces'),
     (r_carbonara, 'Пармезан', 60, 'g'),
     (r_carbonara, 'Чорний перець', 1, 'pieces'),
@@ -309,7 +308,7 @@ begin
     (r_hearts, 'Сметана', 150, 'g'),
     (r_hearts, 'Олія', 2, 'tbsp'),
     (r_hearts, 'Сіль', 1, 'pieces'),
-    (r_hearts, 'Перець', 1, 'pieces');
+    (r_hearts, 'Чорний перець', 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -338,23 +337,8 @@ begin
   ---------------------------------------------------------------------------
 
   insert into public.stock_items (house_id, name, quantity, unit) values
-    (hid, 'Olive oil', 1, 'pieces'),
-    (hid, 'Onion', 3, 'pieces'),
-    (hid, 'Garlic', 1, 'pieces'),
-    (hid, 'Rice', 1000, 'g'),
-    (hid, 'Flour', 500, 'g'),
-    (hid, 'Egg', 6, 'pieces'),
-    (hid, 'Milk', 1000, 'ml');
-
-  ---------------------------------------------------------------------------
-  -- A starter shopping list
-  ---------------------------------------------------------------------------
-
-  insert into public.shopping_list_items (house_id, name, quantity, unit, checked) values
-    (hid, 'Canned tomatoes', 800, 'g', false),
-    (hid, 'Fresh basil', 1, 'pieces', false),
-    (hid, 'Chicken breast', 500, 'g', false),
-    (hid, 'Bell pepper', 2, 'pieces', false);
+    (hid, 'Яйця', 6, 'pieces'),
+    (hid, 'Молоко', 1000, 'ml');
 
   ---------------------------------------------------------------------------
   -- Ingredient price catalog (typical, non-sale prices in the house currency)
@@ -371,7 +355,6 @@ begin
     (hid, 'Вершкове масло', 120, 200, 'g'),
     (hid, 'Сметана', 60, 350, 'g'),
     (hid, 'Яйця', 5, 1, 'pieces'),
-    (hid, 'Яйце', 5, 1, 'pieces'),
     (hid, 'Цибуля', 12, 1, 'pieces'),
     (hid, 'Червона цибуля', 15, 1, 'pieces'),
     (hid, 'Часник', 3, 1, 'pieces'),
@@ -381,7 +364,6 @@ begin
     (hid, 'Рис', 60, 1000, 'g'),
     (hid, 'Гречка', 55, 1000, 'g'),
     (hid, 'Спагеті', 50, 500, 'g'),
-    (hid, 'Помідори', 20, 1, 'pieces'),
     (hid, 'Томати', 20, 1, 'pieces'),
     (hid, 'Авокадо', 45, 1, 'pieces'),
     (hid, 'Лимон', 18, 1, 'pieces'),
@@ -390,7 +372,6 @@ begin
     (hid, 'Слабосолений лосось', 1200, 1000, 'g'),
     (hid, 'Моцарела', 180, 1000, 'g'),
     (hid, 'Пармезан', 600, 1000, 'g'),
-    (hid, 'Гуанчіале', 700, 1000, 'g'),
     (hid, 'Креветки', 500, 1000, 'g'),
     (hid, 'Курячі ніжки', 25, 1, 'pieces'),
     (hid, 'Курячі серця', 120, 1000, 'g'),
@@ -410,7 +391,6 @@ begin
     (hid, 'Кунжут', 5, 1, 'tbsp'),
     (hid, 'Кунжутна олія', 6, 1, 'tsp'),
     (hid, 'Сіль', 1, 1, 'pieces'),
-    (hid, 'Перець', 1, 1, 'pieces'),
     (hid, 'Чорний перець', 1, 1, 'pieces'),
     (hid, 'Оцет', 2, 1, 'tbsp'),
     (hid, 'Бальзамічний оцет', 6, 1, 'tbsp');
