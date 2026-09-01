@@ -6,6 +6,8 @@ import {
   priceIndex,
   type CatalogPrice,
 } from '../../utils/prices'
+import { canCookRecipe, cookCounts, stockIndex } from '../../utils/cooking'
+import { convertQuantity } from '../../utils/units'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
@@ -45,6 +47,23 @@ export default defineEventHandler(async (event) => {
   )
   const hasCatalog = (prices ?? []).length > 0
 
+  // Pantry stock (for the "cook now" state / per-line availability) and cook
+  // history (for the counters).
+  const { data: stockRows, error: stockErr } = await client
+    .from('ingredients')
+    .select('id, stock_quantity, stock_unit')
+    .eq('house_id', house.id)
+  if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
+  const stock = stockIndex(stockRows ?? [])
+
+  const { data: logs, error: logsErr } = await client
+    .from('cook_logs')
+    .select('recipe_id, cooked_at')
+    .eq('house_id', house.id)
+    .eq('recipe_id', id)
+  if (logsErr) throw createError({ statusCode: 500, statusMessage: logsErr.message })
+  const counts = cookCounts(logs ?? [], id as string)
+
   // Flatten the recipe lines to the name-based shape the client expects, while
   // pricing by canonical ingredient id.
   const lines = (data.recipe_ingredients ?? []).map((ri: any) => ({
@@ -56,6 +75,14 @@ export default defineEventHandler(async (event) => {
   const ingredients = (data.recipe_ingredients ?? []).map((ri: any) => {
     const line = { ingredientId: ri.ingredient_id, quantity: ri.quantity, unit: ri.unit }
     const entry = index.get(ri.ingredient_id)
+    // Whether current stock covers this line. Lines without a measurable
+    // quantity are considered available.
+    const stockEntry = stock.get(ri.ingredient_id)
+    let inStock = true
+    if (ri.quantity !== null && ri.quantity !== undefined && ri.quantity > 0) {
+      const needed = stockEntry ? convertQuantity(ri.quantity, ri.unit, stockEntry.unit) : null
+      inStock = needed !== null && stockEntry !== undefined && stockEntry.quantity >= needed
+    }
     return {
       id: ri.id,
       name: ri.ingredients?.name ?? null,
@@ -68,6 +95,7 @@ export default defineEventHandler(async (event) => {
       priceUnit: entry?.unit ?? null,
       // Estimated cost of this line in the recipe (unit-converted).
       cost: ingredientCost(line, index),
+      inStock,
     }
   })
 
@@ -83,5 +111,8 @@ export default defineEventHandler(async (event) => {
     estimatedCost: hasCatalog && priced > 0 ? total : null,
     costIsPartial: partial,
     currency: house.currency,
+    canCookNow: canCookRecipe(lines, stock),
+    cookedThisMonth: counts.thisMonth,
+    cookedTotal: counts.total,
   }
 })

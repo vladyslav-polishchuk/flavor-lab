@@ -56,6 +56,33 @@ export function normalizeUnit(raw: string | null | undefined): UnitCode | null {
 }
 
 /**
+ * Convert a quantity from one unit to another on the merged scale. Returns
+ * `null` when the quantity is missing/NaN, either unit is unknown, or the units
+ * live in different dimensions (e.g. `pieces` vs `g`) and so can't be compared.
+ *
+ * When both units are absent the quantity is returned unchanged (unitless).
+ */
+export function convertQuantity(
+  qty: number | null | undefined,
+  fromUnit: string | null | undefined,
+  toUnit: string | null | undefined,
+): number | null {
+  if (qty === null || qty === undefined || Number.isNaN(qty)) return null
+
+  const fromMeta = metaFor(fromUnit)
+  const toMeta = metaFor(toUnit)
+
+  // Both unitless: nothing to convert.
+  if (!fromMeta && !toMeta) return qty
+  // One side has a unit and the other doesn't, or dimensions differ: can't compare.
+  if (!fromMeta || !toMeta) return null
+  if (fromMeta.dim !== toMeta.dim) return null
+  if (toMeta.factor === 0) return null
+
+  return (qty * fromMeta.factor) / toMeta.factor
+}
+
+/**
  * Cost of a recipe line given a catalog price expressed per `priceQty priceUnit`.
  * Returns `null` when the amounts are missing or the two units are not in the
  * same dimension (e.g. `pieces` vs `g`).

@@ -112,7 +112,11 @@
     "cookingTime": "{count} мин",
     "estimatedCost": "≈ {amount}",
     "estimatedCostApprox": "≈ {amount}",
-    "confirmDelete": "Удалить этот рецепт?"
+    "confirmDelete": "Удалить этот рецепт?",
+    "cookNow": "Можно приготовить",
+    "notEnough": "Не хватает продуктов",
+    "cookedThisMonth": "{count} в этом месяце",
+    "cookedTotal": "{count} всего"
   },
   "recipeDetail": {
     "editRecipe": "Редактировать рецепт",
@@ -126,7 +130,12 @@
     "estimatedTotal": "Ориентировочная стоимость",
     "estimatedTotalApprox": "Ориентировочная стоимость (частично)",
     "couldNotSave": "Не удалось сохранить.",
-    "saveChanges": "Сохранить изменения"
+    "saveChanges": "Сохранить изменения",
+    "markCooked": "Отметить как приготовлено",
+    "confirmCooked": "Отметить рецепт как приготовленный? Это уменьшит запасы.",
+    "cookedDone": "Отмечено как приготовлено — запасы обновлены.",
+    "couldNotCook": "Не удалось отметить как приготовлено.",
+    "outOfStock": "Мало запасов"
   },
   "recipeNew": {
     "title": "Новый рецепт",

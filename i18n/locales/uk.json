@@ -112,7 +112,11 @@
     "cookingTime": "{count} хв",
     "estimatedCost": "≈ {amount}",
     "estimatedCostApprox": "≈ {amount}",
-    "confirmDelete": "Видалити цей рецепт?"
+    "confirmDelete": "Видалити цей рецепт?",
+    "cookNow": "Можна приготувати",
+    "notEnough": "Бракує продуктів",
+    "cookedThisMonth": "{count} цього місяця",
+    "cookedTotal": "{count} усього"
   },
   "recipeDetail": {
     "editRecipe": "Редагувати рецепт",
@@ -126,7 +130,12 @@
     "estimatedTotal": "Орієнтовна вартість",
     "estimatedTotalApprox": "Орієнтовна вартість (частково)",
     "couldNotSave": "Не вдалося зберегти.",
-    "saveChanges": "Зберегти зміни"
+    "saveChanges": "Зберегти зміни",
+    "markCooked": "Позначити як приготовлено",
+    "confirmCooked": "Позначити рецепт як приготовлений? Це зменшить запаси.",
+    "cookedDone": "Позначено як приготовлено — запаси оновлено.",
+    "couldNotCook": "Не вдалося позначити як приготовлено.",
+    "outOfStock": "Мало запасів"
   },
   "recipeNew": {
     "title": "Новий рецепт",

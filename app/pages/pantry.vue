@@ -18,8 +18,13 @@ const { t } = useI18n()
 const { canEdit } = useHouse()
 const { currency, format } = useCurrency()
 const { unitLabel, unitOptions } = useUnits()
+// `deep: true` is required: this page edits row properties in place (stock +/-,
+// price, units) and intentionally avoids refresh() to keep input focus. Nuxt's
+// default shallow data ref wouldn't react to those nested mutations, so the
+// table would only update on a full reload.
 const { data: items, pending, refresh } = await useFetch<Ingredient[]>('/api/ingredients', {
   default: () => [],
+  deep: true,
 })
 
 const newItem = reactive({ name: '', quantity: 1, unit: '', price: null as number | null, priceQuantity: 1, priceUnit: '' })

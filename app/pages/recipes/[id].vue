@@ -12,6 +12,26 @@ const editing = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
 
+const cooking = ref(false)
+const cookMsg = ref('')
+
+async function markCooked() {
+  if (!confirm(t('recipeDetail.confirmCooked'))) return
+  errorMsg.value = ''
+  cookMsg.value = ''
+  cooking.value = true
+  try {
+    await $fetch(`/api/recipes/${id}/cook`, { method: 'POST' })
+    // Re-fetch so counters, "cook now" state and per-line stock all update.
+    await refresh()
+    cookMsg.value = t('recipeDetail.cookedDone')
+  } catch (err: any) {
+    errorMsg.value = err?.statusMessage || err?.message || t('recipeDetail.couldNotCook')
+  } finally {
+    cooking.value = false
+  }
+}
+
 const initial = computed(() => ({
   title: recipe.value?.title ?? '',
   description: recipe.value?.description ?? '',
@@ -91,6 +111,17 @@ async function save(payload: any) {
             >
               ⏱ {{ t('recipeDetail.cookingTime', { count: recipe.cookingTimeMinutes }) }}
             </span>
+            <span
+              v-if="recipe.canCookNow"
+              class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800"
+            >
+              ✅ {{ t('recipes.cookNow') }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700"
+            >
+              👨‍🍳 {{ t('recipes.cookedThisMonth', { count: recipe.cookedThisMonth }) }} · {{ t('recipes.cookedTotal', { count: recipe.cookedTotal }) }}
+            </span>
           </div>
           <p v-if="recipe.description" class="text-slate-600">{{ recipe.description }}</p>
           <p v-else class="italic text-slate-400">{{ t('recipeDetail.noDescription') }}</p>
@@ -104,7 +135,15 @@ async function save(payload: any) {
           <h2 class="mb-3 font-semibold text-slate-900">{{ t('recipeDetail.ingredients') }}</h2>
           <ul class="divide-y divide-slate-100">
             <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex items-center justify-between gap-3 py-2">
-              <span class="text-slate-700">{{ ing.name }}</span>
+              <span class="flex items-center gap-2 text-slate-700">
+                {{ ing.name }}
+                <span
+                  v-if="!ing.inStock"
+                  class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600"
+                >
+                  {{ t('recipeDetail.outOfStock') }}
+                </span>
+              </span>
               <span class="flex items-center gap-2 text-sm">
                 <!-- Full calculation: recipe amount x (price / reference amount)
                      = line total, with the currency shown to the left. -->
@@ -133,9 +172,15 @@ async function save(payload: any) {
           </div>
         </div>
 
-        <div v-if="canEdit" class="flex justify-end gap-2">
+        <p v-if="cookMsg" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ cookMsg }}</p>
+        <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
+
+        <div v-if="canEdit" class="flex flex-wrap justify-end gap-2">
           <button class="btn-danger" @click="remove">{{ t('common.delete') }}</button>
-          <button class="btn-primary" @click="editing = true">{{ t('common.edit') }}</button>
+          <button class="btn-secondary" @click="editing = true">{{ t('common.edit') }}</button>
+          <button class="btn-primary" :disabled="cooking" @click="markCooked">
+            {{ cooking ? t('common.loading') : t('recipeDetail.markCooked') }}
+          </button>
         </div>
       </div>
 

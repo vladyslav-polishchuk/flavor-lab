@@ -112,7 +112,11 @@
     "cookingTime": "{count} min",
     "estimatedCost": "Szac. {amount}",
     "estimatedCostApprox": "Szac. {amount}",
-    "confirmDelete": "Usunąć ten przepis?"
+    "confirmDelete": "Usunąć ten przepis?",
+    "cookNow": "Można ugotować",
+    "notEnough": "Brak składników",
+    "cookedThisMonth": "{count} w tym miesiącu",
+    "cookedTotal": "{count} łącznie"
   },
   "recipeDetail": {
     "editRecipe": "Edytuj przepis",
@@ -126,7 +130,12 @@
     "estimatedTotal": "Szacowany koszt",
     "estimatedTotalApprox": "Szacowany koszt (częściowy)",
     "couldNotSave": "Nie udało się zapisać.",
-    "saveChanges": "Zapisz zmiany"
+    "saveChanges": "Zapisz zmiany",
+    "markCooked": "Oznacz jako ugotowane",
+    "confirmCooked": "Oznaczyć ten przepis jako ugotowany? Zmniejszy to zapasy w spiżarni.",
+    "cookedDone": "Oznaczono jako ugotowane — zapasy zaktualizowane.",
+    "couldNotCook": "Nie udało się oznaczyć jako ugotowane.",
+    "outOfStock": "Mało zapasów"
   },
   "recipeNew": {
     "title": "Nowy przepis",

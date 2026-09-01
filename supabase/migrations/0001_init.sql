@@ -131,6 +131,19 @@ create table if not exists public.receipts (
   created_at  timestamptz not null default now()
 );
 
+-- Records each time a recipe is cooked so we can show per-recipe counters
+-- ("cooked this month" and "cooked in total"). Marking a recipe as cooked also
+-- decrements pantry stock (handled in the API), but the historical count lives
+-- here so it survives stock changes.
+create table if not exists public.cook_logs (
+  id          uuid primary key default gen_random_uuid(),
+  house_id    uuid not null references public.houses (id) on delete cascade,
+  recipe_id   uuid not null references public.recipes (id) on delete cascade,
+  cooked_at   timestamptz not null default now(),
+  created_by  uuid references auth.users (id),
+  created_at  timestamptz not null default now()
+);
+
 create index if not exists ingredients_house_id_idx on public.ingredients (house_id);
 -- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single ingredient.
 create unique index if not exists ingredients_house_name_idx
@@ -142,6 +155,9 @@ create index if not exists shopping_list_items_house_id_idx on public.shopping_l
 create index if not exists shopping_list_items_ingredient_id_idx on public.shopping_list_items (ingredient_id);
 create index if not exists house_members_user_id_idx on public.house_members (user_id);
 create index if not exists house_invites_house_id_idx on public.house_invites (house_id);
+create index if not exists cook_logs_house_id_idx on public.cook_logs (house_id);
+create index if not exists cook_logs_recipe_id_idx on public.cook_logs (recipe_id);
+create index if not exists cook_logs_cooked_at_idx on public.cook_logs (cooked_at);
 
 -- ---------------------------------------------------------------------------
 -- Membership helper functions
@@ -339,6 +355,7 @@ alter table public.ingredients enable row level security;
 alter table public.recipe_ingredients enable row level security;
 alter table public.shopping_list_items enable row level security;
 alter table public.receipts enable row level security;
+alter table public.cook_logs enable row level security;
 
 -- units: a fixed, global lookup. Any authenticated user may read; nobody writes
 -- through the API (managed via migrations only).
@@ -498,6 +515,19 @@ create policy "receipts_insert" on public.receipts
 
 drop policy if exists "receipts_delete" on public.receipts;
 create policy "receipts_delete" on public.receipts
+  for delete using (public.is_house_owner(house_id));
+
+-- cook_logs: members read, owners write.
+drop policy if exists "cook_logs_select" on public.cook_logs;
+create policy "cook_logs_select" on public.cook_logs
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "cook_logs_insert" on public.cook_logs;
+create policy "cook_logs_insert" on public.cook_logs
+  for insert with check (public.is_house_owner(house_id));
+
+drop policy if exists "cook_logs_delete" on public.cook_logs;
+create policy "cook_logs_delete" on public.cook_logs
   for delete using (public.is_house_owner(house_id));
 
 -- ---------------------------------------------------------------------------

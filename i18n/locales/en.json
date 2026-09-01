@@ -112,7 +112,11 @@
     "cookingTime": "{count} min",
     "estimatedCost": "Est. {amount}",
     "estimatedCostApprox": "Est. {amount}",
-    "confirmDelete": "Delete this recipe?"
+    "confirmDelete": "Delete this recipe?",
+    "cookNow": "Cook now",
+    "notEnough": "Not enough",
+    "cookedThisMonth": "{count} this month",
+    "cookedTotal": "{count} total"
   },
   "recipeDetail": {
     "editRecipe": "Edit recipe",
@@ -126,7 +130,12 @@
     "estimatedTotal": "Estimated cost",
     "estimatedTotalApprox": "Estimated cost (partial)",
     "couldNotSave": "Could not save.",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "markCooked": "Mark as cooked",
+    "confirmCooked": "Mark this recipe as cooked? This will reduce your pantry stock.",
+    "cookedDone": "Marked as cooked — stock updated.",
+    "couldNotCook": "Could not mark as cooked.",
+    "outOfStock": "Low stock"
   },
   "recipeNew": {
     "title": "New recipe",
