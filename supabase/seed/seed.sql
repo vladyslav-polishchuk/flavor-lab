@@ -101,7 +101,6 @@ begin
   ---------------------------------------------------------------------------
   -- Recipes + ingredients
   ---------------------------------------------------------------------------
-
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
@@ -364,68 +363,54 @@ begin
     (r_rabbit, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces');
 
   ---------------------------------------------------------------------------
-  -- Pantry stock (some overlap with recipes so the shopping list is useful).
-  -- Stock now lives on the ingredient row, so we set it via seed_ingredient
-  -- (which creates the catalog row if a recipe hasn't already).
+  -- Ingredient stock + prices (typical, non-sale prices in the house currency).
   ---------------------------------------------------------------------------
-
-  update public.ingredients set stock_quantity = 6,    stock_unit = 'pieces' where id = public.seed_ingredient(hid, 'Яйця');
-  update public.ingredients set stock_quantity = 1000, stock_unit = 'ml'     where id = public.seed_ingredient(hid, 'Молоко');
-
-  ---------------------------------------------------------------------------
-  -- Ingredient prices (typical, non-sale prices in the house currency).
-  --
-  -- Price lives on the ingredient row and is reused across every recipe. Each
-  -- entry is a `price` for a reference `price_quantity` + `price_unit`;
-  -- estimated dish cost scales that to the recipe's ingredient quantity when the
-  -- unit matches. Names deliberately mirror the seeded recipes above so costs
-  -- are populated.
-  ---------------------------------------------------------------------------
-
-  update public.ingredients set price = 40,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Картопля');
-  update public.ingredients set price = 40,   price_quantity = 1000, price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Молоко');
-  update public.ingredients set price = 120,  price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Вершкове масло');
-  update public.ingredients set price = 60,   price_quantity = 350,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Сметана');
-  update public.ingredients set price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Яйця');
-  update public.ingredients set price = 12,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Цибуля');
-  update public.ingredients set price = 15,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Червона цибуля');
-  update public.ingredients set price = 3,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Часник');
-  update public.ingredients set price = 8,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Оливкова олія');
-  update public.ingredients set price = 3,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Олія');
-  update public.ingredients set price = 2,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Борошно');
-  update public.ingredients set price = 60,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Рис');
-  update public.ingredients set price = 55,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Гречка');
-  update public.ingredients set price = 50,   price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Спагеті');
-  update public.ingredients set price = 20,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Томати');
-  update public.ingredients set price = 45,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Авокадо');
-  update public.ingredients set price = 18,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лимон');
-  update public.ingredients set price = 25,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лайм');
-  update public.ingredients set price = 900,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Філе лосося');
-  update public.ingredients set price = 1200, price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Слабосолений лосось');
-  update public.ingredients set price = 180,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Моцарела');
-  update public.ingredients set price = 600,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Пармезан');
-  update public.ingredients set price = 500,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Креветки');
-  update public.ingredients set price = 25,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Курячі ніжки');
-  update public.ingredients set price = 120,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Курячі серця');
-  update public.ingredients set price = 90,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кролячі ніжки');
-  update public.ingredients set price = 12,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тортильї');
-  update public.ingredients set price = 4,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Хліб');
-  update public.ingredients set price = 90,   price_quantity = 300,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Крем-сир');
-  update public.ingredients set price = 10,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Норі');
-  update public.ingredients set price = 45,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Пиво «Корона»');
-  update public.ingredients set price = 60,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Оселедець');
-  update public.ingredients set price = 3,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Соєвий соус');
-  update public.ingredients set price = 40,   price_quantity = 500,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Томатний соус');
-  update public.ingredients set price = 50,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тісто для піци');
-  update public.ingredients set price = 25,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Свіжий базилік');
-  update public.ingredients set price = 30,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Рукола');
-  update public.ingredients set price = 15,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кінза');
-  update public.ingredients set price = 5,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Кунжут');
-  update public.ingredients set price = 6,    price_quantity = 1,    price_unit = 'tsp'    where id = public.seed_ingredient(hid, 'Кунжутна олія');
-  update public.ingredients set price = 1,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Сіль');
-  update public.ingredients set price = 1,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Чорний перець');
-  update public.ingredients set price = 2,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Оцет');
-  update public.ingredients set price = 6,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 4,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Картопля');
+  update public.ingredients set stock_quantity = 3,    stock_unit = 'l',      price = 5,    price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Молоко');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 40,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Вершкове масло');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 12,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Сметана');
+  update public.ingredients set stock_quantity = 6,    stock_unit = 'pieces', price = 1.1,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Яйця');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.2,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Червона цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Часник');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 30,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Оливкова олія');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 8,    price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Олія');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Борошно');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 6,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Рис');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 8,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Гречка');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 8,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Спагеті');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Томати');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Авокадо');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лимон');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лайм');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 80,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Філе лосося');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 120,  price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Слабосолений лосось');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 32,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Моцарела');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 90,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Пармезан');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 45,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Креветки');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Курячі ніжки');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 14,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Курячі серця');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 18,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кролячі ніжки');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тортильї');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.4,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Хліб');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 50,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Крем-сир');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Норі');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Пиво «Корона»');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 10,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Оселедець');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 40,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Соєвий соус');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 12,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Томатний соус');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тісто для піци');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Свіжий базилік');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Рукола');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кінза');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 30,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Кунжут');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 60,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Кунжутна олія');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.1,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Сіль');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.2,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Чорний перець');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 6,    price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Оцет');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 30,   price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 30,   price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Пельмені');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
 
 end $$;
 

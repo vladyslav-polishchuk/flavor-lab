@@ -39,6 +39,14 @@ export function useCurrency() {
     return `${symbol.value}${num}`
   }
 
+  // Round the amount up to a whole number with a left-aligned symbol, e.g.
+  // "₴21" from 20.30. Used where a conservative, cents-free estimate reads
+  // cleaner (recipe list cost badges).
+  function formatAmountCeil(amount: number | null | undefined): string {
+    if (amount === null || amount === undefined || Number.isNaN(amount)) return ''
+    return `${symbol.value}${Math.ceil(amount)}`
+  }
+
   function format(amount: number | null | undefined): string {
     if (amount === null || amount === undefined || Number.isNaN(amount)) return ''
     const code = currency.value || 'USD'
@@ -54,5 +62,5 @@ export function useCurrency() {
     }
   }
 
-  return { currency, currencies, symbol, format, formatAmount }
+  return { currency, currencies, symbol, format, formatAmount, formatAmountCeil }
 }

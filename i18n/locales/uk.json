@@ -63,7 +63,14 @@
     "itemPlaceholder": "Молоко",
     "unitPlaceholder": "л",
     "empty": "Ваша комора порожня. Додайте продукти або відскануйте чек.",
-    "couldNotAdd": "Не вдалося додати продукт."
+    "couldNotAdd": "Не вдалося додати продукт.",
+    "stockLabel": "Запас",
+    "searchLabel": "Пошук",
+    "searchPlaceholder": "Пошук продуктів…",
+    "filterUnit": "Одиниця",
+    "allUnits": "Усі одиниці",
+    "noUnit": "Без одиниці",
+    "noMatches": "Немає продуктів, що відповідають фільтрам."
   },
   "scan": {
     "title": "Сканувати чек",
@@ -104,7 +111,7 @@
     "serves": "порцій: {count}",
     "cookingTime": "{count} хв",
     "estimatedCost": "≈ {amount}",
-    "estimatedCostApprox": "≈ {amount}+",
+    "estimatedCostApprox": "≈ {amount}",
     "confirmDelete": "Видалити цей рецепт?"
   },
   "recipeDetail": {

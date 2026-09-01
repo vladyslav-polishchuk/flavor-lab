@@ -63,7 +63,14 @@
     "itemPlaceholder": "Mleko",
     "unitPlaceholder": "l",
     "empty": "Twoja spiżarnia jest pusta. Dodaj produkty lub zeskanuj paragon.",
-    "couldNotAdd": "Nie udało się dodać produktu."
+    "couldNotAdd": "Nie udało się dodać produktu.",
+    "stockLabel": "Zapas",
+    "searchLabel": "Szukaj",
+    "searchPlaceholder": "Szukaj produktów…",
+    "filterUnit": "Jednostka",
+    "allUnits": "Wszystkie jednostki",
+    "noUnit": "Bez jednostki",
+    "noMatches": "Żaden produkt nie pasuje do filtrów."
   },
   "scan": {
     "title": "Skanuj paragon",
@@ -104,7 +111,7 @@
     "serves": "porcje: {count}",
     "cookingTime": "{count} min",
     "estimatedCost": "Szac. {amount}",
-    "estimatedCostApprox": "Szac. {amount}+",
+    "estimatedCostApprox": "Szac. {amount}",
     "confirmDelete": "Usunąć ten przepis?"
   },
   "recipeDetail": {

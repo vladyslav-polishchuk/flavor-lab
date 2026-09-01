@@ -63,7 +63,14 @@
     "itemPlaceholder": "Milk",
     "unitPlaceholder": "l",
     "empty": "Your pantry is empty. Add items or scan a receipt.",
-    "couldNotAdd": "Could not add item."
+    "couldNotAdd": "Could not add item.",
+    "stockLabel": "Stock",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Search items…",
+    "filterUnit": "Unit",
+    "allUnits": "All units",
+    "noUnit": "No unit",
+    "noMatches": "No items match your filters."
   },
   "scan": {
     "title": "Scan a receipt",
@@ -104,7 +111,7 @@
     "serves": "serves {count}",
     "cookingTime": "{count} min",
     "estimatedCost": "Est. {amount}",
-    "estimatedCostApprox": "Est. {amount}+",
+    "estimatedCostApprox": "Est. {amount}",
     "confirmDelete": "Delete this recipe?"
   },
   "recipeDetail": {

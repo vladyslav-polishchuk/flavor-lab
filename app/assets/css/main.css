@@ -40,4 +40,16 @@ body {
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
+  /* Hide the native up/down spinner buttons on number inputs — they add visual
+     noise and cramp our narrow price/qty fields. Values are still editable by
+     typing or arrow keys. */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }

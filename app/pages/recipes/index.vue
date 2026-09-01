@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const { canEdit } = useHouse()
-const { formatAmount } = useCurrency()
+const { formatAmountCeil } = useCurrency()
 const { data: recipes, pending } = await useFetch('/api/recipes', { default: () => [] })
 </script>
 
@@ -45,7 +45,7 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
             v-if="r.estimatedCost !== null && r.estimatedCost !== undefined"
             class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
           >
-            💰 {{ r.costIsPartial ? t('recipes.estimatedCostApprox', { amount: formatAmount(r.estimatedCost) }) : t('recipes.estimatedCost', { amount: formatAmount(r.estimatedCost) }) }}
+            💰 {{ r.costIsPartial ? t('recipes.estimatedCostApprox', { amount: formatAmountCeil(r.estimatedCost) }) : t('recipes.estimatedCost', { amount: formatAmountCeil(r.estimatedCost) }) }}
           </span>
           <span
             v-if="r.cookingTimeMinutes"
