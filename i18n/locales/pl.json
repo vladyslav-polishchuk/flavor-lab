@@ -27,6 +27,10 @@
   "language": {
     "label": "Język"
   },
+  "account": {
+    "menuLabel": "Menu konta",
+    "signedInAs": "Zalogowano jako"
+  },
   "dashboard": {
     "welcome": "Witaj ponownie 👋",
     "subtitle": "Oto krótki przegląd Twojej kuchni.",

@@ -27,6 +27,10 @@
   "language": {
     "label": "Мова"
   },
+  "account": {
+    "menuLabel": "Меню облікового запису",
+    "signedInAs": "Ви увійшли як"
+  },
   "dashboard": {
     "welcome": "З поверненням 👋",
     "subtitle": "Ось короткий огляд вашої кухні.",

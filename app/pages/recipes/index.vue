@@ -2,13 +2,7 @@
 const { t } = useI18n()
 const { canEdit } = useHouse()
 const { formatAmount } = useCurrency()
-const { data: recipes, pending, refresh } = await useFetch('/api/recipes', { default: () => [] })
-
-async function remove(id: string) {
-  if (!confirm(t('recipes.confirmDelete'))) return
-  await $fetch(`/api/recipes/${id}`, { method: 'DELETE' })
-  await refresh()
-}
+const { data: recipes, pending } = await useFetch('/api/recipes', { default: () => [] })
 </script>
 
 <template>
@@ -45,18 +39,31 @@ async function remove(id: string) {
           </NuxtLink>
           <p v-if="r.description" class="mt-1 text-sm text-slate-500">{{ r.description }}</p>
           <p v-else class="mt-1 text-sm italic text-slate-300">{{ t('recipes.noDescription') }}</p>
-          <p v-if="r.estimatedCost !== null && r.estimatedCost !== undefined" class="mt-2 text-sm font-semibold text-emerald-700">
-            {{ r.costIsPartial ? t('recipes.estimatedCostApprox', { amount: formatAmount(r.estimatedCost) }) : t('recipes.estimatedCost', { amount: formatAmount(r.estimatedCost) }) }}
-          </p>
         </div>
-        <div class="mt-4 flex items-center justify-between">
-          <span class="text-xs text-slate-400">
-            {{ t('recipes.ingredientsCount', { count: r.ingredientCount }) }}<template v-if="r.servings"> · {{ t('recipes.serves', { count: r.servings }) }}</template><template v-if="r.cookingTimeMinutes"> · {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}</template>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <span
+            v-if="r.estimatedCost !== null && r.estimatedCost !== undefined"
+            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
+          >
+            💰 {{ r.costIsPartial ? t('recipes.estimatedCostApprox', { amount: formatAmount(r.estimatedCost) }) : t('recipes.estimatedCost', { amount: formatAmount(r.estimatedCost) }) }}
           </span>
-          <div class="flex gap-2">
-            <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">{{ t('common.open') }}</NuxtLink>
-            <button v-if="canEdit" class="btn-danger" @click="remove(r.id)">{{ t('common.delete') }}</button>
-          </div>
+          <span
+            v-if="r.cookingTimeMinutes"
+            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
+          >
+            ⏱ {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}
+          </span>
+          <span
+            v-if="r.servings"
+            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
+          >
+            🍽 {{ t('recipes.serves', { count: r.servings }) }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600"
+          >
+            🥕 {{ t('recipes.ingredientsCount', { count: r.ingredientCount }) }}
+          </span>
         </div>
       </div>
     </div>

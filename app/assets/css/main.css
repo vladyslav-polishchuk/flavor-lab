@@ -29,6 +29,14 @@ body {
   .input {
     @apply block w-full rounded-lg border-0 px-3 py-2 text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-emerald-500 sm:text-sm;
   }
+  /* Custom chevron for selects so the arrow has consistent spacing from the
+     edge instead of relying on the browser's cramped native arrow. */
+  select.input {
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.625rem center;
+    background-size: 1.25rem 1.25rem;
+  }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }

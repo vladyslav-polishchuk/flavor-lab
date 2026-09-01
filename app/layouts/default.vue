@@ -11,7 +11,6 @@ const nav = computed(() => [
   { to: '/pantry', label: t('nav.pantry') },
   { to: '/shopping-list', label: t('nav.shoppingList') },
   { to: '/scan', label: t('nav.scanReceipt') },
-  { to: '/house', label: t('nav.household') },
 ])
 
 const isActive = (to: string) =>
@@ -37,6 +36,50 @@ async function signOut() {
   await supabase.auth.signOut()
   await navigateTo('/login')
 }
+
+// User profile dropdown menu.
+const menuOpen = ref(false)
+const menuRef = ref<HTMLElement | null>(null)
+
+// OAuth providers (e.g. Google) populate user_metadata with the person's
+// name and avatar. Magic-link users won't have these, so fall back to email.
+const metadata = computed<Record<string, any>>(
+  () => user.value?.user_metadata ?? {},
+)
+
+const displayName = computed(() => {
+  const m = metadata.value
+  const composed = [m.given_name, m.family_name].filter(Boolean).join(' ').trim()
+  return m.full_name || m.name || composed || user.value?.email || ''
+})
+
+const avatarUrl = computed<string | null>(
+  () => metadata.value.avatar_url || metadata.value.picture || null,
+)
+
+const userInitial = computed(() =>
+  (displayName.value || user.value?.email || '?').charAt(0).toUpperCase(),
+)
+
+function onDocumentClick(event: MouseEvent) {
+  if (menuRef.value && !menuRef.value.contains(event.target as Node)) {
+    menuOpen.value = false
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') menuOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <template>
@@ -65,26 +108,90 @@ async function signOut() {
           </NuxtLink>
         </nav>
 
-        <div class="flex items-center gap-2">
-          <select
-            v-if="houses.length > 1"
-            :value="activeHouseId"
-            :aria-label="t('house.switcherLabel')"
-            :disabled="switching"
-            class="input h-9 w-auto max-w-[10rem] py-0 pr-8 text-sm"
-            @change="onSwitchHouse"
+        <div ref="menuRef" class="relative">
+          <button
+            type="button"
+            :aria-label="t('account.menuLabel')"
+            :aria-expanded="menuOpen"
+            class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+            @click="menuOpen = !menuOpen"
           >
-            <option v-for="h in houses" :key="h.id" :value="h.id">🏠 {{ h.name }}</option>
-          </select>
-          <select
-            :value="locale"
-            :aria-label="t('language.label')"
-            class="input h-9 w-auto py-0 pr-8 text-sm"
-            @change="setLocale(($event.target as HTMLSelectElement).value as any)"
+            <img
+              v-if="avatarUrl"
+              :src="avatarUrl"
+              :alt="displayName"
+              referrerpolicy="no-referrer"
+              class="h-full w-full object-cover"
+            />
+            <span v-else>{{ userInitial }}</span>
+          </button>
+
+          <div
+            v-if="menuOpen"
+            class="absolute right-0 z-20 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
           >
-            <option v-for="l in locales" :key="l.code" :value="l.code">{{ l.name }}</option>
-          </select>
-          <button class="btn-secondary" @click="signOut">{{ t('common.signOut') }}</button>
+            <div class="flex items-center gap-3 border-b border-slate-100 px-3 py-2">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-600 text-sm font-semibold text-white">
+                <img
+                  v-if="avatarUrl"
+                  :src="avatarUrl"
+                  :alt="displayName"
+                  referrerpolicy="no-referrer"
+                  class="h-full w-full object-cover"
+                />
+                <span v-else>{{ userInitial }}</span>
+              </div>
+              <div class="min-w-0">
+                <p v-if="displayName && displayName !== user?.email" class="truncate text-sm font-medium text-slate-900">
+                  {{ displayName }}
+                </p>
+                <p v-else class="text-xs text-slate-400">{{ t('account.signedInAs') }}</p>
+                <p class="truncate text-sm text-slate-500">{{ user?.email }}</p>
+              </div>
+            </div>
+
+            <div v-if="houses.length > 1" class="px-3 py-2">
+              <label class="label" for="menu-house">{{ t('house.switcherLabel') }}</label>
+              <select
+                id="menu-house"
+                :value="activeHouseId"
+                :disabled="switching"
+                class="input h-9 w-full py-0 text-sm"
+                @change="onSwitchHouse"
+              >
+                <option v-for="h in houses" :key="h.id" :value="h.id">🏠 {{ h.name }}</option>
+              </select>
+            </div>
+
+            <div class="px-3 py-2">
+              <label class="label" for="menu-language">{{ t('language.label') }}</label>
+              <select
+                id="menu-language"
+                :value="locale"
+                class="input h-9 w-full py-0 text-sm"
+                @change="setLocale(($event.target as HTMLSelectElement).value as any)"
+              >
+                <option v-for="l in locales" :key="l.code" :value="l.code">{{ l.name }}</option>
+              </select>
+            </div>
+
+            <div class="border-t border-slate-100 pt-1">
+              <NuxtLink
+                to="/house"
+                class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                @click="menuOpen = false"
+              >
+                {{ t('nav.household') }}
+              </NuxtLink>
+              <button
+                type="button"
+                class="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-700 hover:bg-red-50"
+                @click="signOut"
+              >
+                {{ t('common.signOut') }}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

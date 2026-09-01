@@ -32,6 +32,12 @@ const initial = computed(() => ({
   })),
 }))
 
+async function remove() {
+  if (!confirm(t('recipes.confirmDelete'))) return
+  await $fetch(`/api/recipes/${id}`, { method: 'DELETE' })
+  await navigateTo('/recipes')
+}
+
 async function save(payload: any) {
   errorMsg.value = ''
   saving.value = true
@@ -127,7 +133,8 @@ async function save(payload: any) {
           </div>
         </div>
 
-        <div v-if="canEdit" class="flex justify-end">
+        <div v-if="canEdit" class="flex justify-end gap-2">
+          <button class="btn-danger" @click="remove">{{ t('common.delete') }}</button>
           <button class="btn-primary" @click="editing = true">{{ t('common.edit') }}</button>
         </div>
       </div>

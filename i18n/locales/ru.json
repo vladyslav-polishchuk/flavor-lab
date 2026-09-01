@@ -27,6 +27,10 @@
   "language": {
     "label": "Язык"
   },
+  "account": {
+    "menuLabel": "Меню аккаунта",
+    "signedInAs": "Вы вошли как"
+  },
   "dashboard": {
     "welcome": "С возвращением 👋",
     "subtitle": "Краткий обзор вашей кухни.",
