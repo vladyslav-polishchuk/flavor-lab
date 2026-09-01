@@ -2,7 +2,6 @@
   "nav": {
     "dashboard": "Dashboard",
     "recipes": "Recipes",
-    "prices": "Prices",
     "pantry": "Pantry",
     "shoppingList": "Shopping list",
     "scanReceipt": "Scan receipt",
@@ -59,7 +58,7 @@
   },
   "pantry": {
     "title": "Pantry",
-    "subtitle": "What you currently have at home.",
+    "subtitle": "What you have at home, with typical prices for cost estimates.",
     "itemLabel": "Item",
     "itemPlaceholder": "Milk",
     "unitPlaceholder": "l",

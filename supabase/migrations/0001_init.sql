@@ -49,6 +49,27 @@ create table if not exists public.house_invites (
 -- Domain tables (scoped to a house)
 -- ---------------------------------------------------------------------------
 
+-- Canonical measurement units. Mirrors the app-side list in
+-- `server/utils/units.ts`. `factor` expresses each unit on a single merged
+-- scale (g/ml treated 1:1); `pieces` lives in its own `count` dimension and
+-- only converts to itself. Domain tables reference these codes so free-text
+-- unit typos are rejected at the database level.
+create table if not exists public.units (
+  code       text primary key,
+  dimension  text not null check (dimension in ('measure', 'count')),
+  factor     numeric not null
+);
+
+insert into public.units (code, dimension, factor) values
+  ('g',      'measure', 1),
+  ('ml',     'measure', 1),
+  ('kg',     'measure', 1000),
+  ('l',      'measure', 1000),
+  ('tsp',    'measure', 5),
+  ('tbsp',   'measure', 15),
+  ('pieces', 'count',   1)
+on conflict (code) do nothing;
+
 create table if not exists public.recipes (
   id            uuid primary key default gen_random_uuid(),
   house_id      uuid not null references public.houses (id) on delete cascade,
@@ -61,47 +82,45 @@ create table if not exists public.recipes (
   created_at    timestamptz not null default now()
 );
 
+-- Canonical, house-scoped ingredient catalog and single source of truth for
+-- each ingredient a house uses. Every ingredient referenced anywhere (recipes,
+-- pantry, price list, shopping list) is one row here, so "Eggs"/"eggs" resolve
+-- to a single entity. Pantry stock and the typical price live directly on this
+-- row: a newly referenced ingredient starts at `stock_quantity = 0` with no
+-- price, and appears on the Stock page immediately.
+--
+-- `stock_quantity`/`stock_unit` = how much is on hand. `price` (nullable, unset
+-- = not priced yet) is for a reference `price_quantity` + `price_unit`, e.g. 40
+-- per 1000 g; estimated dish cost scales that to a recipe's ingredient quantity.
 create table if not exists public.ingredients (
-  id         uuid primary key default gen_random_uuid(),
-  recipe_id  uuid not null references public.recipes (id) on delete cascade,
-  name       text not null,
-  quantity   numeric,
-  unit       text
+  id             uuid primary key default gen_random_uuid(),
+  house_id       uuid not null references public.houses (id) on delete cascade,
+  name           text not null,
+  stock_quantity numeric not null default 0,
+  stock_unit     text references public.units (code),
+  price          numeric,
+  price_quantity numeric not null default 1,
+  price_unit     text references public.units (code),
+  created_at     timestamptz not null default now()
 );
 
-create table if not exists public.stock_items (
-  id          uuid primary key default gen_random_uuid(),
-  house_id    uuid not null references public.houses (id) on delete cascade,
-  name        text not null,
-  quantity    numeric not null default 0,
-  unit        text,
-  updated_at  timestamptz not null default now(),
-  unique (house_id, name)
-);
-
--- Reusable, house-scoped ingredient price catalog. Prices are keyed by
--- ingredient name per house, so a price set once for "eggs" is reused by every
--- recipe that uses "eggs". Each row holds a typical (non-sale) `price` for a
--- reference `quantity` + `unit`; estimated dish cost scales that to a recipe's
--- ingredient quantity when the unit matches.
-create table if not exists public.ingredient_prices (
-  id          uuid primary key default gen_random_uuid(),
-  house_id    uuid not null references public.houses (id) on delete cascade,
-  name        text not null,
-  price       numeric not null,
-  quantity    numeric not null default 1,
-  unit        text,
-  updated_at  timestamptz not null default now()
+-- Recipe line items: which catalog ingredient, how much, in what unit.
+create table if not exists public.recipe_ingredients (
+  id            uuid primary key default gen_random_uuid(),
+  recipe_id     uuid not null references public.recipes (id) on delete cascade,
+  ingredient_id uuid not null references public.ingredients (id) on delete cascade,
+  quantity      numeric,
+  unit          text references public.units (code)
 );
 
 create table if not exists public.shopping_list_items (
-  id         uuid primary key default gen_random_uuid(),
-  house_id   uuid not null references public.houses (id) on delete cascade,
-  name       text not null,
-  quantity   numeric,
-  unit       text,
-  checked    boolean not null default false,
-  created_at timestamptz not null default now()
+  id            uuid primary key default gen_random_uuid(),
+  house_id      uuid not null references public.houses (id) on delete cascade,
+  ingredient_id uuid not null references public.ingredients (id) on delete cascade,
+  quantity      numeric,
+  unit          text references public.units (code),
+  checked       boolean not null default false,
+  created_at    timestamptz not null default now()
 );
 
 create table if not exists public.receipts (
@@ -112,14 +131,15 @@ create table if not exists public.receipts (
   created_at  timestamptz not null default now()
 );
 
-create index if not exists ingredients_recipe_id_idx on public.ingredients (recipe_id);
+create index if not exists ingredients_house_id_idx on public.ingredients (house_id);
+-- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single ingredient.
+create unique index if not exists ingredients_house_name_idx
+  on public.ingredients (house_id, lower(name));
+create index if not exists recipe_ingredients_recipe_id_idx on public.recipe_ingredients (recipe_id);
+create index if not exists recipe_ingredients_ingredient_id_idx on public.recipe_ingredients (ingredient_id);
 create index if not exists recipes_house_id_idx on public.recipes (house_id);
-create index if not exists stock_items_house_id_idx on public.stock_items (house_id);
-create index if not exists ingredient_prices_house_id_idx on public.ingredient_prices (house_id);
--- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single price.
-create unique index if not exists ingredient_prices_house_name_idx
-  on public.ingredient_prices (house_id, lower(name));
 create index if not exists shopping_list_items_house_id_idx on public.shopping_list_items (house_id);
+create index if not exists shopping_list_items_ingredient_id_idx on public.shopping_list_items (ingredient_id);
 create index if not exists house_members_user_id_idx on public.house_members (user_id);
 create index if not exists house_invites_house_id_idx on public.house_invites (house_id);
 
@@ -310,15 +330,21 @@ $$;
 -- Row Level Security
 -- ---------------------------------------------------------------------------
 
+alter table public.units enable row level security;
 alter table public.houses enable row level security;
 alter table public.house_members enable row level security;
 alter table public.house_invites enable row level security;
 alter table public.recipes enable row level security;
 alter table public.ingredients enable row level security;
-alter table public.stock_items enable row level security;
-alter table public.ingredient_prices enable row level security;
+alter table public.recipe_ingredients enable row level security;
 alter table public.shopping_list_items enable row level security;
 alter table public.receipts enable row level security;
+
+-- units: a fixed, global lookup. Any authenticated user may read; nobody writes
+-- through the API (managed via migrations only).
+drop policy if exists "units_select" on public.units;
+create policy "units_select" on public.units
+  for select using (auth.uid() is not null);
 
 -- houses: any member can read; anyone can create their own; owners manage.
 drop policy if exists "houses_select" on public.houses;
@@ -385,81 +411,64 @@ drop policy if exists "recipes_delete" on public.recipes;
 create policy "recipes_delete" on public.recipes
   for delete using (public.is_house_owner(house_id));
 
--- ingredients: access flows through the parent recipe's house.
+-- ingredients (catalog): members read, owners write. Scoped directly by house.
 drop policy if exists "ingredients_select" on public.ingredients;
 create policy "ingredients_select" on public.ingredients
-  for select using (
-    exists (
-      select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and public.is_house_member(r.house_id)
-    )
-  );
+  for select using (public.is_house_member(house_id));
 
 drop policy if exists "ingredients_insert" on public.ingredients;
 create policy "ingredients_insert" on public.ingredients
-  for insert with check (
-    exists (
-      select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
-    )
-  );
+  for insert with check (public.is_house_owner(house_id));
 
 drop policy if exists "ingredients_update" on public.ingredients;
 create policy "ingredients_update" on public.ingredients
+  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
+
+drop policy if exists "ingredients_delete" on public.ingredients;
+create policy "ingredients_delete" on public.ingredients
+  for delete using (public.is_house_owner(house_id));
+
+-- recipe_ingredients: access flows through the parent recipe's house.
+drop policy if exists "recipe_ingredients_select" on public.recipe_ingredients;
+create policy "recipe_ingredients_select" on public.recipe_ingredients
+  for select using (
+    exists (
+      select 1 from public.recipes r
+      where r.id = recipe_ingredients.recipe_id and public.is_house_member(r.house_id)
+    )
+  );
+
+drop policy if exists "recipe_ingredients_insert" on public.recipe_ingredients;
+create policy "recipe_ingredients_insert" on public.recipe_ingredients
+  for insert with check (
+    exists (
+      select 1 from public.recipes r
+      where r.id = recipe_ingredients.recipe_id and public.is_house_owner(r.house_id)
+    )
+  );
+
+drop policy if exists "recipe_ingredients_update" on public.recipe_ingredients;
+create policy "recipe_ingredients_update" on public.recipe_ingredients
   for update using (
     exists (
       select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
+      where r.id = recipe_ingredients.recipe_id and public.is_house_owner(r.house_id)
     )
   ) with check (
     exists (
       select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
+      where r.id = recipe_ingredients.recipe_id and public.is_house_owner(r.house_id)
     )
   );
 
-drop policy if exists "ingredients_delete" on public.ingredients;
-create policy "ingredients_delete" on public.ingredients
+drop policy if exists "recipe_ingredients_delete" on public.recipe_ingredients;
+create policy "recipe_ingredients_delete" on public.recipe_ingredients
   for delete using (
     exists (
       select 1 from public.recipes r
-      where r.id = ingredients.recipe_id and public.is_house_owner(r.house_id)
+      where r.id = recipe_ingredients.recipe_id and public.is_house_owner(r.house_id)
     )
   );
-
--- stock_items: members read, owners write.
-drop policy if exists "stock_select" on public.stock_items;
-create policy "stock_select" on public.stock_items
-  for select using (public.is_house_member(house_id));
-
-drop policy if exists "stock_insert" on public.stock_items;
-create policy "stock_insert" on public.stock_items
-  for insert with check (public.is_house_owner(house_id));
-
-drop policy if exists "stock_update" on public.stock_items;
-create policy "stock_update" on public.stock_items
-  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
-
-drop policy if exists "stock_delete" on public.stock_items;
-create policy "stock_delete" on public.stock_items
-  for delete using (public.is_house_owner(house_id));
-
--- ingredient_prices: members read, owners write.
-drop policy if exists "ingredient_prices_select" on public.ingredient_prices;
-create policy "ingredient_prices_select" on public.ingredient_prices
-  for select using (public.is_house_member(house_id));
-
-drop policy if exists "ingredient_prices_insert" on public.ingredient_prices;
-create policy "ingredient_prices_insert" on public.ingredient_prices
-  for insert with check (public.is_house_owner(house_id));
-
-drop policy if exists "ingredient_prices_update" on public.ingredient_prices;
-create policy "ingredient_prices_update" on public.ingredient_prices
-  for update using (public.is_house_owner(house_id)) with check (public.is_house_owner(house_id));
-
-drop policy if exists "ingredient_prices_delete" on public.ingredient_prices;
-create policy "ingredient_prices_delete" on public.ingredient_prices
-  for delete using (public.is_house_owner(house_id));
 
 -- shopping_list_items: members read, owners write.
 drop policy if exists "shopping_select" on public.shopping_list_items;

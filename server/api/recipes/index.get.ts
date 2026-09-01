@@ -8,28 +8,41 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, servings, cooking_time_minutes, created_at, image_paths, ingredients(name, quantity, unit)')
+    .select('id, title, description, servings, cooking_time_minutes, created_at, image_paths, recipe_ingredients(ingredient_id, quantity, unit)')
     .eq('house_id', house.id)
     .order('created_at', { ascending: false })
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  // Load the house price catalog once and estimate each recipe's cost.
+  // Load the house price catalog once (prices live on ingredient rows) and
+  // estimate each recipe's cost. Only rows with a price set are priceable.
   const { data: prices, error: priceErr } = await client
-    .from('ingredient_prices')
-    .select('name, price, quantity, unit')
+    .from('ingredients')
+    .select('id, price, price_quantity, price_unit')
     .eq('house_id', house.id)
+    .not('price', 'is', null)
   if (priceErr) throw createError({ statusCode: 500, statusMessage: priceErr.message })
 
-  const index = priceIndex((prices ?? []) as CatalogPrice[])
+  const index = priceIndex(
+    (prices ?? []).map((p: any) => ({
+      ingredientId: p.id,
+      price: p.price,
+      quantity: p.price_quantity,
+      unit: p.price_unit,
+    })) as CatalogPrice[],
+  )
   const hasCatalog = (prices ?? []).length > 0
 
   const toUrl = (path: string) =>
     client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl
 
   return (data ?? []).map((r: any) => {
-    const ingredients = r.ingredients ?? []
-    const { total, partial, priced } = estimateRecipeCost(ingredients, index)
+    const lines = (r.recipe_ingredients ?? []).map((ri: any) => ({
+      ingredientId: ri.ingredient_id,
+      quantity: ri.quantity,
+      unit: ri.unit,
+    }))
+    const { total, partial, priced } = estimateRecipeCost(lines, index)
     return {
       id: r.id,
       title: r.title,
@@ -37,7 +50,7 @@ export default defineEventHandler(async (event) => {
       servings: r.servings,
       cookingTimeMinutes: r.cooking_time_minutes,
       created_at: r.created_at,
-      ingredientCount: ingredients.length,
+      ingredientCount: lines.length,
       // Only surface a cost when the catalog can price at least one ingredient.
       estimatedCost: hasCatalog && priced > 0 ? total : null,
       costIsPartial: partial,

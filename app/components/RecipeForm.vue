@@ -68,19 +68,23 @@ const ingredients = ref<IngredientRow[]>(
     : [makeRow()],
 )
 
-// House-scoped price catalog, used to auto-fill an ingredient's price by name
-// so a price set once ("eggs = 10") is reused across recipes.
-interface CatalogPrice {
+// House-scoped ingredient catalog, used to auto-fill an ingredient's price by
+// name so a price set once ("eggs = 10") is reused across recipes. Price now
+// lives on the ingredient row (single source of truth); only priced entries
+// are useful here.
+interface CatalogIngredient {
   id: string
   name: string
-  price: number
-  quantity: number
-  unit: string | null
+  price: number | null
+  priceQuantity: number | null
+  priceUnit: string | null
 }
-const { data: catalog } = useFetch<CatalogPrice[]>('/api/ingredient-prices', { default: () => [] })
+const { data: catalog } = useFetch<CatalogIngredient[]>('/api/ingredients', { default: () => [] })
 const priceByName = computed(() => {
-  const map = new Map<string, CatalogPrice>()
-  for (const p of catalog.value ?? []) map.set(p.name.trim().toLowerCase(), p)
+  const map = new Map<string, CatalogIngredient>()
+  for (const p of catalog.value ?? []) {
+    if (p.price !== null && p.price !== undefined) map.set(p.name.trim().toLowerCase(), p)
+  }
   return map
 })
 
@@ -90,10 +94,10 @@ const priceByName = computed(() => {
 function autofillPrice(row: IngredientRow) {
   if (row.price !== null && row.price !== undefined) return
   const entry = priceByName.value.get(row.name.trim().toLowerCase())
-  if (!entry) return
+  if (!entry || entry.price === null) return
   row.price = entry.price
-  row.priceQuantity = entry.quantity > 0 ? entry.quantity : 1
-  row.priceUnit = entry.unit ?? ''
+  row.priceQuantity = entry.priceQuantity && entry.priceQuantity > 0 ? entry.priceQuantity : 1
+  row.priceUnit = entry.priceUnit ?? ''
 }
 
 watch(priceByName, () => {

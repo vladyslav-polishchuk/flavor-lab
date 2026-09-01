@@ -44,16 +44,27 @@ export const generateImageSchema = z.object({
   description: z.string().trim().min(1, 'Add a description first').max(2000),
 })
 
-export const stockInputSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  quantity: z.number().nonnegative().default(0),
-  unit: unitSchema,
+// Combined ingredient catalog (stock + price live on the ingredient row).
+// Create/resolve by name and optionally set stock and/or price facets.
+export const ingredientCreateSchema = z.object({
+  name: z.string().trim().min(1, 'Ingredient name is required').max(200),
+  stockQuantity: z.number().nonnegative().nullable().optional(),
+  stockUnit: unitSchema,
+  price: z.number().nonnegative().nullable().optional(),
+  priceQuantity: z.number().positive().nullable().optional(),
+  priceUnit: unitSchema,
 })
 
-export const stockUpdateSchema = z.object({
-  quantity: z.number().nonnegative(),
-  unit: unitSchema,
-})
+// Partial update of an existing ingredient's stock and/or price facets.
+export const ingredientPatchSchema = z
+  .object({
+    stockQuantity: z.number().nonnegative().optional(),
+    stockUnit: unitSchema,
+    price: z.number().nonnegative().nullable().optional(),
+    priceQuantity: z.number().positive().optional(),
+    priceUnit: unitSchema,
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
 
 export const generateListSchema = z.object({
   recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe'),
@@ -82,13 +93,6 @@ export const confirmReceiptSchema = z.object({
 export const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'PLN', 'UAH'] as const
 
 export const currencySchema = z.enum(SUPPORTED_CURRENCIES)
-
-export const ingredientPriceSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(200),
-  price: z.number().nonnegative(),
-  quantity: z.number().positive().default(1),
-  unit: unitSchema,
-})
 
 // House / sharing --------------------------------------------------------
 

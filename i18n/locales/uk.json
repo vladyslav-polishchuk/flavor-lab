@@ -2,7 +2,6 @@
   "nav": {
     "dashboard": "Огляд",
     "recipes": "Рецепти",
-    "prices": "Ціни",
     "pantry": "Комора",
     "shoppingList": "Список покупок",
     "scanReceipt": "Сканувати чек",
@@ -59,7 +58,7 @@
   },
   "pantry": {
     "title": "Комора",
-    "subtitle": "Те, що ви маєте вдома зараз.",
+    "subtitle": "Те, що ви маєте вдома, разом зі звичайними цінами для оцінки вартості.",
     "itemLabel": "Продукт",
     "itemPlaceholder": "Молоко",
     "unitPlaceholder": "л",

@@ -11,7 +11,37 @@
 --
 -- Re-running is safe: it clears this house's existing recipes / pantry /
 -- shopping list first, then re-inserts the samples.
+--
+-- Ingredients are now normalized: recipe lines, prices and pantry stock all
+-- reference a shared, house-scoped `ingredients` catalog. The helper below
+-- (`seed_ingredient`) upserts a catalog row by name and returns its id, so the
+-- sample inserts can stay readable while still using foreign keys.
 -- --------------------------------------------------------------------------
+
+-- Find-or-create a catalog ingredient for a house, returning its id. Matching
+-- is case-insensitive to mirror the `ingredients (house_id, lower(name))`
+-- unique index. Dropped at the end of this script.
+create or replace function public.seed_ingredient(_house uuid, _name text)
+returns uuid
+language plpgsql
+as $fn$
+declare
+  iid uuid;
+begin
+  select id into iid
+  from public.ingredients
+  where house_id = _house and lower(name) = lower(btrim(_name))
+  limit 1;
+
+  if iid is null then
+    insert into public.ingredients (house_id, name)
+    values (_house, btrim(_name))
+    returning id into iid;
+  end if;
+
+  return iid;
+end;
+$fn$;
 
 do $$
 declare
@@ -61,11 +91,12 @@ begin
 
   update public.houses set currency = 'PLN' where id = hid;
 
-  -- Clean slate for this house (ingredients cascade with their recipes).
-  delete from public.shopping_list_items where house_id = hid;
-  delete from public.stock_items where house_id = hid;
-  delete from public.ingredient_prices where house_id = hid;
+  -- Clean slate for this house. Deleting recipes cascades to their lines;
+  -- deleting catalog ingredients cascades to recipe lines and shopping list
+  -- items that reference them. Stock and price now live on `ingredients`, so
+  -- clearing the catalog clears those too.
   delete from public.recipes where house_id = hid;
+  delete from public.ingredients where house_id = hid;
 
   ---------------------------------------------------------------------------
   -- Recipes + ingredients
@@ -83,12 +114,12 @@ begin
   )
   returning id into r_pelmeni;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_pelmeni, 'Пельмені', 500, 'g'),
-    (r_pelmeni, 'Сметана', 200, 'g'),
-    (r_pelmeni, 'Вершкове масло', 30, 'g'),
-    (r_pelmeni, 'Сіль', 1, 'tbsp'),
-    (r_pelmeni, 'Оцет', 3, 'tbsp');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_pelmeni, public.seed_ingredient(hid, 'Пельмені'), 500, 'g'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Сметана'), 200, 'g'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Вершкове масло'), 30, 'g'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Сіль'), 1, 'tbsp'),
+    (r_pelmeni, public.seed_ingredient(hid, 'Оцет'), 3, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -102,14 +133,14 @@ begin
   )
   returning id into r_herring;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_herring, 'Оселедець', 1, 'pieces'),
-    (r_herring, 'Картопля', 500, 'g'),
-    (r_herring, 'Молоко', 150, 'ml'),
-    (r_herring, 'Вершкове масло', 40, 'g'),
-    (r_herring, 'Червона цибуля', 1, 'pieces'),
-    (r_herring, 'Сіль', 1, 'tbsp'),
-    (r_herring, 'Оцет', 2, 'tbsp');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_herring, public.seed_ingredient(hid, 'Оселедець'), 1, 'pieces'),
+    (r_herring, public.seed_ingredient(hid, 'Картопля'), 500, 'g'),
+    (r_herring, public.seed_ingredient(hid, 'Молоко'), 150, 'ml'),
+    (r_herring, public.seed_ingredient(hid, 'Вершкове масло'), 40, 'g'),
+    (r_herring, public.seed_ingredient(hid, 'Червона цибуля'), 1, 'pieces'),
+    (r_herring, public.seed_ingredient(hid, 'Сіль'), 1, 'tbsp'),
+    (r_herring, public.seed_ingredient(hid, 'Оцет'), 2, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -123,12 +154,12 @@ begin
   )
   returning id into r_shrimp;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_shrimp, 'Креветки', 2, 'kg'),
-    (r_shrimp, 'Пиво «Корона»', 4, 'pieces'),
-    (r_shrimp, 'Лайм', 1, 'pieces'),
-    (r_shrimp, 'Соєвий соус', 50, 'ml'),
-    (r_shrimp, 'Шоколад «Кіндер»', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_shrimp, public.seed_ingredient(hid, 'Креветки'), 2, 'kg'),
+    (r_shrimp, public.seed_ingredient(hid, 'Пиво «Корона»'), 4, 'pieces'),
+    (r_shrimp, public.seed_ingredient(hid, 'Лайм'), 1, 'pieces'),
+    (r_shrimp, public.seed_ingredient(hid, 'Соєвий соус'), 50, 'ml'),
+    (r_shrimp, public.seed_ingredient(hid, 'Шоколад «Кіндер»'), 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -142,13 +173,13 @@ begin
   )
   returning id into r_grechka;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_grechka, 'Гречка', 200, 'g'),
-    (r_grechka, 'Курячі ніжки', 4, 'pieces'),
-    (r_grechka, 'Томати', 2, 'pieces'),
-    (r_grechka, 'Бальзамічний оцет', 2, 'tbsp'),
-    (r_grechka, 'Оливкова олія', 1, 'tbsp'),
-    (r_grechka, 'Сіль', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_grechka, public.seed_ingredient(hid, 'Гречка'), 200, 'g'),
+    (r_grechka, public.seed_ingredient(hid, 'Курячі ніжки'), 4, 'pieces'),
+    (r_grechka, public.seed_ingredient(hid, 'Томати'), 2, 'pieces'),
+    (r_grechka, public.seed_ingredient(hid, 'Бальзамічний оцет'), 2, 'tbsp'),
+    (r_grechka, public.seed_ingredient(hid, 'Оливкова олія'), 1, 'tbsp'),
+    (r_grechka, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -162,14 +193,14 @@ begin
   )
   returning id into r_draniki;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_draniki, 'Картопля', 800, 'g'),
-    (r_draniki, 'Цибуля', 1, 'pieces'),
-    (r_draniki, 'Яйця', 1, 'pieces'),
-    (r_draniki, 'Борошно', 3, 'tbsp'),
-    (r_draniki, 'Сіль', 1, 'pieces'),
-    (r_draniki, 'Олія', 50, 'ml'),
-    (r_draniki, 'Сметана', 200, 'g');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_draniki, public.seed_ingredient(hid, 'Картопля'), 800, 'g'),
+    (r_draniki, public.seed_ingredient(hid, 'Цибуля'), 1, 'pieces'),
+    (r_draniki, public.seed_ingredient(hid, 'Яйця'), 1, 'pieces'),
+    (r_draniki, public.seed_ingredient(hid, 'Борошно'), 3, 'tbsp'),
+    (r_draniki, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces'),
+    (r_draniki, public.seed_ingredient(hid, 'Олія'), 50, 'ml'),
+    (r_draniki, public.seed_ingredient(hid, 'Сметана'), 200, 'g');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -183,14 +214,14 @@ begin
   )
   returning id into r_puree;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_puree, 'Картопля', 700, 'g'),
-    (r_puree, 'Молоко', 150, 'ml'),
-    (r_puree, 'Вершкове масло', 40, 'g'),
-    (r_puree, 'Філе лосося', 300, 'g'),
-    (r_puree, 'Лимон', 0.5, 'pieces'),
-    (r_puree, 'Сіль', 1, 'pieces'),
-    (r_puree, 'Чорний перець', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_puree, public.seed_ingredient(hid, 'Картопля'), 700, 'g'),
+    (r_puree, public.seed_ingredient(hid, 'Молоко'), 150, 'ml'),
+    (r_puree, public.seed_ingredient(hid, 'Вершкове масло'), 40, 'g'),
+    (r_puree, public.seed_ingredient(hid, 'Філе лосося'), 300, 'g'),
+    (r_puree, public.seed_ingredient(hid, 'Лимон'), 0.5, 'pieces'),
+    (r_puree, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces'),
+    (r_puree, public.seed_ingredient(hid, 'Чорний перець'), 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -204,12 +235,12 @@ begin
   )
   returning id into r_rice;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_rice, 'Рис', 200, 'g'),
-    (r_rice, 'Яйця', 2, 'pieces'),
-    (r_rice, 'Норі', 2, 'pieces'),
-    (r_rice, 'Соєвий соус', 3, 'tbsp'),
-    (r_rice, 'Кунжутна олія', 1, 'tsp');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_rice, public.seed_ingredient(hid, 'Рис'), 200, 'g'),
+    (r_rice, public.seed_ingredient(hid, 'Яйця'), 2, 'pieces'),
+    (r_rice, public.seed_ingredient(hid, 'Норі'), 2, 'pieces'),
+    (r_rice, public.seed_ingredient(hid, 'Соєвий соус'), 3, 'tbsp'),
+    (r_rice, public.seed_ingredient(hid, 'Кунжутна олія'), 1, 'tsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -223,14 +254,14 @@ begin
   )
   returning id into r_sandwich;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_sandwich, 'Хліб', 4, 'pieces'),
-    (r_sandwich, 'Авокадо', 1, 'pieces'),
-    (r_sandwich, 'Слабосолений лосось', 150, 'g'),
-    (r_sandwich, 'Крем-сир', 100, 'g'),
-    (r_sandwich, 'Яйця', 2, 'pieces'),
-    (r_sandwich, 'Кунжут', 1, 'tbsp'),
-    (r_sandwich, 'Сіль', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_sandwich, public.seed_ingredient(hid, 'Хліб'), 4, 'pieces'),
+    (r_sandwich, public.seed_ingredient(hid, 'Авокадо'), 1, 'pieces'),
+    (r_sandwich, public.seed_ingredient(hid, 'Слабосолений лосось'), 150, 'g'),
+    (r_sandwich, public.seed_ingredient(hid, 'Крем-сир'), 100, 'g'),
+    (r_sandwich, public.seed_ingredient(hid, 'Яйця'), 2, 'pieces'),
+    (r_sandwich, public.seed_ingredient(hid, 'Кунжут'), 1, 'tbsp'),
+    (r_sandwich, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -244,12 +275,12 @@ begin
   )
   returning id into r_pizza;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_pizza, 'Тісто для піци', 1, 'pieces'),
-    (r_pizza, 'Томатний соус', 150, 'ml'),
-    (r_pizza, 'Моцарела', 200, 'g'),
-    (r_pizza, 'Свіжий базилік', 1, 'pieces'),
-    (r_pizza, 'Оливкова олія', 1, 'tbsp');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_pizza, public.seed_ingredient(hid, 'Тісто для піци'), 1, 'pieces'),
+    (r_pizza, public.seed_ingredient(hid, 'Томатний соус'), 150, 'ml'),
+    (r_pizza, public.seed_ingredient(hid, 'Моцарела'), 200, 'g'),
+    (r_pizza, public.seed_ingredient(hid, 'Свіжий базилік'), 1, 'pieces'),
+    (r_pizza, public.seed_ingredient(hid, 'Оливкова олія'), 1, 'tbsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -263,12 +294,12 @@ begin
   )
   returning id into r_carbonara;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_carbonara, 'Спагеті', 200, 'g'),
-    (r_carbonara, 'Яйця', 2, 'pieces'),
-    (r_carbonara, 'Пармезан', 60, 'g'),
-    (r_carbonara, 'Чорний перець', 1, 'pieces'),
-    (r_carbonara, 'Сіль', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_carbonara, public.seed_ingredient(hid, 'Спагеті'), 200, 'g'),
+    (r_carbonara, public.seed_ingredient(hid, 'Яйця'), 2, 'pieces'),
+    (r_carbonara, public.seed_ingredient(hid, 'Пармезан'), 60, 'g'),
+    (r_carbonara, public.seed_ingredient(hid, 'Чорний перець'), 1, 'pieces'),
+    (r_carbonara, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -282,13 +313,13 @@ begin
   )
   returning id into r_tacos;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_tacos, 'Креветки', 500, 'g'),
-    (r_tacos, 'Тортильї', 6, 'pieces'),
-    (r_tacos, 'Лайм', 1, 'pieces'),
-    (r_tacos, 'Червона цибуля', 1, 'pieces'),
-    (r_tacos, 'Кінза', 1, 'pieces'),
-    (r_tacos, 'Пиво «Корона»', 2, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_tacos, public.seed_ingredient(hid, 'Креветки'), 500, 'g'),
+    (r_tacos, public.seed_ingredient(hid, 'Тортильї'), 6, 'pieces'),
+    (r_tacos, public.seed_ingredient(hid, 'Лайм'), 1, 'pieces'),
+    (r_tacos, public.seed_ingredient(hid, 'Червона цибуля'), 1, 'pieces'),
+    (r_tacos, public.seed_ingredient(hid, 'Кінза'), 1, 'pieces'),
+    (r_tacos, public.seed_ingredient(hid, 'Пиво «Корона»'), 2, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -302,13 +333,13 @@ begin
   )
   returning id into r_hearts;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_hearts, 'Курячі серця', 500, 'g'),
-    (r_hearts, 'Цибуля', 1, 'pieces'),
-    (r_hearts, 'Сметана', 150, 'g'),
-    (r_hearts, 'Олія', 2, 'tbsp'),
-    (r_hearts, 'Сіль', 1, 'pieces'),
-    (r_hearts, 'Чорний перець', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_hearts, public.seed_ingredient(hid, 'Курячі серця'), 500, 'g'),
+    (r_hearts, public.seed_ingredient(hid, 'Цибуля'), 1, 'pieces'),
+    (r_hearts, public.seed_ingredient(hid, 'Сметана'), 150, 'g'),
+    (r_hearts, public.seed_ingredient(hid, 'Олія'), 2, 'tbsp'),
+    (r_hearts, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces'),
+    (r_hearts, public.seed_ingredient(hid, 'Чорний перець'), 1, 'pieces');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -322,77 +353,81 @@ begin
   )
   returning id into r_rabbit;
 
-  insert into public.ingredients (recipe_id, name, quantity, unit) values
-    (r_rabbit, 'Кролячі ніжки', 2, 'pieces'),
-    (r_rabbit, 'Часник', 3, 'pieces'),
-    (r_rabbit, 'Томати', 2, 'pieces'),
-    (r_rabbit, 'Рукола', 1, 'pieces'),
-    (r_rabbit, 'Авокадо', 1, 'pieces'),
-    (r_rabbit, 'Моцарела', 125, 'g'),
-    (r_rabbit, 'Оливкова олія', 2, 'tbsp'),
-    (r_rabbit, 'Сіль', 1, 'pieces');
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_rabbit, public.seed_ingredient(hid, 'Кролячі ніжки'), 2, 'pieces'),
+    (r_rabbit, public.seed_ingredient(hid, 'Часник'), 3, 'pieces'),
+    (r_rabbit, public.seed_ingredient(hid, 'Томати'), 2, 'pieces'),
+    (r_rabbit, public.seed_ingredient(hid, 'Рукола'), 1, 'pieces'),
+    (r_rabbit, public.seed_ingredient(hid, 'Авокадо'), 1, 'pieces'),
+    (r_rabbit, public.seed_ingredient(hid, 'Моцарела'), 125, 'g'),
+    (r_rabbit, public.seed_ingredient(hid, 'Оливкова олія'), 2, 'tbsp'),
+    (r_rabbit, public.seed_ingredient(hid, 'Сіль'), 1, 'pieces');
 
   ---------------------------------------------------------------------------
-  -- Pantry stock (some overlap with recipes so the shopping list is useful)
+  -- Pantry stock (some overlap with recipes so the shopping list is useful).
+  -- Stock now lives on the ingredient row, so we set it via seed_ingredient
+  -- (which creates the catalog row if a recipe hasn't already).
   ---------------------------------------------------------------------------
 
-  insert into public.stock_items (house_id, name, quantity, unit) values
-    (hid, 'Яйця', 6, 'pieces'),
-    (hid, 'Молоко', 1000, 'ml');
+  update public.ingredients set stock_quantity = 6,    stock_unit = 'pieces' where id = public.seed_ingredient(hid, 'Яйця');
+  update public.ingredients set stock_quantity = 1000, stock_unit = 'ml'     where id = public.seed_ingredient(hid, 'Молоко');
 
   ---------------------------------------------------------------------------
-  -- Ingredient price catalog (typical, non-sale prices in the house currency)
+  -- Ingredient prices (typical, non-sale prices in the house currency).
   --
-  -- Prices are house-scoped and reused across every recipe by name. Each entry
-  -- is a `price` for a reference `quantity` + `unit`; estimated dish cost scales
-  -- that to the recipe's ingredient quantity when the unit matches. Names/units
-  -- deliberately mirror the seeded recipes above so costs are populated.
+  -- Price lives on the ingredient row and is reused across every recipe. Each
+  -- entry is a `price` for a reference `price_quantity` + `price_unit`;
+  -- estimated dish cost scales that to the recipe's ingredient quantity when the
+  -- unit matches. Names deliberately mirror the seeded recipes above so costs
+  -- are populated.
   ---------------------------------------------------------------------------
 
-  insert into public.ingredient_prices (house_id, name, price, quantity, unit) values
-    (hid, 'Картопля', 40, 1000, 'g'),
-    (hid, 'Молоко', 40, 1000, 'ml'),
-    (hid, 'Вершкове масло', 120, 200, 'g'),
-    (hid, 'Сметана', 60, 350, 'g'),
-    (hid, 'Яйця', 5, 1, 'pieces'),
-    (hid, 'Цибуля', 12, 1, 'pieces'),
-    (hid, 'Червона цибуля', 15, 1, 'pieces'),
-    (hid, 'Часник', 3, 1, 'pieces'),
-    (hid, 'Оливкова олія', 8, 1, 'tbsp'),
-    (hid, 'Олія', 3, 1, 'tbsp'),
-    (hid, 'Борошно', 2, 1, 'tbsp'),
-    (hid, 'Рис', 60, 1000, 'g'),
-    (hid, 'Гречка', 55, 1000, 'g'),
-    (hid, 'Спагеті', 50, 500, 'g'),
-    (hid, 'Томати', 20, 1, 'pieces'),
-    (hid, 'Авокадо', 45, 1, 'pieces'),
-    (hid, 'Лимон', 18, 1, 'pieces'),
-    (hid, 'Лайм', 25, 1, 'pieces'),
-    (hid, 'Філе лосося', 900, 1000, 'g'),
-    (hid, 'Слабосолений лосось', 1200, 1000, 'g'),
-    (hid, 'Моцарела', 180, 1000, 'g'),
-    (hid, 'Пармезан', 600, 1000, 'g'),
-    (hid, 'Креветки', 500, 1000, 'g'),
-    (hid, 'Курячі ніжки', 25, 1, 'pieces'),
-    (hid, 'Курячі серця', 120, 1000, 'g'),
-    (hid, 'Кролячі ніжки', 90, 1, 'pieces'),
-    (hid, 'Тортильї', 12, 1, 'pieces'),
-    (hid, 'Хліб', 4, 1, 'pieces'),
-    (hid, 'Крем-сир', 90, 300, 'g'),
-    (hid, 'Норі', 10, 1, 'pieces'),
-    (hid, 'Пиво «Корона»', 45, 1, 'pieces'),
-    (hid, 'Оселедець', 60, 1, 'pieces'),
-    (hid, 'Соєвий соус', 3, 1, 'tbsp'),
-    (hid, 'Томатний соус', 40, 500, 'ml'),
-    (hid, 'Тісто для піци', 50, 1, 'pieces'),
-    (hid, 'Свіжий базилік', 25, 1, 'pieces'),
-    (hid, 'Рукола', 30, 1, 'pieces'),
-    (hid, 'Кінза', 15, 1, 'pieces'),
-    (hid, 'Кунжут', 5, 1, 'tbsp'),
-    (hid, 'Кунжутна олія', 6, 1, 'tsp'),
-    (hid, 'Сіль', 1, 1, 'pieces'),
-    (hid, 'Чорний перець', 1, 1, 'pieces'),
-    (hid, 'Оцет', 2, 1, 'tbsp'),
-    (hid, 'Бальзамічний оцет', 6, 1, 'tbsp');
+  update public.ingredients set price = 40,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Картопля');
+  update public.ingredients set price = 40,   price_quantity = 1000, price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Молоко');
+  update public.ingredients set price = 120,  price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Вершкове масло');
+  update public.ingredients set price = 60,   price_quantity = 350,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Сметана');
+  update public.ingredients set price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Яйця');
+  update public.ingredients set price = 12,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Цибуля');
+  update public.ingredients set price = 15,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Червона цибуля');
+  update public.ingredients set price = 3,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Часник');
+  update public.ingredients set price = 8,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Оливкова олія');
+  update public.ingredients set price = 3,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Олія');
+  update public.ingredients set price = 2,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Борошно');
+  update public.ingredients set price = 60,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Рис');
+  update public.ingredients set price = 55,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Гречка');
+  update public.ingredients set price = 50,   price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Спагеті');
+  update public.ingredients set price = 20,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Томати');
+  update public.ingredients set price = 45,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Авокадо');
+  update public.ingredients set price = 18,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лимон');
+  update public.ingredients set price = 25,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лайм');
+  update public.ingredients set price = 900,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Філе лосося');
+  update public.ingredients set price = 1200, price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Слабосолений лосось');
+  update public.ingredients set price = 180,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Моцарела');
+  update public.ingredients set price = 600,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Пармезан');
+  update public.ingredients set price = 500,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Креветки');
+  update public.ingredients set price = 25,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Курячі ніжки');
+  update public.ingredients set price = 120,  price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Курячі серця');
+  update public.ingredients set price = 90,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кролячі ніжки');
+  update public.ingredients set price = 12,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тортильї');
+  update public.ingredients set price = 4,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Хліб');
+  update public.ingredients set price = 90,   price_quantity = 300,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Крем-сир');
+  update public.ingredients set price = 10,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Норі');
+  update public.ingredients set price = 45,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Пиво «Корона»');
+  update public.ingredients set price = 60,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Оселедець');
+  update public.ingredients set price = 3,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Соєвий соус');
+  update public.ingredients set price = 40,   price_quantity = 500,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Томатний соус');
+  update public.ingredients set price = 50,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тісто для піци');
+  update public.ingredients set price = 25,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Свіжий базилік');
+  update public.ingredients set price = 30,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Рукола');
+  update public.ingredients set price = 15,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кінза');
+  update public.ingredients set price = 5,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Кунжут');
+  update public.ingredients set price = 6,    price_quantity = 1,    price_unit = 'tsp'    where id = public.seed_ingredient(hid, 'Кунжутна олія');
+  update public.ingredients set price = 1,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Сіль');
+  update public.ingredients set price = 1,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Чорний перець');
+  update public.ingredients set price = 2,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Оцет');
+  update public.ingredients set price = 6,    price_quantity = 1,    price_unit = 'tbsp'   where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
 
 end $$;
+
+-- Clean up the temporary helper.
+drop function if exists public.seed_ingredient(uuid, text);

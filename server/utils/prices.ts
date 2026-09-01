@@ -1,79 +1,67 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { convertibleCost } from './units'
+import { resolveIngredient } from './ingredients'
 
 export interface IngredientPriceInput {
   name: string
   price: number
   quantity?: number
   unit?: string | null
+  // When the caller has already resolved the catalog ingredient, pass its id to
+  // avoid a redundant lookup/insert.
+  ingredientId?: string
 }
 
 /**
- * Upsert a single ingredient price for a house, matching case-insensitively on
- * name. We cannot use PostgREST's `onConflict` here because uniqueness is
- * enforced by an expression index (`house_id, lower(name)`), which onConflict
- * does not support — so we look up an existing row first and update or insert.
+ * Set the typical price for an ingredient. Price now lives directly on the
+ * `ingredients` row (single source of truth), so we resolve the ingredient by
+ * name (creating it if needed) and update its `price` / `price_quantity` /
+ * `price_unit` columns.
  *
- * Returns nothing; throws an H3 error on failure.
+ * Returns the resolved `ingredient_id`; throws an H3 error on failure.
  */
 export async function upsertIngredientPrice(
   client: SupabaseClient,
   houseId: string,
   input: IngredientPriceInput,
-): Promise<void> {
+): Promise<string> {
   const name = input.name.trim()
-  if (!name) return
+  if (!name) {
+    throw createError({ statusCode: 400, statusMessage: 'Ingredient name is required' })
+  }
+
+  const ingredientId = input.ingredientId ?? (await resolveIngredient(client, houseId, name))
 
   const quantity = input.quantity && input.quantity > 0 ? input.quantity : 1
   const unit = input.unit?.trim() ? input.unit.trim() : null
 
-  // Find an existing catalog row for this name (case-insensitive) in the house.
-  const { data: existing, error: findErr } = await client
-    .from('ingredient_prices')
-    .select('id')
+  const { error } = await client
+    .from('ingredients')
+    .update({ price: input.price, price_quantity: quantity, price_unit: unit })
+    .eq('id', ingredientId)
     .eq('house_id', houseId)
-    .ilike('name', name)
-    .maybeSingle()
-  if (findErr) throw createError({ statusCode: 500, statusMessage: findErr.message })
-
-  if (existing) {
-    const { error } = await client
-      .from('ingredient_prices')
-      .update({ price: input.price, quantity, unit, updated_at: new Date().toISOString() })
-      .eq('id', existing.id)
-    if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    return
-  }
-
-  const { error } = await client.from('ingredient_prices').insert({
-    house_id: houseId,
-    name,
-    price: input.price,
-    quantity,
-    unit,
-    updated_at: new Date().toISOString(),
-  })
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  return ingredientId
 }
 
 export interface CatalogPrice {
-  name: string
+  ingredientId: string
   price: number
   quantity: number
   unit: string | null
 }
 
 export interface RecipeIngredientLike {
-  name: string | null
+  ingredientId: string | null
   quantity: number | null
   unit: string | null
 }
 
-/** Build a case-insensitive lookup of catalog prices keyed by ingredient name. */
+/** Build a lookup of catalog prices keyed by canonical ingredient id. */
 export function priceIndex(prices: CatalogPrice[]): Map<string, CatalogPrice> {
   const map = new Map<string, CatalogPrice>()
   for (const p of prices) {
-    if (p?.name) map.set(p.name.trim().toLowerCase(), p)
+    if (p?.ingredientId) map.set(p.ingredientId, p)
   }
   return map
 }
@@ -88,8 +76,8 @@ export function ingredientCost(
   ing: RecipeIngredientLike,
   index: Map<string, CatalogPrice>,
 ): number | null {
-  if (!ing?.name) return null
-  const entry = index.get(ing.name.trim().toLowerCase())
+  if (!ing?.ingredientId) return null
+  const entry = index.get(ing.ingredientId)
   if (!entry) return null
 
   const refQty = entry.quantity && entry.quantity > 0 ? entry.quantity : 1

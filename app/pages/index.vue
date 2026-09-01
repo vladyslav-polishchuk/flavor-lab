@@ -3,12 +3,17 @@ const { t } = useI18n()
 const { canEdit } = useHouse()
 
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
-const { data: stock } = await useFetch('/api/stock', { default: () => [] })
+const { data: ingredients } = await useFetch('/api/ingredients', { default: () => [] })
 const { data: shopping } = await useFetch('/api/shopping-list', { default: () => [] })
+
+// Only ingredients actually on hand count as "pantry items".
+const stockedCount = computed(
+  () => ingredients.value.filter((i: any) => Number(i.stockQuantity) > 0).length,
+)
 
 const stats = computed(() => [
   { label: t('dashboard.statRecipes'), value: recipes.value.length, to: '/recipes', icon: '📖' },
-  { label: t('dashboard.statPantryItems'), value: stock.value.length, to: '/pantry', icon: '🥫' },
+  { label: t('dashboard.statPantryItems'), value: stockedCount.value, to: '/pantry', icon: '🥫' },
   {
     label: t('dashboard.statToBuy'),
     value: shopping.value.filter((i: any) => !i.checked).length,

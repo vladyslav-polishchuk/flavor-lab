@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, instructions, servings, cooking_time_minutes, created_at, image_paths, ingredients(id, name, quantity, unit)')
+    .select('id, title, description, instructions, servings, cooking_time_minutes, created_at, image_paths, recipe_ingredients(id, ingredient_id, quantity, unit, ingredients(name))')
     .eq('id', id)
     .single()
 
@@ -26,31 +26,52 @@ export default defineEventHandler(async (event) => {
     (path) => client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl,
   )
 
-  // Resolve prices from the house catalog for per-ingredient + total costs.
+  // Prices live on the ingredient rows; load the house catalog for per-ingredient
+  // + total costs. Only rows with a price set are priceable.
   const { data: prices, error: priceErr } = await client
-    .from('ingredient_prices')
-    .select('name, price, quantity, unit')
+    .from('ingredients')
+    .select('id, price, price_quantity, price_unit')
     .eq('house_id', house.id)
+    .not('price', 'is', null)
   if (priceErr) throw createError({ statusCode: 500, statusMessage: priceErr.message })
 
-  const index = priceIndex((prices ?? []) as CatalogPrice[])
+  const index = priceIndex(
+    (prices ?? []).map((p: any) => ({
+      ingredientId: p.id,
+      price: p.price,
+      quantity: p.price_quantity,
+      unit: p.price_unit,
+    })) as CatalogPrice[],
+  )
   const hasCatalog = (prices ?? []).length > 0
 
-  const ingredients = (data.ingredients ?? []).map((ing: any) => {
-    const entry = index.get((ing.name ?? '').trim().toLowerCase())
+  // Flatten the recipe lines to the name-based shape the client expects, while
+  // pricing by canonical ingredient id.
+  const lines = (data.recipe_ingredients ?? []).map((ri: any) => ({
+    ingredientId: ri.ingredient_id,
+    quantity: ri.quantity,
+    unit: ri.unit,
+  }))
+
+  const ingredients = (data.recipe_ingredients ?? []).map((ri: any) => {
+    const line = { ingredientId: ri.ingredient_id, quantity: ri.quantity, unit: ri.unit }
+    const entry = index.get(ri.ingredient_id)
     return {
-      ...ing,
+      id: ri.id,
+      name: ri.ingredients?.name ?? null,
+      quantity: ri.quantity,
+      unit: ri.unit,
       // Catalog price reference for inline auto-fill in the form and for
       // rendering the full calculation (price per priceQuantity priceUnit).
       priceValue: entry?.price ?? null,
       priceQuantity: entry?.quantity ?? null,
       priceUnit: entry?.unit ?? null,
       // Estimated cost of this line in the recipe (unit-converted).
-      cost: ingredientCost(ing, index),
+      cost: ingredientCost(line, index),
     }
   })
 
-  const { total, partial, priced } = estimateRecipeCost(data.ingredients ?? [], index)
+  const { total, partial, priced } = estimateRecipeCost(lines, index)
 
   return {
     ...data,

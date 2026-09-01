@@ -2,7 +2,6 @@
   "nav": {
     "dashboard": "Pulpit",
     "recipes": "Przepisy",
-    "prices": "Ceny",
     "pantry": "Spiżarnia",
     "shoppingList": "Lista zakupów",
     "scanReceipt": "Skanuj paragon",
@@ -59,7 +58,7 @@
   },
   "pantry": {
     "title": "Spiżarnia",
-    "subtitle": "To, co masz teraz w domu.",
+    "subtitle": "To, co masz w domu, wraz z typowymi cenami do szacowania kosztów.",
     "itemLabel": "Produkt",
     "itemPlaceholder": "Mleko",
     "unitPlaceholder": "l",

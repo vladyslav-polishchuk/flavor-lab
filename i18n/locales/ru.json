@@ -2,7 +2,6 @@
   "nav": {
     "dashboard": "Обзор",
     "recipes": "Рецепты",
-    "prices": "Цены",
     "pantry": "Кладовая",
     "shoppingList": "Список покупок",
     "scanReceipt": "Сканировать чек",
@@ -59,7 +58,7 @@
   },
   "pantry": {
     "title": "Кладовая",
-    "subtitle": "То, что у вас есть дома сейчас.",
+    "subtitle": "То, что есть дома, вместе с обычными ценами для оценки стоимости.",
     "itemLabel": "Продукт",
     "itemPlaceholder": "Молоко",
     "unitPlaceholder": "л",

@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 import type { ReceiptItem } from './schemas'
+import { resolveIngredient } from './ingredients'
 
 /**
  * Returns the authenticated user or throws a 401. Every data route should call
@@ -25,9 +26,10 @@ export async function getClient(event: H3Event) {
 }
 
 /**
- * Increment pantry stock for a set of items. Read-modify-write per item keeps
- * the logic simple and easy to follow for learning purposes. Names are matched
- * case-insensitively so "Milk" and "milk" don't create duplicates.
+ * Increment pantry stock for a set of items. Stock lives on the ingredient row
+ * now, so each item's name is resolved to a canonical ingredient (creating it
+ * if needed) and its `stock_quantity` is incremented in place (read-modify-write
+ * keeps the logic simple and easy to follow).
  */
 export async function applyStock(
   event: H3Event,
@@ -37,35 +39,29 @@ export async function applyStock(
   const client = await getClient(event)
 
   for (const item of items) {
-    const name = item.name.trim()
     const addQty = typeof item.quantity === 'number' ? item.quantity : 1
+    const ingredientId = await resolveIngredient(client, houseId, item.name)
 
     const { data: existing, error: selectError } = await client
-      .from('stock_items')
-      .select('id, quantity')
+      .from('ingredients')
+      .select('stock_quantity, stock_unit')
+      .eq('id', ingredientId)
       .eq('house_id', houseId)
-      .ilike('name', name)
       .maybeSingle()
 
     if (selectError) {
       throw createError({ statusCode: 500, statusMessage: selectError.message })
     }
 
-    if (existing) {
-      const nextQty = Number(existing.quantity ?? 0) + addQty
-      const { error } = await client
-        .from('stock_items')
-        .update({ quantity: nextQty, updated_at: new Date().toISOString() })
-        .eq('id', existing.id)
-      if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    } else {
-      const { error } = await client.from('stock_items').insert({
-        house_id: houseId,
-        name,
-        quantity: addQty,
-        unit: item.unit ?? null,
-      })
-      if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    }
+    const nextQty = Number(existing?.stock_quantity ?? 0) + addQty
+    // Keep the existing stock unit if set; otherwise adopt the receipt's unit.
+    const nextUnit = existing?.stock_unit ?? item.unit ?? null
+
+    const { error } = await client
+      .from('ingredients')
+      .update({ stock_quantity: nextQty, stock_unit: nextUnit })
+      .eq('id', ingredientId)
+      .eq('house_id', houseId)
+    if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   }
 }

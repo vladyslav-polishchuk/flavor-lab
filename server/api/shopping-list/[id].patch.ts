@@ -16,9 +16,15 @@ export default defineEventHandler(async (event) => {
     .from('shopping_list_items')
     .update(patch)
     .eq('id', id)
-    .select('id, name, quantity, unit, checked')
+    .select('id, quantity, unit, checked, ingredients(name)')
     .single()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  return data
+  return {
+    id: data.id,
+    name: (data as any).ingredients?.name ?? '',
+    quantity: data.quantity,
+    unit: data.unit,
+    checked: data.checked,
+  }
 })
