@@ -70,6 +70,14 @@ export const generateListSchema = z.object({
   recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe'),
 })
 
+// Manually add a shopping list item by name. The name is resolved to (or
+// creates) a house-scoped ingredient so buying it can update pantry stock.
+export const shoppingItemCreateSchema = z.object({
+  name: z.string().trim().min(1, 'Item name is required').max(200),
+  quantity: z.number().nonnegative().nullable().optional(),
+  unit: unitSchema,
+})
+
 export const shoppingItemPatchSchema = z.object({
   checked: z.boolean().optional(),
   quantity: z.number().nonnegative().nullable().optional(),

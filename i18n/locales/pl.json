@@ -100,7 +100,13 @@
     "couldNotGenerate": "Nie udało się utworzyć listy.",
     "empty": "Nic do kupienia. Utwórz listę ze swoich przepisów.",
     "deleteAll": "Usuń wszystko",
-    "confirmDeleteAll": "Usunąć wszystkie pozycje z listy zakupów?"
+    "confirmDeleteAll": "Usunąć wszystkie pozycje z listy zakupów?",
+    "addItem": "Dodaj pozycję",
+    "itemNamePlaceholder": "np. Mleko, chusteczki…",
+    "addToList": "Dodaj do listy",
+    "couldNotAdd": "Nie udało się dodać pozycji.",
+    "addedToStockHint": "Zaznaczenie pozycji dodaje jej ilość do stanu spiżarni.",
+    "manualTag": "ręcznie"
   },
   "recipes": {
     "title": "Przepisy",

@@ -120,6 +120,14 @@ create table if not exists public.shopping_list_items (
   quantity      numeric,
   unit          text references public.units (code),
   checked       boolean not null default false,
+  -- Where the item came from: 'recipe' rows are (re)generated from selected
+  -- recipes and replaced on every generate; 'manual' rows are user-added and
+  -- preserved across regeneration.
+  source        text not null default 'recipe' check (source in ('recipe', 'manual')),
+  -- Amount (in this item's `unit`) already added to pantry stock when the item
+  -- was checked off (bought). NULL means nothing has been applied yet; it is
+  -- reversed when the item is unchecked. Keeps check/uncheck idempotent.
+  stock_applied numeric,
   created_at    timestamptz not null default now()
 );
 

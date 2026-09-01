@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('shopping_list_items')
-    .select('id, quantity, unit, checked, created_at, ingredients(name)')
+    .select('id, quantity, unit, checked, source, created_at, ingredients(name)')
     .eq('house_id', house.id)
     .order('checked', { ascending: true })
 
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
       quantity: item.quantity,
       unit: item.unit,
       checked: item.checked,
+      source: item.source,
       created_at: item.created_at,
     }))
     .sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name))

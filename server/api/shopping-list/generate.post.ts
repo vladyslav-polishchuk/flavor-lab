@@ -64,26 +64,29 @@ export default defineEventHandler(async (event) => {
     ingredient_id: string
     quantity: number | null
     unit: string | null
+    source: string
   }> = []
   for (const [k, item] of needed) {
     const have = stockMap.get(k) ?? 0
     if (item.quantity === null) {
       // Unknown amount needed: only add if we have none in stock.
       if (have <= 0)
-        rows.push({ house_id: house.id, ingredient_id: item.ingredientId, quantity: null, unit: item.unit })
+        rows.push({ house_id: house.id, ingredient_id: item.ingredientId, quantity: null, unit: item.unit, source: 'recipe' })
     } else {
       const remaining = item.quantity - have
       if (remaining > 0) {
-        rows.push({ house_id: house.id, ingredient_id: item.ingredientId, quantity: remaining, unit: item.unit })
+        rows.push({ house_id: house.id, ingredient_id: item.ingredientId, quantity: remaining, unit: item.unit, source: 'recipe' })
       }
     }
   }
 
-  // Replace the existing list.
+  // Replace only the recipe-generated items; manually-added items (and their
+  // checked/stock state) are preserved across regeneration.
   const { error: clearErr } = await client
     .from('shopping_list_items')
     .delete()
     .eq('house_id', house.id)
+    .eq('source', 'recipe')
   if (clearErr) throw createError({ statusCode: 500, statusMessage: clearErr.message })
 
   if (rows.length > 0) {

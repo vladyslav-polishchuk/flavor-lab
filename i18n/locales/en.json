@@ -100,7 +100,13 @@
     "couldNotGenerate": "Could not generate list.",
     "empty": "Nothing to buy. Generate a list from your recipes.",
     "deleteAll": "Delete all",
-    "confirmDeleteAll": "Delete all items from your shopping list?"
+    "confirmDeleteAll": "Delete all items from your shopping list?",
+    "addItem": "Add an item",
+    "itemNamePlaceholder": "e.g. Milk, napkins…",
+    "addToList": "Add to list",
+    "couldNotAdd": "Could not add item.",
+    "addedToStockHint": "Checking an item adds its quantity to your pantry stock.",
+    "manualTag": "manual"
   },
   "recipes": {
     "title": "Recipes",
