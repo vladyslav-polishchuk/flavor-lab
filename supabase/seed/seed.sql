@@ -71,13 +71,14 @@ begin
   -- Recipes + ingredients
   ---------------------------------------------------------------------------
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Пельмені',
     'Класичні пельмені зі сметаною та вершковим маслом.',
     E'1. Закип''ятіть підсолену воду й відваріть пельмені.\n2. Відкиньте на друшляк, заправте вершковим маслом.\n3. Подавайте зі сметаною, за смаком додайте оцту.',
     2,
+    15,
     array['56b10742-db56-490f-bda8-931a741575f8/11f8c3cb-31bf-40f3-b645-1550ae781a4f.jpg']
   )
   returning id into r_pelmeni;
@@ -89,13 +90,14 @@ begin
     (r_pelmeni, 'Сіль', 1, 'tbsp'),
     (r_pelmeni, 'Оцет', 3, 'tbsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Оселедець із картопляним пюре',
     'Ситна класика: ніжне пюре, солоний оселедець і маринована червона цибуля.',
     E'1. Відваріть картоплю в підсоленій воді, зробіть пюре з молоком і маслом.\n2. Наріжте оселедець і червону цибулю, замаринуйте цибулю в оцті.\n3. Подавайте оселедець із пюре та цибулею.',
     2,
+    40,
     array['56b10742-db56-490f-bda8-931a741575f8/cecc6c01-a26a-43bb-b72b-0d176d4f342e.jpg']
   )
   returning id into r_herring;
@@ -109,13 +111,14 @@ begin
     (r_herring, 'Сіль', 1, 'tbsp'),
     (r_herring, 'Оцет', 2, 'tbsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Креветки з пивом',
     'Великі креветки до холодного пива — ідеально для перегляду кіно.',
     E'1. Відваріть креветки в підсоленій воді.\n2. Подавайте з соєвим соусом для вмочування.\n3. Запивайте холодним пивом, на десерт — шоколад.',
     2,
+    20,
     array['56b10742-db56-490f-bda8-931a741575f8/b6a212a3-b398-4f8e-91a2-154431b11bb7.jpg']
   )
   returning id into r_shrimp;
@@ -127,13 +130,14 @@ begin
     (r_shrimp, 'Соєвий соус', 50, 'ml'),
     (r_shrimp, 'Шоколад «Кіндер»', 1, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Курячі ніжки з гарніром',
     'Ситна вечеря: розсипчаста гречка, рум''яні ніжки з аерогриля та свіжі помідори з бальзаміком.',
     E'1. Відваріть гречку в підсоленій воді.\n2. Запечіть курячі ніжки в аерогрилі до рум''яної скоринки.\n3. Наріжте помідори, збризніть оливковою олією та бальзаміком, посоліть.',
     2,
+    45,
     array['56b10742-db56-490f-bda8-931a741575f8/bb17443b-7b24-4628-9ead-103557dd58a5.jpg']
   )
   returning id into r_grechka;
@@ -146,13 +150,14 @@ begin
     (r_grechka, 'Оливкова олія', 1, 'tbsp'),
     (r_grechka, 'Сіль', 1, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Деруни зі сметаною',
     'Хрусткі картопляні деруни, подані зі сметаною.',
     E'1. Натріть картоплю й цибулю, відіжміть зайву рідину.\n2. Змішайте з яйцем, борошном і сіллю.\n3. Обсмажте на олії до золотистої скоринки, подавайте зі сметаною.',
     3,
+    30,
     array['56b10742-db56-490f-bda8-931a741575f8/b08fdec8-f813-45a7-8b32-b5efd580fdf8.jpg']
   )
   returning id into r_draniki;
@@ -166,13 +171,14 @@ begin
     (r_draniki, 'Олія', 50, 'ml'),
     (r_draniki, 'Сметана', 200, 'g');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Пюре з лососем',
     'Ніжне картопляне пюре із запеченим філе лосося.',
     E'1. Відваріть картоплю, зробіть пюре з молоком і маслом.\n2. Запечіть лосось із сіллю, перцем і лимоном.\n3. Подавайте лосось на пюре.',
     2,
+    35,
     array['56b10742-db56-490f-bda8-931a741575f8/c50d441b-b2ef-4e23-a8e5-8387588db221.jpg']
   )
   returning id into r_puree;
@@ -186,13 +192,14 @@ begin
     (r_puree, 'Сіль', 1, 'pieces'),
     (r_puree, 'Перець', 1, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Рис з яйцями, норі та соусом',
     'Швидка миска рису з яйцями, листами норі та соєвим соусом.',
     E'1. Відваріть рис.\n2. Приготуйте яєчню або відваріть яйця.\n3. Зберіть миску: рис, яйця, нарізані норі, полийте соусом.',
     2,
+    20,
     array['56b10742-db56-490f-bda8-931a741575f8/c88bd757-12e3-4cf4-8fca-386502c90f89.jpg']
   )
   returning id into r_rice;
@@ -204,13 +211,14 @@ begin
     (r_rice, 'Соєвий соус', 3, 'tbsp'),
     (r_rice, 'Кунжутна олія', 1, 'tsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Бутерброди з авокадо, лососем, крем-сиром, яйцем пашот і кунжутом',
     'Святкові тости з авокадо, слабосоленим лососем, крем-сиром і яйцем пашот.',
     E'1. Підсмажте хліб, намажте крем-сиром.\n2. Викладіть авокадо й лосось.\n3. Зверху — яйце пашот, посипте кунжутом і сіллю.',
     2,
+    15,
     array['56b10742-db56-490f-bda8-931a741575f8/d3b74a81-66e9-494d-96cf-634fc67762b8.jpg']
   )
   returning id into r_sandwich;
@@ -224,13 +232,14 @@ begin
     (r_sandwich, 'Кунжут', 1, 'tbsp'),
     (r_sandwich, 'Сіль', 1, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Піца Маргарита',
     'Класична піца з томатним соусом, моцарелою та свіжим базиліком.',
     E'1. Розкачайте тісто, змастіть томатним соусом.\n2. Розкладіть моцарелу.\n3. Запікайте до готовності, прикрасьте базиліком і оливковою олією.',
     2,
+    25,
     array['56b10742-db56-490f-bda8-931a741575f8/97a3020c-c2c7-4c7e-9549-01927d4abddf.jpg']
   )
   returning id into r_pizza;
@@ -242,13 +251,14 @@ begin
     (r_pizza, 'Свіжий базилік', 1, 'pieces'),
     (r_pizza, 'Оливкова олія', 1, 'tbsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Паста карбонара',
     'Кремова карбонара з гуанчіале, яйцями та пармезаном.',
     E'1. Відваріть спагеті al dente.\n2. Обсмажте гуанчіале, змішайте яйця з пармезаном.\n3. Поєднайте пасту з яєчною сумішшю та беконом, поперчіть.',
     2,
+    25,
     array['56b10742-db56-490f-bda8-931a741575f8/7ae84804-581d-4a44-8bf8-62f3a45b93d5.jpg']
   )
   returning id into r_carbonara;
@@ -261,13 +271,14 @@ begin
     (r_carbonara, 'Чорний перець', 1, 'pieces'),
     (r_carbonara, 'Сіль', 1, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Тако з креветками та пивом «Корона»',
     'Тако з обсмаженими креветками, свіжими овочами та холодним пивом.',
     E'1. Обсмажте креветки зі спеціями та лаймом.\n2. Прогрійте тортильї, наповніть креветками та овочами.\n3. Подавайте з пивом «Корона».',
     3,
+    25,
     array['56b10742-db56-490f-bda8-931a741575f8/7865a5e7-81c4-46d6-a7f4-03366df42df2.jpg']
   )
   returning id into r_tacos;
@@ -280,13 +291,14 @@ begin
     (r_tacos, 'Кінза', 1, 'pieces'),
     (r_tacos, 'Пиво «Корона»', 2, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Курячі серця з картопляним пюре',
     'Тушковані курячі серця з цибулею у сметанному соусі, подані з картопляним пюре.',
     E'1. Обсмажте курячі серця з цибулею.\n2. Додайте сметану та спеції, тушкуйте до м''якості.\n3. Подавайте з картопляним пюре.',
     2,
+    40,
     array['56b10742-db56-490f-bda8-931a741575f8/b78dcbc3-aa55-4efb-ab99-2b9f76693472.jpg']
   )
   returning id into r_hearts;
@@ -299,13 +311,14 @@ begin
     (r_hearts, 'Сіль', 1, 'pieces'),
     (r_hearts, 'Перець', 1, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Печені кролячі ніжки із салатом із томатів, руколи, авокадо та моцарели',
     'Запечені кролячі ніжки з легким салатом із томатів, руколи, авокадо та моцарели.',
     E'1. Запечіть кролячі ніжки з часником і травами.\n2. Наріжте томати, авокадо та моцарелу, додайте руколу.\n3. Заправте салат оливковою олією, подавайте з ніжками.',
     2,
+    60,
     array['56b10742-db56-490f-bda8-931a741575f8/e88e8114-6d9a-4086-8652-2e90c2d90011.jpg']
   )
   returning id into r_rabbit;

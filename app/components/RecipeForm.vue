@@ -23,6 +23,7 @@ interface RecipePayload {
   description: string
   instructions: string
   servings: number | null
+  cookingTimeMinutes: number | null
   ingredients: IngredientInput[]
   images: RecipeImage[]
 }
@@ -60,6 +61,7 @@ const title = ref(props.initial?.title ?? '')
 const description = ref(props.initial?.description ?? '')
 const instructions = ref(props.initial?.instructions ?? '')
 const servings = ref<number | null>(props.initial?.servings ?? null)
+const cookingTimeMinutes = ref<number | null>(props.initial?.cookingTimeMinutes ?? null)
 const ingredients = ref<IngredientRow[]>(
   props.initial?.ingredients?.length
     ? props.initial.ingredients.map((i) => makeRow(i))
@@ -201,12 +203,17 @@ function removeImage(index: number) {
 function onSubmit() {
   const parsedServings =
     servings.value !== null && Number(servings.value) > 0 ? Number(servings.value) : null
+  const parsedCookingTime =
+    cookingTimeMinutes.value !== null && Number(cookingTimeMinutes.value) > 0
+      ? Number(cookingTimeMinutes.value)
+      : null
 
   emit('submit', {
     title: title.value.trim(),
     description: description.value.trim(),
     instructions: instructions.value.trim(),
     servings: parsedServings,
+    cookingTimeMinutes: parsedCookingTime,
     ingredients: ingredients.value
       .filter((i) => i.name.trim().length > 0)
       .map((i) => {
@@ -251,6 +258,19 @@ function onSubmit() {
           :placeholder="t('recipeForm.servingsPlaceholder')"
         />
         <p class="mt-1 text-xs text-slate-400">{{ t('recipeForm.servingsHint') }}</p>
+      </div>
+      <div class="w-40">
+        <label class="label" for="cookingTime">{{ t('recipeForm.cookingTimeLabel') }}</label>
+        <input
+          id="cookingTime"
+          v-model.number="cookingTimeMinutes"
+          type="number"
+          min="1"
+          step="1"
+          class="input"
+          :placeholder="t('recipeForm.cookingTimePlaceholder')"
+        />
+        <p class="mt-1 text-xs text-slate-400">{{ t('recipeForm.cookingTimeHint') }}</p>
       </div>
       <div>
         <label class="label" for="instructions">{{ t('recipeForm.instructionsLabel') }}</label>

@@ -51,7 +51,7 @@ async function remove(id: string) {
         </div>
         <div class="mt-4 flex items-center justify-between">
           <span class="text-xs text-slate-400">
-            {{ t('recipes.ingredientsCount', { count: r.ingredientCount }) }}<template v-if="r.servings"> · {{ t('recipes.serves', { count: r.servings }) }}</template>
+            {{ t('recipes.ingredientsCount', { count: r.ingredientCount }) }}<template v-if="r.servings"> · {{ t('recipes.serves', { count: r.servings }) }}</template><template v-if="r.cookingTimeMinutes"> · {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}</template>
           </span>
           <div class="flex gap-2">
             <NuxtLink :to="`/recipes/${r.id}`" class="btn-secondary">{{ t('common.open') }}</NuxtLink>

@@ -56,6 +56,7 @@ create table if not exists public.recipes (
   description   text,
   instructions  text,
   servings      integer,
+  cooking_time_minutes integer,
   image_paths   text[] not null default '{}',
   created_at    timestamptz not null default now()
 );

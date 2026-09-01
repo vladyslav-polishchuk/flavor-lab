@@ -17,6 +17,7 @@ const initial = computed(() => ({
   description: recipe.value?.description ?? '',
   instructions: recipe.value?.instructions ?? '',
   servings: recipe.value?.servings ?? null,
+  cookingTimeMinutes: recipe.value?.cookingTimeMinutes ?? null,
   ingredients: (recipe.value?.ingredients ?? []).map((i: any) => ({
     name: i.name,
     quantity: i.quantity,
@@ -71,12 +72,20 @@ async function save(payload: any) {
         </div>
 
         <div class="card space-y-3">
-          <span
-            v-if="recipe.servings"
-            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
-          >
-            🍽 {{ t('recipeDetail.serves', { count: recipe.servings }) }}
-          </span>
+          <div class="flex flex-wrap gap-2">
+            <span
+              v-if="recipe.servings"
+              class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
+            >
+              🍽 {{ t('recipeDetail.serves', { count: recipe.servings }) }}
+            </span>
+            <span
+              v-if="recipe.cookingTimeMinutes"
+              class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
+            >
+              ⏱ {{ t('recipeDetail.cookingTime', { count: recipe.cookingTimeMinutes }) }}
+            </span>
+          </div>
           <p v-if="recipe.description" class="text-slate-600">{{ recipe.description }}</p>
           <p v-else class="italic text-slate-400">{{ t('recipeDetail.noDescription') }}</p>
           <div v-if="recipe.instructions">
