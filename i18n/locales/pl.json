@@ -130,6 +130,7 @@
     "remove": "Usuń",
     "searchRecipes": "Szukaj przepisów…",
     "inStock": "Wszystko w domu",
+    "timesPlanned": "W menu: {count}×",
     "noRecipes": "Brak przepisów — wpisz danie poniżej lub najpierw dodaj przepisy.",
     "noRecipeMatches": "Żaden przepis nie pasuje do wyszukiwania.",
     "notePlaceholder": "Lub wpisz danie, np. Owsianka z owocami",

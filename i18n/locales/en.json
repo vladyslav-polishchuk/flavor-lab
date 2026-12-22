@@ -130,6 +130,7 @@
     "remove": "Remove",
     "searchRecipes": "Search recipes…",
     "inStock": "In stock",
+    "timesPlanned": "In menu: {count}×",
     "noRecipes": "No recipes yet — write the dish below or add recipes first.",
     "noRecipeMatches": "No recipes match your search.",
     "notePlaceholder": "Or type a dish, e.g. Oatmeal with berries",

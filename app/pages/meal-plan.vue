@@ -112,6 +112,15 @@ const upcomingRecipeIds = computed(() =>
   entries.value.filter((e) => e.recipe && e.date >= today).map((e) => e.recipe!.id),
 )
 
+// How often each recipe already appears in the visible two weeks (shown in the picker).
+const plannedCounts = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const e of entries.value) {
+    if (e.recipe) counts[e.recipe.id] = (counts[e.recipe.id] ?? 0) + 1
+  }
+  return counts
+})
+
 // --- Adding / removing ------------------------------------------------------
 
 const picker = reactive({ open: false, date: today, meal: 'breakfast' as Meal })
@@ -477,6 +486,7 @@ const pickerSubheading = computed(() => longFmt.value.format(parseIsoDate(picker
       :heading="t(`mealPlan.meals.${picker.meal}`)"
       :subheading="pickerSubheading"
       :recipes="recipes"
+      :planned-counts="plannedCounts"
       @pick="addFromPicker({ recipeId: $event })"
       @note="addFromPicker({ note: $event })"
       @close="picker.open = false"

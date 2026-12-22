@@ -15,6 +15,8 @@ const props = defineProps<{
   heading: string
   subheading?: string
   recipes: PickerRecipe[]
+  /** How many times each recipe (by id) is already in the visible period. */
+  plannedCounts?: Record<string, number>
 }>()
 
 const emit = defineEmits<{
@@ -123,6 +125,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                   <span v-if="r.cookingTimeMinutes">⏱ {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}</span>
                   <span v-if="r.canCookNow" class="text-emerald-600">✅ {{ t('mealPlan.inStock') }}</span>
                 </span>
+              </span>
+              <span
+                v-if="plannedCounts?.[r.id]"
+                class="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200"
+              >
+                {{ t('mealPlan.timesPlanned', { count: plannedCounts[r.id] }) }}
               </span>
             </button>
           </li>
