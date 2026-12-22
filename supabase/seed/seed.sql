@@ -62,6 +62,12 @@ declare
   r_tacos uuid;
   r_hearts uuid;
   r_rabbit uuid;
+  r_kebab uuid;
+  r_restaurant uuid;
+  r_eggs_bacon uuid;
+  r_tvorog uuid;
+  r_oats uuid;
+  r_zabka uuid;
   wk date;
 begin
   if target_email <> '' then
@@ -401,6 +407,110 @@ begin
     (r_rabbit, public.seed_ingredient(hid, 'Сіль'), 1.5, 'tsp'),
     (r_rabbit, public.seed_ingredient(hid, 'Чорний перець'), 0.5, 'tsp');
 
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Сніданок: яєчня з беконом, черрі та квасолею',
+    'Чернетка ситного сніданку: яєчня, хрусткий бекон, підсмажені помідори черрі та квасоля в томатному соусі.',
+    E'1. Викладіть бекон на холодну сковороду й смажте на середньому вогні 5–7 хв до хрусткості; перекладіть на тарілку.\n2. Помідори черрі розріжте навпіл і обсмажте у жирі від бекону 2–3 хв.\n3. Квасолю прогрійте в невеликій каструльці 3–4 хв, помішуючи.\n4. На ту саму сковороду додайте олію, розбийте яйця й смажте 3–4 хв, поки білок не схопиться; посоліть і поперчіть.\n5. Викладіть усе на тарілки й подавайте гарячим.',
+    2,
+    20
+  )
+  returning id into r_eggs_bacon;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Яйця'), 4, 'pieces'),
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Бекон'), 150, 'g'),
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Помідори черрі'), 250, 'g'),
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Квасоля в томатному соусі'), 400, 'g'),
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Олія'), 10, 'ml'),
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Сіль'), 0.5, 'tsp'),
+    (r_eggs_bacon, public.seed_ingredient(hid, 'Чорний перець'), 0.25, 'tsp');
+
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Творог із чорницею та медом',
+    'Швидкий білковий сніданок або перекус: кисломолочний сир (творог) зі свіжою чорницею та медом.',
+    E'1. Чорницю промийте й обсушіть.\n2. Розкладіть творог по мисках і злегка розімніть виделкою (або збийте блендером для кремової текстури).\n3. Зверху викладіть чорницю й полийте медом.',
+    2,
+    5
+  )
+  returning id into r_tvorog;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_tvorog, public.seed_ingredient(hid, 'Творог'), 400, 'g'),
+    (r_tvorog, public.seed_ingredient(hid, 'Чорниця'), 150, 'g'),
+    (r_tvorog, public.seed_ingredient(hid, 'Мед'), 2, 'tbsp');
+
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Овернайт вівсянка',
+    'Вівсянка, що готується з вечора: пластівці з молоком, грецьким йогуртом і чіа, вранці — з чорницею та медом.',
+    E'1. Увечері змішайте у двох банках вівсяні пластівці, насіння чіа, молоко, грецький йогурт і 1 ст. л. меду.\n2. Добре перемішайте, закрийте кришками й поставте в холодильник щонайменше на 6 год (краще на ніч).\n3. Вранці перемішайте; якщо загусла — додайте трохи молока.\n4. Викладіть зверху чорницю, полийте рештою меду й подавайте холодною.',
+    2,
+    10
+  )
+  returning id into r_oats;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_oats, public.seed_ingredient(hid, 'Вівсяні пластівці'), 100, 'g'),
+    (r_oats, public.seed_ingredient(hid, 'Молоко'), 200, 'ml'),
+    (r_oats, public.seed_ingredient(hid, 'Грецький йогурт'), 150, 'g'),
+    (r_oats, public.seed_ingredient(hid, 'Насіння чіа'), 1, 'tbsp'),
+    (r_oats, public.seed_ingredient(hid, 'Мед'), 2, 'tbsp'),
+    (r_oats, public.seed_ingredient(hid, 'Чорниця'), 100, 'g');
+
+  ---------------------------------------------------------------------------
+  -- Takeaway & eating out.
+  --
+  -- Recipe cost comes only from its ingredients, so each of these uses one
+  -- priced "portion" ingredient (1 piece = 1 person). That keeps the estimated
+  -- cost right and lets it scale with servings.
+  ---------------------------------------------------------------------------
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Кебаб Jamra (на винос)',
+    'Кебаб на винос із ресторану Jamra — приблизно 100 PLN на двох.',
+    E'1. Замовте кебаб у Jamra на винос.\n2. Заберіть замовлення й подавайте, поки гаряче.',
+    2,
+    30
+  )
+  returning id into r_kebab;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_kebab, public.seed_ingredient(hid, 'Кебаб Jamra (порція)'), 2, 'pieces');
+
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Ресторан',
+    'Вечеря поза домом — орієнтовно 250 PLN на двох.',
+    E'1. Оберіть ресторан і за потреби забронюйте столик.\n2. Насолоджуйтеся вечором — сьогодні готувати не треба.',
+    2,
+    90
+  )
+  returning id into r_restaurant;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_restaurant, public.seed_ingredient(hid, 'Ресторан (на 1 особу)'), 2, 'pieces');
+
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Салат із Żabka',
+    'Готовий салат із магазину Żabka — 12 PLN за порцію, 24 PLN на двох.',
+    E'1. Купіть два готові салати в Żabka.\n2. Перекладіть у миски або їжте з упаковки.',
+    2,
+    5
+  )
+  returning id into r_zabka;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_zabka, public.seed_ingredient(hid, 'Салат Żabka'), 2, 'pieces');
+
   ---------------------------------------------------------------------------
   -- Ingredient stock + prices.
   --
@@ -417,6 +527,8 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 125,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Моцарела');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Пармезан');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Крем-сир');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 250,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Творог');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Грецький йогурт');
 
   -- Vegetables, fruit & herbs
   update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3.5,  price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Картопля');
@@ -431,6 +543,8 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Свіжий базилік');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кінза');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Зелена цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6,    price_quantity = 250,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Помідори черрі');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 10,   price_quantity = 250,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Чорниця');
 
   -- Meat & fish
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Курячі ніжки');
@@ -441,6 +555,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Слабосолений лосось');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 65,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Креветки');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Оселедець');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 150,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Бекон');
 
   -- Grains, pasta, bread & dough
   update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Борошно');
@@ -452,6 +567,8 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тісто для піци');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 12,   price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Пельмені');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Норі');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Вівсяні пластівці');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Квасоля в томатному соусі');
 
   -- Oils, vinegars & sauces
   update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 29,   price_quantity = 500,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Оливкова олія');
@@ -469,55 +586,67 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 20,   price_unit = 'g'      where id = public.seed_ingredient(hid, 'Копчена паприка');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 2.5,  price_quantity = 10,   price_unit = 'g'      where id = public.seed_ingredient(hid, 'Прованські трави');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Кунжут');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 8,    price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Насіння чіа');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 25,   price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Мед');
 
   -- Drinks & treats
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Пиво «Корона»');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
 
+  -- Takeaway & eating out (price per person)
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 50,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кебаб Jamra (порція)');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 125,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Ресторан (на 1 особу)');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 12,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Салат Żabka');
+
   ---------------------------------------------------------------------------
   -- Meal plan: a sample menu for this week and next (weeks start on Monday).
-  -- Partly filled on purpose, mixing saved recipes with free-text notes.
+  -- Lunch is mostly left empty on purpose, so there are slots to try adding dishes.
   ---------------------------------------------------------------------------
   wk := date_trunc('week', current_date)::date;
 
-  insert into public.meal_plan_entries (house_id, date, meal, recipe_id, note) values
+  insert into public.meal_plan_entries (house_id, date, meal, recipe_id) values
     -- Week 1
-    (hid, wk + 0,  'breakfast', r_sandwich,  null),
-    (hid, wk + 0,  'lunch',     r_grechka,   null),
-    (hid, wk + 0,  'dinner',    r_draniki,   null),
-    (hid, wk + 1,  'breakfast', null,        'Вівсянка з ягодами'),
-    (hid, wk + 1,  'lunch',     r_hearts,    null),
-    (hid, wk + 1,  'dinner',    r_carbonara, null),
-    (hid, wk + 2,  'breakfast', r_rice,      null),
-    (hid, wk + 2,  'lunch',     null,        'Залишки курячих сердець'),
-    (hid, wk + 2,  'dinner',    r_puree,     null),
-    (hid, wk + 3,  'breakfast', null,        'Сирники зі сметаною'),
-    (hid, wk + 3,  'lunch',     r_pelmeni,   null),
-    (hid, wk + 3,  'dinner',    r_tacos,     null),
-    (hid, wk + 4,  'breakfast', r_sandwich,  null),
-    (hid, wk + 4,  'lunch',     r_herring,   null),
-    (hid, wk + 4,  'dinner',    r_pizza,     null),
-    (hid, wk + 5,  'breakfast', r_rice,      null),
-    (hid, wk + 5,  'lunch',     r_rabbit,    null),
-    (hid, wk + 5,  'dinner',    r_shrimp,    null),
-    (hid, wk + 6,  'breakfast', null,        'Млинці з медом'),
-    (hid, wk + 6,  'lunch',     null,        'Обід у гостях'),
-    (hid, wk + 6,  'dinner',    r_carbonara, null),
+    -- Mon
+    (hid, wk + 0, 'breakfast', r_oats),
+    (hid, wk + 0, 'lunch',     r_rice),
+    (hid, wk + 0, 'dinner',    r_grechka),
+    -- Tue
+    (hid, wk + 1, 'breakfast', r_zabka),
+    (hid, wk + 1, 'dinner',    r_herring),
+    -- Wed
+    (hid, wk + 2, 'breakfast', r_tvorog),
+    (hid, wk + 2, 'dinner',    r_hearts),
+    -- Thu
+    (hid, wk + 3, 'breakfast', r_eggs_bacon),
+    (hid, wk + 3, 'dinner',    r_carbonara),
+    -- Fri
+    (hid, wk + 4, 'breakfast', r_pelmeni),
+    (hid, wk + 4, 'dinner',    r_shrimp),
+    -- Sat
+    (hid, wk + 5, 'breakfast', r_kebab),
+    (hid, wk + 5, 'dinner',    r_rabbit),
+    -- Sun
+    (hid, wk + 6, 'breakfast', r_sandwich),
+    (hid, wk + 6, 'lunch',     r_pizza),
+
     -- Week 2
-    (hid, wk + 7,  'breakfast', null,        'Вівсянка з ягодами'),
-    (hid, wk + 7,  'lunch',     r_grechka,   null),
-    (hid, wk + 7,  'dinner',    r_hearts,    null),
-    (hid, wk + 8,  'breakfast', r_sandwich,  null),
-    (hid, wk + 8,  'lunch',     r_puree,     null),
-    (hid, wk + 8,  'dinner',    r_draniki,   null),
-    (hid, wk + 9,  'breakfast', r_rice,      null),
-    (hid, wk + 9,  'lunch',     r_pelmeni,   null),
-    (hid, wk + 10, 'breakfast', null,        'Вівсянка з ягодами'),
-    (hid, wk + 10, 'dinner',    r_pizza,     null),
-    (hid, wk + 11, 'lunch',     r_herring,   null),
-    (hid, wk + 11, 'dinner',    r_tacos,     null),
-    (hid, wk + 12, 'breakfast', r_sandwich,  null),
-    (hid, wk + 12, 'lunch',     r_rabbit,    null);
+    -- Mon
+    (hid, wk + 7,  'breakfast', r_oats),
+    (hid, wk + 7,  'dinner',    r_puree),
+    -- Tue
+    (hid, wk + 8,  'breakfast', r_zabka),
+    -- Wed
+    (hid, wk + 9,  'breakfast', r_tvorog),
+    -- Thu
+    (hid, wk + 10, 'breakfast', r_eggs_bacon),
+    -- Fri
+    (hid, wk + 11, 'breakfast', r_pelmeni),
+    (hid, wk + 11, 'dinner',    r_tacos),
+    -- Sat
+    (hid, wk + 12, 'breakfast', r_kebab),
+    -- Sun
+    (hid, wk + 13, 'breakfast', r_draniki),
+    (hid, wk + 13, 'dinner',    r_restaurant);
 
 end $$;
 
