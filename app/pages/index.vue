@@ -6,6 +6,23 @@ const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: ingredients } = await useFetch('/api/ingredients', { default: () => [] })
 const { data: shopping } = await useFetch('/api/shopping-list', { default: () => [] })
 
+// Today's menu, straight from the meal plan.
+const today = toIsoDate(new Date())
+const { data: todayEntries } = await useFetch('/api/meal-plan', {
+  query: { from: today, to: today },
+  default: () => [],
+})
+const todayMeals = computed(() =>
+  (['breakfast', 'lunch', 'dinner'] as const).map((meal) => ({
+    meal,
+    icon: { breakfast: '🍳', lunch: '🍲', dinner: '🍝' }[meal],
+    dishes: (todayEntries.value as any[])
+      .filter((e) => e.meal === meal)
+      .sort((a, b) => a.position - b.position),
+  })),
+)
+const hasTodayPlan = computed(() => todayEntries.value.length > 0)
+
 // Only ingredients actually on hand count as "pantry items".
 const stockedCount = computed(
   () => ingredients.value.filter((i: any) => Number(i.stockQuantity) > 0).length,
@@ -38,6 +55,45 @@ const stats = computed(() => [
         </div>
         <p class="mt-2 text-sm font-medium text-slate-500">{{ s.label }}</p>
       </NuxtLink>
+    </div>
+
+    <div class="card space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="font-semibold text-slate-900">🗓 {{ t('dashboard.todayMenu') }}</h2>
+        <NuxtLink to="/meal-plan" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
+          {{ hasTodayPlan ? t('dashboard.openPlan') : t('dashboard.planMenu') }}
+        </NuxtLink>
+      </div>
+      <p v-if="!hasTodayPlan" class="text-sm text-slate-500">{{ t('dashboard.nothingPlanned') }}</p>
+      <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div v-for="m in todayMeals" :key="m.meal" class="rounded-xl bg-slate-50 p-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            {{ m.icon }} {{ t(`mealPlan.meals.${m.meal}`) }}
+          </p>
+          <ul v-if="m.dishes.length" class="mt-2 space-y-2">
+            <li v-for="d in m.dishes" :key="d.id" class="flex items-center gap-2 text-sm">
+              <img
+                v-if="d.recipe?.imageUrl"
+                :src="d.recipe.imageUrl"
+                alt=""
+                class="h-9 w-9 shrink-0 rounded-md object-cover"
+              />
+              <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white">
+                {{ d.recipe ? '🍽' : '📝' }}
+              </span>
+              <NuxtLink
+                v-if="d.recipe"
+                :to="`/recipes/${d.recipe.id}`"
+                class="line-clamp-2 font-medium text-slate-800 hover:text-emerald-700"
+              >
+                {{ d.recipe.title }}
+              </NuxtLink>
+              <span v-else class="line-clamp-2 text-slate-700">{{ d.note }}</span>
+            </li>
+          </ul>
+          <p v-else class="mt-2 text-sm text-slate-300">—</p>
+        </div>
+      </div>
     </div>
 
     <div v-if="canEdit" class="grid grid-cols-1 gap-4 sm:grid-cols-2">

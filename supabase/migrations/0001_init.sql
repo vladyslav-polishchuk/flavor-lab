@@ -152,6 +152,29 @@ create table if not exists public.cook_logs (
   created_at  timestamptz not null default now()
 );
 
+-- Meal plan: dated entries per house. Each entry puts one dish into one meal
+-- slot (breakfast / lunch / dinner) of one calendar day. A slot can hold
+-- several entries (e.g. soup + main course), ordered by `position`.
+--
+-- An entry is either a saved recipe (`recipe_id`) or a free-text note
+-- (`note`, e.g. "Yogurt with berries" or "Eating out"), never both. Recipe
+-- entries are what the meal-plan shopping list is generated from.
+--
+-- Entries are dated rather than stored as a repeating template, so past menus
+-- stay as history and any two weeks can be copied forward to plan the next.
+create table if not exists public.meal_plan_entries (
+  id          uuid primary key default gen_random_uuid(),
+  house_id    uuid not null references public.houses (id) on delete cascade,
+  date        date not null,
+  meal        text not null check (meal in ('breakfast', 'lunch', 'dinner')),
+  -- Deleting a recipe removes it from the plan as well.
+  recipe_id   uuid references public.recipes (id) on delete cascade,
+  note        text check (note is null or char_length(btrim(note)) between 1 and 200),
+  position    integer not null default 0,
+  created_at  timestamptz not null default now(),
+  constraint meal_plan_entries_recipe_xor_note check (num_nonnulls(recipe_id, note) = 1)
+);
+
 create index if not exists ingredients_house_id_idx on public.ingredients (house_id);
 -- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single ingredient.
 create unique index if not exists ingredients_house_name_idx
@@ -166,6 +189,8 @@ create index if not exists house_invites_house_id_idx on public.house_invites (h
 create index if not exists cook_logs_house_id_idx on public.cook_logs (house_id);
 create index if not exists cook_logs_recipe_id_idx on public.cook_logs (recipe_id);
 create index if not exists cook_logs_cooked_at_idx on public.cook_logs (cooked_at);
+create index if not exists meal_plan_entries_house_date_idx on public.meal_plan_entries (house_id, date);
+create index if not exists meal_plan_entries_recipe_id_idx on public.meal_plan_entries (recipe_id);
 
 -- ---------------------------------------------------------------------------
 -- Membership helper functions
@@ -364,6 +389,7 @@ alter table public.recipe_ingredients enable row level security;
 alter table public.shopping_list_items enable row level security;
 alter table public.receipts enable row level security;
 alter table public.cook_logs enable row level security;
+alter table public.meal_plan_entries enable row level security;
 
 -- units: a fixed, global lookup. Any authenticated user may read; nobody writes
 -- through the API (managed via migrations only).
@@ -536,6 +562,42 @@ create policy "cook_logs_insert" on public.cook_logs
 
 drop policy if exists "cook_logs_delete" on public.cook_logs;
 create policy "cook_logs_delete" on public.cook_logs
+  for delete using (public.is_house_owner(house_id));
+
+-- meal_plan_entries: members read, owners write. A recipe entry must point at
+-- a recipe of the same house, so a plan never references another house's recipe.
+drop policy if exists "meal_plan_select" on public.meal_plan_entries;
+create policy "meal_plan_select" on public.meal_plan_entries
+  for select using (public.is_house_member(house_id));
+
+drop policy if exists "meal_plan_insert" on public.meal_plan_entries;
+create policy "meal_plan_insert" on public.meal_plan_entries
+  for insert with check (
+    public.is_house_owner(house_id)
+    and (
+      recipe_id is null
+      or exists (
+        select 1 from public.recipes r
+        where r.id = meal_plan_entries.recipe_id and r.house_id = meal_plan_entries.house_id
+      )
+    )
+  );
+
+drop policy if exists "meal_plan_update" on public.meal_plan_entries;
+create policy "meal_plan_update" on public.meal_plan_entries
+  for update using (public.is_house_owner(house_id)) with check (
+    public.is_house_owner(house_id)
+    and (
+      recipe_id is null
+      or exists (
+        select 1 from public.recipes r
+        where r.id = meal_plan_entries.recipe_id and r.house_id = meal_plan_entries.house_id
+      )
+    )
+  );
+
+drop policy if exists "meal_plan_delete" on public.meal_plan_entries;
+create policy "meal_plan_delete" on public.meal_plan_entries
   for delete using (public.is_house_owner(house_id));
 
 -- ---------------------------------------------------------------------------

@@ -66,8 +66,10 @@ export const ingredientPatchSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
 
+// A recipe id may appear more than once (e.g. the same dish planned for two
+// dinners); its ingredients are then counted once per occurrence.
 export const generateListSchema = z.object({
-  recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe'),
+  recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe').max(500),
 })
 
 // Manually add a shopping list item by name. The name is resolved to (or
@@ -82,6 +84,63 @@ export const shoppingItemPatchSchema = z.object({
   checked: z.boolean().optional(),
   quantity: z.number().nonnegative().nullable().optional(),
 })
+
+// Meal plan ---------------------------------------------------------------
+
+export const MEALS = ['breakfast', 'lunch', 'dinner'] as const
+export const mealSchema = z.enum(MEALS)
+
+// A calendar day as `YYYY-MM-DD` that also exists (rejects e.g. 2026-02-30).
+export const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected a YYYY-MM-DD date')
+  .refine((s) => {
+    const time = Date.parse(`${s}T00:00:00Z`)
+    // Round-trip so rolled-over days (Feb 30 → Mar 2) are rejected too.
+    return !Number.isNaN(time) && new Date(time).toISOString().startsWith(s)
+  }, 'Invalid date')
+
+// Longest range one request may read, clear or copy (keeps queries bounded).
+export const MAX_MEAL_PLAN_DAYS = 62
+
+export const mealPlanRangeSchema = z
+  .object({ from: isoDateSchema, to: isoDateSchema })
+  .refine((r) => r.from <= r.to, { message: '`from` must not be after `to`' })
+  .refine((r) => daySpan(r.from, r.to) <= MAX_MEAL_PLAN_DAYS, {
+    message: `Range is limited to ${MAX_MEAL_PLAN_DAYS} days`,
+  })
+
+export const mealPlanNoteSchema = z.string().trim().min(1, 'Note is required').max(200)
+
+// Exactly one of `recipeId` (a saved dish) or `note` (free text).
+export const mealPlanEntryCreateSchema = z
+  .object({
+    date: isoDateSchema,
+    meal: mealSchema,
+    recipeId: z.string().uuid().optional(),
+    note: mealPlanNoteSchema.optional(),
+  })
+  .refine((v) => (v.recipeId === undefined) !== (v.note === undefined), {
+    message: 'Pick a recipe or write a note',
+  })
+
+// Move an entry to another day / meal slot.
+export const mealPlanEntryPatchSchema = z
+  .object({ date: isoDateSchema.optional(), meal: mealSchema.optional() })
+  .refine((v) => v.date !== undefined || v.meal !== undefined, { message: 'Nothing to update' })
+
+// Copy `days` days starting at `sourceFrom` onto the days starting at
+// `targetFrom`, replacing whatever the target days held.
+export const mealPlanCopySchema = z.object({
+  sourceFrom: isoDateSchema,
+  targetFrom: isoDateSchema,
+  days: z.number().int().min(1).max(MAX_MEAL_PLAN_DAYS),
+})
+
+/** Whole days from `from` to `to`, both `YYYY-MM-DD` (inclusive count). */
+function daySpan(from: string, to: string) {
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1
+}
 
 // Parsed receipt items coming back from the AI / confirmed by the user.
 export const receiptItemSchema = z.object({

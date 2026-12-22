@@ -5,7 +5,8 @@ import { convertQuantity } from '../../utils/units'
 
 /**
  * Build a shopping list from the selected recipes:
- *  1. gather all ingredients of the chosen recipes
+ *  1. gather all ingredients of the chosen recipes (once per occurrence of a
+ *     recipe id, so a dish planned twice is bought for twice)
  *  2. merge them per canonical `ingredient_id`, summing quantities after
  *     converting compatible units (e.g. 200 g + 0.5 kg → 700 g)
  *  3. subtract whatever is already in the pantry (converted to the same unit)
@@ -21,10 +22,15 @@ export default defineEventHandler(async (event) => {
   const client = await getClient(event)
   const { recipeIds } = generateListSchema.parse(await readBody(event))
 
+  // A recipe listed several times (e.g. planned for two dinners in the meal
+  // plan) needs its ingredients once per occurrence.
+  const occurrences = new Map<string, number>()
+  for (const id of recipeIds) occurrences.set(id, (occurrences.get(id) ?? 0) + 1)
+
   const { data: ingredients, error: ingErr } = await client
     .from('recipe_ingredients')
     .select('ingredient_id, quantity, unit, recipe_id')
-    .in('recipe_id', recipeIds)
+    .in('recipe_id', [...occurrences.keys()])
   if (ingErr) throw createError({ statusCode: 500, statusMessage: ingErr.message })
 
   // Pantry stock now lives on the ingredient rows.
@@ -44,7 +50,8 @@ export default defineEventHandler(async (event) => {
   const groupsByIngredient = new Map<string, Group[]>()
   const unquantified = new Map<string, Line[]>()
   for (const ing of ingredients ?? []) {
-    const quantity = typeof ing.quantity === 'number' ? ing.quantity : null
+    const times = occurrences.get(ing.recipe_id) ?? 1
+    const quantity = typeof ing.quantity === 'number' ? ing.quantity * times : null
     // Unmeasured lines keep their raw unit so they don't display as "pieces".
     const line: Line = { quantity, unit: quantity === null ? ing.unit?.trim() || null : countUnit(ing.unit) }
     if (line.quantity === null) {

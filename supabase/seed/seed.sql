@@ -10,7 +10,7 @@
 --   3. Run this file in the Supabase SQL editor.
 --
 -- Re-running is safe: it clears this house's existing recipes / pantry /
--- shopping list first, then re-inserts the samples.
+-- shopping list / meal plan first, then re-inserts the samples.
 --
 -- Ingredients are now normalized: recipe lines, prices and pantry stock all
 -- reference a shared, house-scoped `ingredients` catalog. The helper below
@@ -62,6 +62,7 @@ declare
   r_tacos uuid;
   r_hearts uuid;
   r_rabbit uuid;
+  wk date;
 begin
   if target_email <> '' then
     select id into uid from auth.users where email = target_email limit 1;
@@ -95,6 +96,7 @@ begin
   -- deleting catalog ingredients cascades to recipe lines and shopping list
   -- items that reference them. Stock and price now live on `ingredients`, so
   -- clearing the catalog clears those too.
+  delete from public.meal_plan_entries where house_id = hid;
   delete from public.recipes where house_id = hid;
   delete from public.ingredients where house_id = hid;
 
@@ -471,6 +473,51 @@ begin
   -- Drinks & treats
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Пиво «Корона»');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
+
+  ---------------------------------------------------------------------------
+  -- Meal plan: a sample menu for this week and next (weeks start on Monday).
+  -- Partly filled on purpose, mixing saved recipes with free-text notes.
+  ---------------------------------------------------------------------------
+  wk := date_trunc('week', current_date)::date;
+
+  insert into public.meal_plan_entries (house_id, date, meal, recipe_id, note) values
+    -- Week 1
+    (hid, wk + 0,  'breakfast', r_sandwich,  null),
+    (hid, wk + 0,  'lunch',     r_grechka,   null),
+    (hid, wk + 0,  'dinner',    r_draniki,   null),
+    (hid, wk + 1,  'breakfast', null,        'Вівсянка з ягодами'),
+    (hid, wk + 1,  'lunch',     r_hearts,    null),
+    (hid, wk + 1,  'dinner',    r_carbonara, null),
+    (hid, wk + 2,  'breakfast', r_rice,      null),
+    (hid, wk + 2,  'lunch',     null,        'Залишки курячих сердець'),
+    (hid, wk + 2,  'dinner',    r_puree,     null),
+    (hid, wk + 3,  'breakfast', null,        'Сирники зі сметаною'),
+    (hid, wk + 3,  'lunch',     r_pelmeni,   null),
+    (hid, wk + 3,  'dinner',    r_tacos,     null),
+    (hid, wk + 4,  'breakfast', r_sandwich,  null),
+    (hid, wk + 4,  'lunch',     r_herring,   null),
+    (hid, wk + 4,  'dinner',    r_pizza,     null),
+    (hid, wk + 5,  'breakfast', r_rice,      null),
+    (hid, wk + 5,  'lunch',     r_rabbit,    null),
+    (hid, wk + 5,  'dinner',    r_shrimp,    null),
+    (hid, wk + 6,  'breakfast', null,        'Млинці з медом'),
+    (hid, wk + 6,  'lunch',     null,        'Обід у гостях'),
+    (hid, wk + 6,  'dinner',    r_carbonara, null),
+    -- Week 2
+    (hid, wk + 7,  'breakfast', null,        'Вівсянка з ягодами'),
+    (hid, wk + 7,  'lunch',     r_grechka,   null),
+    (hid, wk + 7,  'dinner',    r_hearts,    null),
+    (hid, wk + 8,  'breakfast', r_sandwich,  null),
+    (hid, wk + 8,  'lunch',     r_puree,     null),
+    (hid, wk + 8,  'dinner',    r_draniki,   null),
+    (hid, wk + 9,  'breakfast', r_rice,      null),
+    (hid, wk + 9,  'lunch',     r_pelmeni,   null),
+    (hid, wk + 10, 'breakfast', null,        'Вівсянка з ягодами'),
+    (hid, wk + 10, 'dinner',    r_pizza,     null),
+    (hid, wk + 11, 'lunch',     r_herring,   null),
+    (hid, wk + 11, 'dinner',    r_tacos,     null),
+    (hid, wk + 12, 'breakfast', r_sandwich,  null),
+    (hid, wk + 12, 'lunch',     r_rabbit,    null);
 
 end $$;
 

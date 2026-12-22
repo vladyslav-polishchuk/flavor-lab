@@ -7,6 +7,7 @@ const { t, locale, locales, setLocale } = useI18n()
 const nav = computed(() => [
   { to: '/', label: t('nav.dashboard') },
   { to: '/recipes', label: t('nav.recipes') },
+  { to: '/meal-plan', label: t('nav.mealPlan') },
   { to: '/pantry', label: t('nav.pantry') },
   { to: '/shopping-list', label: t('nav.shoppingList') },
   { to: '/scan', label: t('nav.scanReceipt') },

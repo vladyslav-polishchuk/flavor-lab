@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "recipes": "Recipes",
+    "mealPlan": "Meal plan",
     "pantry": "Pantry",
     "shoppingList": "Shopping list",
     "scanReceipt": "Scan receipt",
@@ -39,7 +40,11 @@
     "scanCardTitle": "Scan a receipt",
     "scanCardDesc": "Snap a grocery receipt to auto-refill your pantry.",
     "addRecipeTitle": "Add a recipe",
-    "addRecipeDesc": "Save a favorite with its ingredient list."
+    "addRecipeDesc": "Save a favorite with its ingredient list.",
+    "todayMenu": "Today's menu",
+    "openPlan": "Open plan →",
+    "planMenu": "Plan your menu →",
+    "nothingPlanned": "Nothing planned for today yet."
   },
   "login": {
     "tagline": "Your recipes, pantry and smart shopping list.",
@@ -107,6 +112,40 @@
     "couldNotAdd": "Could not add item.",
     "addedToStockHint": "Checking an item adds its quantity to your pantry stock.",
     "manualTag": "manual"
+  },
+  "mealPlan": {
+    "title": "Meal plan",
+    "plannedCount": "{planned} of {total} meals planned",
+    "prevPeriod": "Previous two weeks",
+    "nextPeriod": "Next two weeks",
+    "todayButton": "Today",
+    "week": "Week {n}",
+    "today": "Today",
+    "meals": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner"
+    },
+    "addDish": "Add dish",
+    "remove": "Remove",
+    "searchRecipes": "Search recipes…",
+    "inStock": "In stock",
+    "noRecipes": "No recipes yet — write the dish below or add recipes first.",
+    "noRecipeMatches": "No recipes match your search.",
+    "notePlaceholder": "Or type a dish, e.g. Oatmeal with berries",
+    "noteLabel": "Note",
+    "addNote": "Add",
+    "buildShoppingList": "Shopping list for this plan",
+    "confirmShopping": "Build a shopping list from the recipes planned from today on ({count})? It replaces the recipe items on your current list; manually added items stay.",
+    "noUpcoming": "No recipes planned from today on.",
+    "copyPrevious": "Copy previous 2 weeks",
+    "confirmCopy": "Replace this plan with the dishes from the previous two weeks?",
+    "nothingToCopy": "The previous two weeks are empty — nothing to copy.",
+    "copied": "Dishes copied: {count}.",
+    "clear": "Clear",
+    "confirmClear": "Remove all dishes from these two weeks?",
+    "dragHint": "Drag dishes to move them; hold Alt (⌥) to copy.",
+    "couldNotSave": "Could not update the plan."
   },
   "recipes": {
     "title": "Recipes",

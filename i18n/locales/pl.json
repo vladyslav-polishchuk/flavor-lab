@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Pulpit",
     "recipes": "Przepisy",
+    "mealPlan": "Jadłospis",
     "pantry": "Spiżarnia",
     "shoppingList": "Lista zakupów",
     "scanReceipt": "Skanuj paragon",
@@ -39,7 +40,11 @@
     "scanCardTitle": "Skanuj paragon",
     "scanCardDesc": "Zrób zdjęcie paragonu, aby automatycznie uzupełnić spiżarnię.",
     "addRecipeTitle": "Dodaj przepis",
-    "addRecipeDesc": "Zapisz ulubione danie wraz z listą składników."
+    "addRecipeDesc": "Zapisz ulubione danie wraz z listą składników.",
+    "todayMenu": "Dzisiejszy jadłospis",
+    "openPlan": "Otwórz jadłospis →",
+    "planMenu": "Zaplanuj jadłospis →",
+    "nothingPlanned": "Na dziś jeszcze nic nie zaplanowano."
   },
   "login": {
     "tagline": "Twoje przepisy, spiżarnia i inteligentna lista zakupów.",
@@ -107,6 +112,40 @@
     "couldNotAdd": "Nie udało się dodać pozycji.",
     "addedToStockHint": "Zaznaczenie pozycji dodaje jej ilość do stanu spiżarni.",
     "manualTag": "ręcznie"
+  },
+  "mealPlan": {
+    "title": "Jadłospis",
+    "plannedCount": "Zaplanowano {planned} z {total} posiłków",
+    "prevPeriod": "Poprzednie dwa tygodnie",
+    "nextPeriod": "Następne dwa tygodnie",
+    "todayButton": "Dziś",
+    "week": "Tydzień {n}",
+    "today": "Dziś",
+    "meals": {
+      "breakfast": "Śniadanie",
+      "lunch": "Obiad",
+      "dinner": "Kolacja"
+    },
+    "addDish": "Dodaj danie",
+    "remove": "Usuń",
+    "searchRecipes": "Szukaj przepisów…",
+    "inStock": "Wszystko w domu",
+    "noRecipes": "Brak przepisów — wpisz danie poniżej lub najpierw dodaj przepisy.",
+    "noRecipeMatches": "Żaden przepis nie pasuje do wyszukiwania.",
+    "notePlaceholder": "Lub wpisz danie, np. Owsianka z owocami",
+    "noteLabel": "Notatka",
+    "addNote": "Dodaj",
+    "buildShoppingList": "Lista zakupów z jadłospisu",
+    "confirmShopping": "Utworzyć listę zakupów z przepisów zaplanowanych od dziś ({count})? Zastąpi pozycje z przepisów na bieżącej liście; dodane ręcznie zostaną.",
+    "noUpcoming": "Od dziś nie zaplanowano żadnego przepisu.",
+    "copyPrevious": "Kopiuj poprzednie 2 tygodnie",
+    "confirmCopy": "Zastąpić ten jadłospis daniami z poprzednich dwóch tygodni?",
+    "nothingToCopy": "Poprzednie dwa tygodnie są puste — nie ma czego kopiować.",
+    "copied": "Skopiowano dań: {count}.",
+    "clear": "Wyczyść",
+    "confirmClear": "Usunąć wszystkie dania z tych dwóch tygodni?",
+    "dragHint": "Przeciągaj dania, aby je przenieść; przytrzymaj Alt (⌥), aby skopiować.",
+    "couldNotSave": "Nie udało się zaktualizować jadłospisu."
   },
   "recipes": {
     "title": "Przepisy",

@@ -9,6 +9,9 @@ photographing a grocery receipt** (parsed by Gemini AI).
 - Email magic-link auth (Supabase)
 - Recipes CRUD with ingredient lists
 - Pantry / home stock tracking with quick +/- adjustments
+- Two-week meal plan: breakfast / lunch / dinner for each day, filled with
+  saved recipes or free-text dishes, drag & drop to move (Alt to copy), copy
+  the previous two weeks forward, and turn the plan into a shopping list
 - Shopping list generator: pick recipes -> aggregate ingredients -> subtract
   what's already in your pantry -> get a clean checklist
 - AI receipt scanning: upload a receipt photo, review the detected products,
