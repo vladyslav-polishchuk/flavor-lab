@@ -1,17 +1,20 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { generateListSchema } from '../../utils/schemas'
+import { convertQuantity } from '../../utils/units'
 
 /**
  * Build a shopping list from the selected recipes:
  *  1. gather all ingredients of the chosen recipes
- *  2. sum quantities per (ingredient, unit)
- *  3. subtract whatever is already in the pantry
+ *  2. merge them per canonical `ingredient_id`, summing quantities after
+ *     converting compatible units (e.g. 200 g + 0.5 kg → 700 g)
+ *  3. subtract whatever is already in the pantry (converted to the same unit)
  *  4. keep only what is still needed
  * The generated list replaces the current one.
  *
- * Matching is now by canonical `ingredient_id` (plus unit, since amounts across
- * different units cannot be summed), instead of the old free-text name key.
+ * Lines without a unit count as `pieces`. Lines of the same ingredient only
+ * stay separate when their units cannot be converted into each other (e.g.
+ * `pieces` vs `g`).
  */
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -31,32 +34,43 @@ export default defineEventHandler(async (event) => {
     .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
 
-  const key = (ingredientId: string, unit: string | null | undefined) =>
-    `${ingredientId}|${(unit ?? '').trim().toLowerCase()}`
+  type Line = { quantity: number | null; unit: string | null }
+  // Lines of one ingredient whose units are mutually convertible.
+  type Group = { ingredientId: string; lines: Line[] }
 
-  // Aggregate needed quantities.
-  const needed = new Map<
-    string,
-    { ingredientId: string; unit: string | null; quantity: number | null }
-  >()
+  const compatible = (a: string | null, b: string | null) => convertQuantity(1, a, b) !== null
+
+  // Group recipe lines per ingredient, then per convertible unit family.
+  const groupsByIngredient = new Map<string, Group[]>()
+  const unquantified = new Map<string, Line[]>()
   for (const ing of ingredients ?? []) {
-    const k = key(ing.ingredient_id, ing.unit)
-    const current = needed.get(k)
-    const qty = typeof ing.quantity === 'number' ? ing.quantity : null
-    if (!current) {
-      needed.set(k, { ingredientId: ing.ingredient_id, unit: ing.unit ?? null, quantity: qty })
-    } else if (current.quantity !== null && qty !== null) {
-      current.quantity += qty
-    } else {
-      // If any part is unquantified, treat the whole line as "just buy it".
-      current.quantity = null
+    const quantity = typeof ing.quantity === 'number' ? ing.quantity : null
+    // Unmeasured lines keep their raw unit so they don't display as "pieces".
+    const line: Line = { quantity, unit: quantity === null ? ing.unit?.trim() || null : countUnit(ing.unit) }
+    if (line.quantity === null) {
+      const list = unquantified.get(ing.ingredient_id) ?? []
+      list.push(line)
+      unquantified.set(ing.ingredient_id, list)
+      continue
     }
+    const groups = groupsByIngredient.get(ing.ingredient_id) ?? []
+    const group = groups.find((g) => compatible(line.unit, g.lines[0]!.unit))
+    if (group) group.lines.push(line)
+    else groups.push({ ingredientId: ing.ingredient_id, lines: [line] })
+    groupsByIngredient.set(ing.ingredient_id, groups)
   }
 
-  // Subtract pantry stock.
-  const stockMap = new Map<string, number>()
+  // Unquantified lines ("salt to taste") fold into an existing quantified
+  // group of the same ingredient; only when there is none do they become their
+  // own "just buy it" item.
+  for (const [ingredientId, lines] of unquantified) {
+    if (groupsByIngredient.has(ingredientId)) continue
+    groupsByIngredient.set(ingredientId, [{ ingredientId, lines: [lines[0]!] }])
+  }
+
+  const stockMap = new Map<string, { quantity: number; unit: string | null }>()
   for (const s of stock ?? []) {
-    stockMap.set(key(s.id, s.stock_unit), Number(s.stock_quantity ?? 0))
+    stockMap.set(s.id, { quantity: Number(s.stock_quantity ?? 0), unit: countUnit(s.stock_unit) })
   }
 
   const rows: Array<{
@@ -66,16 +80,32 @@ export default defineEventHandler(async (event) => {
     unit: string | null
     source: string
   }> = []
-  for (const [k, item] of needed) {
-    const have = stockMap.get(k) ?? 0
-    if (item.quantity === null) {
-      // Unknown amount needed: only add if we have none in stock.
-      if (have <= 0)
-        rows.push({ house_id: house.id, ingredient_id: item.ingredientId, quantity: null, unit: item.unit, source: 'recipe' })
-    } else {
-      const remaining = item.quantity - have
+  for (const groups of groupsByIngredient.values()) {
+    for (const group of groups) {
+      const { ingredientId, lines } = group
+      const s = stockMap.get(ingredientId)
+
+      // Unquantified-only group: add only if we have none in stock.
+      if (lines.every((l) => l.quantity === null)) {
+        if (!s || s.quantity <= 0)
+          rows.push({ house_id: house.id, ingredient_id: ingredientId, quantity: null, unit: lines[0]!.unit, source: 'recipe' })
+        continue
+      }
+
+      // Express the total in the finest unit used (e.g. g over kg, tsp over
+      // tbsp) so merged amounts stay whole numbers where possible.
+      const unit = lines
+        .map((l) => l.unit)
+        .reduce((best, u) => ((convertQuantity(1, u, best) ?? 1) < 1 ? u : best))
+
+      let needed = 0
+      for (const l of lines) needed += convertQuantity(l.quantity, l.unit, unit) ?? 0
+
+      // Pantry stock in an incompatible unit can't be compared: treat as none.
+      const have = s ? convertQuantity(s.quantity, s.unit, unit) ?? 0 : 0
+      const remaining = round(needed - have)
       if (remaining > 0) {
-        rows.push({ house_id: house.id, ingredient_id: item.ingredientId, quantity: remaining, unit: item.unit, source: 'recipe' })
+        rows.push({ house_id: house.id, ingredient_id: ingredientId, quantity: remaining, unit, source: 'recipe' })
       }
     }
   }
@@ -96,3 +126,16 @@ export default defineEventHandler(async (event) => {
 
   return { count: rows.length }
 })
+
+/**
+ * A quantity without a unit is a plain count ("2 eggs"), so treat it as
+ * `pieces`; otherwise "Eggs 2" and "Eggs 3 pieces" could never be merged.
+ */
+function countUnit(unit: string | null | undefined): string {
+  return unit?.trim() || 'pieces'
+}
+
+/** Trim floating-point noise from unit conversions (e.g. 0.1 + 0.2). */
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000
+}
