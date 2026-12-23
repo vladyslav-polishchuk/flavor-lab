@@ -124,7 +124,8 @@
     "meals": {
       "breakfast": "Śniadanie",
       "lunch": "Obiad",
-      "dinner": "Kolacja"
+      "dinner": "Kolacja",
+      "snack": "Przekąska i słodycz"
     },
     "addDish": "Dodaj danie",
     "remove": "Usuń",
@@ -134,8 +135,27 @@
     "noRecipes": "Brak przepisów — wpisz danie poniżej lub najpierw dodaj przepisy.",
     "noRecipeMatches": "Żaden przepis nie pasuje do wyszukiwania.",
     "notePlaceholder": "Lub wpisz danie, np. Owsianka z owocami",
+    "snackNotePlaceholder": "Lub wpisz przekąskę, np. Jabłko z masłem orzechowym",
     "noteLabel": "Notatka",
     "addNote": "Dodaj",
+    "snackPresets": "Przekąska dnia",
+    "treatPresets": "Dozwolona przyjemność",
+    "snacks": {
+      "nuts": "Orzechy",
+      "fruit": "Owoce",
+      "berries": "Jagody",
+      "yogurt": "Jogurt",
+      "veggies": "Warzywa do chrupania",
+      "cheese": "Ser"
+    },
+    "treats": {
+      "iceCream": "Lody",
+      "chips": "Chipsy",
+      "chocolate": "Czekolada",
+      "cookies": "Ciastka",
+      "cake": "Ciasto",
+      "popcorn": "Popcorn"
+    },
     "buildShoppingList": "Lista zakupów z jadłospisu",
     "confirmShopping": "Utworzyć listę zakupów z przepisów zaplanowanych od dziś ({count})? Zastąpi pozycje z przepisów na bieżącej liście; dodane ręcznie zostaną.",
     "noUpcoming": "Od dziś nie zaplanowano żadnego przepisu.",

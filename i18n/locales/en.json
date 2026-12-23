@@ -124,7 +124,8 @@
     "meals": {
       "breakfast": "Breakfast",
       "lunch": "Lunch",
-      "dinner": "Dinner"
+      "dinner": "Dinner",
+      "snack": "Snack & Treat"
     },
     "addDish": "Add dish",
     "remove": "Remove",
@@ -134,8 +135,27 @@
     "noRecipes": "No recipes yet — write the dish below or add recipes first.",
     "noRecipeMatches": "No recipes match your search.",
     "notePlaceholder": "Or type a dish, e.g. Oatmeal with berries",
+    "snackNotePlaceholder": "Or type a snack or treat, e.g. Apple with peanut butter",
     "noteLabel": "Note",
     "addNote": "Add",
+    "snackPresets": "Snack of the day",
+    "treatPresets": "Allowed treat",
+    "snacks": {
+      "nuts": "Nuts",
+      "fruit": "Fruit",
+      "berries": "Berries",
+      "yogurt": "Yogurt",
+      "veggies": "Veggie sticks",
+      "cheese": "Cheese"
+    },
+    "treats": {
+      "iceCream": "Ice cream",
+      "chips": "Chips",
+      "chocolate": "Chocolate",
+      "cookies": "Cookies",
+      "cake": "Cake",
+      "popcorn": "Popcorn"
+    },
     "buildShoppingList": "Shopping list for this plan",
     "confirmShopping": "Build a shopping list from the recipes planned from today on ({count})? It replaces the recipe items on your current list; manually added items stay.",
     "noUpcoming": "No recipes planned from today on.",

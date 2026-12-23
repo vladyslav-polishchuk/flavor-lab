@@ -7,7 +7,7 @@ export const MEAL_PLAN_SELECT =
 export interface MealPlanEntry {
   id: string
   date: string
-  meal: 'breakfast' | 'lunch' | 'dinner'
+  meal: 'breakfast' | 'lunch' | 'dinner' | 'snack'
   position: number
   note: string | null
   recipe: {

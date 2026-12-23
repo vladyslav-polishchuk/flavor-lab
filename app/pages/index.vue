@@ -13,9 +13,9 @@ const { data: todayEntries } = await useFetch('/api/meal-plan', {
   default: () => [],
 })
 const todayMeals = computed(() =>
-  (['breakfast', 'lunch', 'dinner'] as const).map((meal) => ({
+  (['breakfast', 'lunch', 'dinner', 'snack'] as const).map((meal) => ({
     meal,
-    icon: { breakfast: '🍳', lunch: '🍲', dinner: '🍝' }[meal],
+    icon: { breakfast: '🍳', lunch: '🍲', dinner: '🍝', snack: '🍎' }[meal],
     dishes: (todayEntries.value as any[])
       .filter((e) => e.meal === meal)
       .sort((a, b) => a.position - b.position),
@@ -65,7 +65,7 @@ const stats = computed(() => [
         </NuxtLink>
       </div>
       <p v-if="!hasTodayPlan" class="text-sm text-slate-500">{{ t('dashboard.nothingPlanned') }}</p>
-      <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div v-for="m in todayMeals" :key="m.meal" class="rounded-xl bg-slate-50 p-3">
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
             {{ m.icon }} {{ t(`mealPlan.meals.${m.meal}`) }}

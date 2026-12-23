@@ -153,8 +153,12 @@ create table if not exists public.cook_logs (
 );
 
 -- Meal plan: dated entries per house. Each entry puts one dish into one meal
--- slot (breakfast / lunch / dinner) of one calendar day. A slot can hold
--- several entries (e.g. soup + main course), ordered by `position`.
+-- slot (breakfast / lunch / dinner / snack) of one calendar day. A slot can
+-- hold several entries (e.g. soup + main course), ordered by `position`.
+--
+-- The `snack` slot is the day's "Snack & Treat": what kind of snack the day
+-- calls for (nuts, fruit, yogurt…) and which treat is allowed (ice cream,
+-- chips…). Usually notes, but a recipe (e.g. a homemade cake) works too.
 --
 -- An entry is either a saved recipe (`recipe_id`) or a free-text note
 -- (`note`, e.g. "Yogurt with berries" or "Eating out"), never both. Recipe
@@ -166,7 +170,7 @@ create table if not exists public.meal_plan_entries (
   id          uuid primary key default gen_random_uuid(),
   house_id    uuid not null references public.houses (id) on delete cascade,
   date        date not null,
-  meal        text not null check (meal in ('breakfast', 'lunch', 'dinner')),
+  meal        text not null check (meal in ('breakfast', 'lunch', 'dinner', 'snack')),
   -- Deleting a recipe removes it from the plan as well.
   recipe_id   uuid references public.recipes (id) on delete cascade,
   note        text check (note is null or char_length(btrim(note)) between 1 and 200),
@@ -174,6 +178,15 @@ create table if not exists public.meal_plan_entries (
   created_at  timestamptz not null default now(),
   constraint meal_plan_entries_recipe_xor_note check (num_nonnulls(recipe_id, note) = 1)
 );
+
+-- `create table if not exists` leaves an existing table untouched, so
+-- re-create the meal check explicitly: databases created before the `snack`
+-- slot still carry the old breakfast/lunch/dinner-only constraint.
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_meal_check;
+alter table public.meal_plan_entries
+  add constraint meal_plan_entries_meal_check
+  check (meal in ('breakfast', 'lunch', 'dinner', 'snack'));
 
 create index if not exists ingredients_house_id_idx on public.ingredients (house_id);
 -- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single ingredient.

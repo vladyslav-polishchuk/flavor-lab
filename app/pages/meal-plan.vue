@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// Two-week meal plan: 14 days × breakfast / lunch / dinner. Each slot holds
-// any number of dishes (saved recipes or free-text notes). The visible period
+// Two-week meal plan: 14 days × breakfast / lunch / dinner / snack & treat.
+// Each slot holds any number of dishes (saved recipes or free-text notes). The
+// snack slot says what kind of snack the day has and which treat is allowed;
+// its picker offers quick presets for both. The visible period
 // always starts on a Monday and lives in `?start=YYYY-MM-DD`, so it can be
 // bookmarked and the browser back button walks through periods.
 
-type Meal = 'breakfast' | 'lunch' | 'dinner'
+type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 interface MealPlanEntry {
   id: string
@@ -20,6 +22,25 @@ const MEALS: Array<{ key: Meal; icon: string }> = [
   { key: 'breakfast', icon: '🍳' },
   { key: 'lunch', icon: '🍲' },
   { key: 'dinner', icon: '🍝' },
+  { key: 'snack', icon: '🍎' },
+]
+
+// One-click choices for the snack slot, saved as notes ("🥜 Nuts").
+const SNACK_PRESETS = [
+  { key: 'nuts', icon: '🥜' },
+  { key: 'fruit', icon: '🍎' },
+  { key: 'berries', icon: '🫐' },
+  { key: 'yogurt', icon: '🥛' },
+  { key: 'veggies', icon: '🥕' },
+  { key: 'cheese', icon: '🧀' },
+]
+const TREAT_PRESETS = [
+  { key: 'iceCream', icon: '🍦' },
+  { key: 'chips', icon: '🍟' },
+  { key: 'chocolate', icon: '🍫' },
+  { key: 'cookies', icon: '🍪' },
+  { key: 'cake', icon: '🍰' },
+  { key: 'popcorn', icon: '🍿' },
 ]
 
 const { t, locale } = useI18n()
@@ -276,6 +297,21 @@ async function clearPeriod() {
 }
 
 const pickerSubheading = computed(() => longFmt.value.format(parseIsoDate(picker.date)!))
+
+const pickerPresets = computed(() =>
+  picker.meal === 'snack'
+    ? [
+        {
+          title: t('mealPlan.snackPresets'),
+          items: SNACK_PRESETS.map((p) => `${p.icon} ${t(`mealPlan.snacks.${p.key}`)}`),
+        },
+        {
+          title: t('mealPlan.treatPresets'),
+          items: TREAT_PRESETS.map((p) => `${p.icon} ${t(`mealPlan.treats.${p.key}`)}`),
+        },
+      ]
+    : [],
+)
 </script>
 
 <template>
@@ -362,7 +398,7 @@ const pickerSubheading = computed(() => longFmt.value.format(parseIsoDate(picker
       </div>
 
       <div class="card overflow-hidden p-0">
-        <div class="hidden border-b border-slate-100 bg-slate-50 md:grid md:grid-cols-[7.5rem_repeat(3,minmax(0,1fr))]">
+        <div class="hidden border-b border-slate-100 bg-slate-50 md:grid md:grid-cols-[7.5rem_repeat(4,minmax(0,1fr))]">
           <div />
           <div
             v-for="m in MEALS"
@@ -376,7 +412,7 @@ const pickerSubheading = computed(() => longFmt.value.format(parseIsoDate(picker
         <div
           v-for="day in week"
           :key="day"
-          class="grid grid-cols-1 border-b border-slate-100 last:border-b-0 md:grid-cols-[7.5rem_repeat(3,minmax(0,1fr))]"
+          class="grid grid-cols-1 border-b border-slate-100 last:border-b-0 md:grid-cols-[7.5rem_repeat(4,minmax(0,1fr))]"
           :class="{ 'bg-emerald-50/60': day === today }"
         >
           <div
@@ -487,6 +523,8 @@ const pickerSubheading = computed(() => longFmt.value.format(parseIsoDate(picker
       :subheading="pickerSubheading"
       :recipes="recipes"
       :planned-counts="plannedCounts"
+      :presets="pickerPresets"
+      :note-placeholder="picker.meal === 'snack' ? t('mealPlan.snackNotePlaceholder') : undefined"
       @pick="addFromPicker({ recipeId: $event })"
       @note="addFromPicker({ note: $event })"
       @close="picker.open = false"

@@ -648,6 +648,33 @@ begin
     (hid, wk + 13, 'breakfast', r_draniki),
     (hid, wk + 13, 'dinner',    r_restaurant);
 
+  -- Snack & Treat: the day's kind of snack, plus the treat that's allowed
+  -- (treats mostly on Wednesdays and weekends). Free-text notes, like the
+  -- presets in the picker.
+  insert into public.meal_plan_entries (house_id, date, meal, note, position) values
+    -- Week 1
+    (hid, wk + 0,  'snack', '🥜 Горіхи',          0),
+    (hid, wk + 1,  'snack', '🍎 Фрукти',          0),
+    (hid, wk + 2,  'snack', '🥛 Йогурт',          0),
+    (hid, wk + 2,  'snack', '🍫 Шоколад',         1),
+    (hid, wk + 3,  'snack', '🥕 Овочеві палички', 0),
+    (hid, wk + 4,  'snack', '🫐 Ягоди',           0),
+    (hid, wk + 5,  'snack', '🧀 Сир',             0),
+    (hid, wk + 5,  'snack', '🍦 Морозиво',        1),
+    (hid, wk + 6,  'snack', '🍎 Фрукти',          0),
+    (hid, wk + 6,  'snack', '🍟 Чипси',           1),
+
+    -- Week 2
+    (hid, wk + 7,  'snack', '🥛 Йогурт',          0),
+    (hid, wk + 8,  'snack', '🥜 Горіхи',          0),
+    (hid, wk + 9,  'snack', '🍎 Фрукти',          0),
+    (hid, wk + 9,  'snack', '🍪 Печиво',          1),
+    (hid, wk + 11, 'snack', '🫐 Ягоди',           0),
+    (hid, wk + 12, 'snack', '🥜 Горіхи',          0),
+    (hid, wk + 12, 'snack', '🍿 Попкорн',         1),
+    (hid, wk + 13, 'snack', '🥛 Йогурт',          0),
+    (hid, wk + 13, 'snack', '🍰 Торт',            1);
+
 end $$;
 
 -- Clean up the temporary helper.

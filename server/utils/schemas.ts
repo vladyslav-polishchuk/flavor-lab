@@ -87,7 +87,7 @@ export const shoppingItemPatchSchema = z.object({
 
 // Meal plan ---------------------------------------------------------------
 
-export const MEALS = ['breakfast', 'lunch', 'dinner'] as const
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 export const mealSchema = z.enum(MEALS)
 
 // A calendar day as `YYYY-MM-DD` that also exists (rejects e.g. 2026-02-30).

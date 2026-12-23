@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Modal for filling one meal slot: pick a saved recipe (searchable) or type a
 // free-text note for dishes that aren't recipes ("Yogurt with berries").
+// Optional preset groups (e.g. snack / treat kinds) add a note in one click.
 
 interface PickerRecipe {
   id: string
@@ -17,6 +18,9 @@ const props = defineProps<{
   recipes: PickerRecipe[]
   /** How many times each recipe (by id) is already in the visible period. */
   plannedCounts?: Record<string, number>
+  /** Quick-pick groups shown above the recipes; clicking one adds it as a note. */
+  presets?: Array<{ title: string; items: string[] }>
+  notePlaceholder?: string
 }>()
 
 const emit = defineEmits<{
@@ -94,6 +98,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </button>
         </div>
 
+        <div v-if="presets?.length" class="space-y-3 border-b border-slate-100 px-5 py-4">
+          <div v-for="group in presets" :key="group.title">
+            <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ group.title }}</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="item in group.items"
+                :key="item"
+                type="button"
+                class="rounded-full bg-amber-50 px-3 py-1 text-sm text-amber-900 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100"
+                @click="emit('note', item)"
+              >
+                {{ item }}
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div class="px-5 pt-4">
           <input
             ref="searchInput"
@@ -148,7 +169,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             type="text"
             maxlength="200"
             class="input"
-            :placeholder="t('mealPlan.notePlaceholder')"
+            :placeholder="notePlaceholder ?? t('mealPlan.notePlaceholder')"
             :aria-label="t('mealPlan.noteLabel')"
           />
           <button type="submit" class="btn-secondary shrink-0" :disabled="!note.trim()">
