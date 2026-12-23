@@ -10,7 +10,6 @@ const nav = computed(() => [
   { to: '/meal-plan', label: t('nav.mealPlan') },
   { to: '/pantry', label: t('nav.pantry') },
   { to: '/shopping-list', label: t('nav.shoppingList') },
-  { to: '/scan', label: t('nav.scanReceipt') },
 ])
 
 const isActive = (to: string) =>

@@ -92,6 +92,10 @@ create table if not exists public.recipes (
 -- `stock_quantity`/`stock_unit` = how much is on hand. `price` (nullable, unset
 -- = not priced yet) is for a reference `price_quantity` + `price_unit`, e.g. 40
 -- per 1000 g; estimated dish cost scales that to a recipe's ingredient quantity.
+--
+-- `shelf_life_days` (nullable, unset = keeps indefinitely / not specified) is
+-- roughly how long the product stays fresh once bought, e.g. 7 for milk. It is
+-- the basis for expiring pantry stock later on.
 create table if not exists public.ingredients (
   id             uuid primary key default gen_random_uuid(),
   house_id       uuid not null references public.houses (id) on delete cascade,
@@ -101,8 +105,15 @@ create table if not exists public.ingredients (
   price          numeric,
   price_quantity numeric not null default 1,
   price_unit     text references public.units (code),
+  shelf_life_days integer check (shelf_life_days is null or shelf_life_days between 1 and 3650),
   created_at     timestamptz not null default now()
 );
+
+-- `create table if not exists` leaves an existing table untouched, so add the
+-- shelf-life column explicitly for databases created before it existed.
+alter table public.ingredients
+  add column if not exists shelf_life_days integer
+  check (shelf_life_days is null or shelf_life_days between 1 and 3650);
 
 -- Recipe line items: which catalog ingredient, how much, in what unit.
 create table if not exists public.recipe_ingredients (
@@ -131,13 +142,9 @@ create table if not exists public.shopping_list_items (
   created_at    timestamptz not null default now()
 );
 
-create table if not exists public.receipts (
-  id          uuid primary key default gen_random_uuid(),
-  house_id    uuid not null references public.houses (id) on delete cascade,
-  image_path  text,
-  parsed_json jsonb,
-  created_at  timestamptz not null default now()
-);
+-- Receipt scanning was dropped: remove its table from databases created
+-- before then (its RLS policies go with it).
+drop table if exists public.receipts;
 
 -- Records each time a recipe is cooked so we can show per-recipe counters
 -- ("cooked this month" and "cooked in total"). Marking a recipe as cooked also
@@ -400,7 +407,6 @@ alter table public.recipes enable row level security;
 alter table public.ingredients enable row level security;
 alter table public.recipe_ingredients enable row level security;
 alter table public.shopping_list_items enable row level security;
-alter table public.receipts enable row level security;
 alter table public.cook_logs enable row level security;
 alter table public.meal_plan_entries enable row level security;
 
@@ -551,19 +557,6 @@ drop policy if exists "shopping_delete" on public.shopping_list_items;
 create policy "shopping_delete" on public.shopping_list_items
   for delete using (public.is_house_owner(house_id));
 
--- receipts: members read, owners write.
-drop policy if exists "receipts_select" on public.receipts;
-create policy "receipts_select" on public.receipts
-  for select using (public.is_house_member(house_id));
-
-drop policy if exists "receipts_insert" on public.receipts;
-create policy "receipts_insert" on public.receipts
-  for insert with check (public.is_house_owner(house_id));
-
-drop policy if exists "receipts_delete" on public.receipts;
-create policy "receipts_delete" on public.receipts
-  for delete using (public.is_house_owner(house_id));
-
 -- cook_logs: members read, owners write.
 drop policy if exists "cook_logs_select" on public.cook_logs;
 create policy "cook_logs_select" on public.cook_logs
@@ -614,32 +607,13 @@ create policy "meal_plan_delete" on public.meal_plan_entries
   for delete using (public.is_house_owner(house_id));
 
 -- ---------------------------------------------------------------------------
--- Storage bucket for receipt images (private)
+-- Receipt scanning was dropped: remove the policies on its old storage bucket.
+-- The `receipts` bucket itself (and any images in it) must be deleted from the
+-- Supabase dashboard, since storage rows can't be deleted with plain SQL.
 -- ---------------------------------------------------------------------------
-
-insert into storage.buckets (id, name, public)
-values ('receipts', 'receipts', false)
-on conflict (id) do nothing;
-
--- Users may only touch objects under a folder named after their own uid,
--- e.g. `receipts/<uid>/<file>`.
 drop policy if exists "receipt_objects_owner_select" on storage.objects;
-create policy "receipt_objects_owner_select" on storage.objects
-  for select using (
-    bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text
-  );
-
 drop policy if exists "receipt_objects_owner_insert" on storage.objects;
-create policy "receipt_objects_owner_insert" on storage.objects
-  for insert with check (
-    bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text
-  );
-
 drop policy if exists "receipt_objects_owner_delete" on storage.objects;
-create policy "receipt_objects_owner_delete" on storage.objects
-  for delete using (
-    bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text
-  );
 
 -- ---------------------------------------------------------------------------
 -- Storage bucket for recipe images (public read).

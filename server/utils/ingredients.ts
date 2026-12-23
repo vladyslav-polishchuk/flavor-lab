@@ -86,9 +86,9 @@ function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
-/** Columns to select when returning a combined ingredient (stock + price). */
+/** Columns to select when returning a combined ingredient (stock + price + shelf life). */
 export const INGREDIENT_COLUMNS =
-  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit'
+  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, shelf_life_days, created_at'
 
 /** Flatten a DB ingredient row to the camelCase shape the client expects. */
 export function shapeIngredient(row: any) {
@@ -100,5 +100,7 @@ export function shapeIngredient(row: any) {
     price: row.price ?? null,
     priceQuantity: row.price_quantity ?? null,
     priceUnit: row.price_unit ?? null,
+    shelfLifeDays: row.shelf_life_days ?? null,
+    createdAt: row.created_at,
   }
 }

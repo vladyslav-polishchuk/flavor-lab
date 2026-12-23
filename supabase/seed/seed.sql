@@ -518,85 +518,89 @@ begin
   -- (Biedronka / Lidl / Auchan), late 2026. Packaged goods are priced per the
   -- pack you actually buy (e.g. 7.50 per 200 g butter), loose produce per kg or
   -- per piece. Garlic is priced per clove, bread per slice.
+  --
+  -- Shelf life is a rough "stays fresh for N days after buying" (sealed pack,
+  -- stored as usual: fridge for dairy/meat, freezer for shrimp and pelmeni).
+  -- NULL = keeps practically forever (salt, sugar, vinegar, honey).
   ---------------------------------------------------------------------------
   -- Dairy & eggs
-  update public.ingredients set stock_quantity = 3,    stock_unit = 'l',      price = 4.2,  price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Молоко');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7.5,  price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Вершкове масло');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Сметана');
-  update public.ingredients set stock_quantity = 6,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Яйця');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 125,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Моцарела');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Пармезан');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Крем-сир');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 250,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Творог');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Грецький йогурт');
+  update public.ingredients set stock_quantity = 3,    stock_unit = 'l',      price = 4.2,  price_quantity = 1,    price_unit = 'l',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Молоко');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7.5,  price_quantity = 200,  price_unit = 'g',      shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Вершкове масло');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 400,  price_unit = 'g',      shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Сметана');
+  update public.ingredients set stock_quantity = 6,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces', shelf_life_days =   28 where id = public.seed_ingredient(hid, 'Яйця');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 125,  price_unit = 'g',      shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Моцарела');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 100,  price_unit = 'g',      shelf_life_days =   90 where id = public.seed_ingredient(hid, 'Пармезан');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 200,  price_unit = 'g',      shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Крем-сир');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 250,  price_unit = 'g',      shelf_life_days =    5 where id = public.seed_ingredient(hid, 'Творог');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 400,  price_unit = 'g',      shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Грецький йогурт');
 
   -- Vegetables, fruit & herbs
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3.5,  price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Картопля');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Цибуля');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.8,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Червона цибуля');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.3,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Часник');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Томати');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Авокадо');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лимон');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Лайм');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Рукола');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Свіжий базилік');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кінза');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Зелена цибуля');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6,    price_quantity = 250,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Помідори черрі');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 10,   price_quantity = 250,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Чорниця');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3.5,  price_quantity = 1,    price_unit = 'kg',     shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Картопля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Червона цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.3,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   60 where id = public.seed_ingredient(hid, 'Часник');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Томати');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    4 where id = public.seed_ingredient(hid, 'Авокадо');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   21 where id = public.seed_ingredient(hid, 'Лимон');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   21 where id = public.seed_ingredient(hid, 'Лайм');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 100,  price_unit = 'g',      shelf_life_days =    4 where id = public.seed_ingredient(hid, 'Рукола');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    5 where id = public.seed_ingredient(hid, 'Свіжий базилік');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Кінза');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Зелена цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6,    price_quantity = 250,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Помідори черрі');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 10,   price_quantity = 250,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Чорниця');
 
   -- Meat & fish
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Курячі ніжки');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 20,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Курячі серця');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 15,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кролячі ніжки');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 15,   price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Гуанчіале');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 90,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Філе лосося');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Слабосолений лосось');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 65,   price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Креветки');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Оселедець');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 150,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Бекон');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Курячі ніжки');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 20,   price_quantity = 1000, price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Курячі серця');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 15,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Кролячі ніжки');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 15,   price_quantity = 100,  price_unit = 'g',      shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Гуанчіале');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 90,   price_quantity = 1000, price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Філе лосося');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 100,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Слабосолений лосось');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 65,   price_quantity = 1000, price_unit = 'g',      shelf_life_days =   90 where id = public.seed_ingredient(hid, 'Креветки');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Оселедець');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 150,  price_unit = 'g',      shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Бекон');
 
   -- Grains, pasta, bread & dough
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Борошно');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 9,    price_quantity = 1000, price_unit = 'g'      where id = public.seed_ingredient(hid, 'Рис');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4.5,  price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Гречка');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Спагеті');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.6,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Хліб');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 8,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тортильї');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Тісто для піци');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 12,   price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Пельмені');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Норі');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 500,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Вівсяні пластівці');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Квасоля в томатному соусі');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3,    price_quantity = 1,    price_unit = 'kg',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Борошно');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 9,    price_quantity = 1000, price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Рис');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4.5,  price_quantity = 400,  price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Гречка');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 500,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Спагеті');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.6,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    4 where id = public.seed_ingredient(hid, 'Хліб');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 8,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Тортильї');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Тісто для піци');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 12,   price_quantity = 500,  price_unit = 'g',      shelf_life_days =   90 where id = public.seed_ingredient(hid, 'Пельмені');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces', shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Норі');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 500,  price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Вівсяні пластівці');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 400,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Квасоля в томатному соусі');
 
   -- Oils, vinegars & sauces
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 29,   price_quantity = 500,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Оливкова олія');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 9,    price_quantity = 1,    price_unit = 'l'      where id = public.seed_ingredient(hid, 'Олія');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 14,   price_quantity = 150,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Кунжутна олія');
-  update public.ingredients set stock_quantity = 0.2,  stock_unit = 'l',      price = 3,    price_quantity = 500,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Оцет');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 9,    price_quantity = 250,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 7,    price_quantity = 150,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Соєвий соус');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 4.5,  price_quantity = 500,  price_unit = 'ml'     where id = public.seed_ingredient(hid, 'Томатна пасата');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 29,   price_quantity = 500,  price_unit = 'ml',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Оливкова олія');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'l',      price = 9,    price_quantity = 1,    price_unit = 'l',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Олія');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 14,   price_quantity = 150,  price_unit = 'ml',     shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Кунжутна олія');
+  update public.ingredients set stock_quantity = 0.2,  stock_unit = 'l',      price = 3,    price_quantity = 500,  price_unit = 'ml',     shelf_life_days = null where id = public.seed_ingredient(hid, 'Оцет');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 9,    price_quantity = 250,  price_unit = 'ml',     shelf_life_days = null where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 7,    price_quantity = 150,  price_unit = 'ml',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Соєвий соус');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 4.5,  price_quantity = 500,  price_unit = 'ml',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Томатна пасата');
 
   -- Salt, sugar & spices
-  update public.ingredients set stock_quantity = 0.5,  stock_unit = 'kg',     price = 2,    price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Сіль');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3.5,  price_quantity = 1,    price_unit = 'kg'     where id = public.seed_ingredient(hid, 'Цукор');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3,    price_quantity = 20,   price_unit = 'g'      where id = public.seed_ingredient(hid, 'Чорний перець');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 20,   price_unit = 'g'      where id = public.seed_ingredient(hid, 'Копчена паприка');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 2.5,  price_quantity = 10,   price_unit = 'g'      where id = public.seed_ingredient(hid, 'Прованські трави');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 100,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Кунжут');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 8,    price_quantity = 200,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Насіння чіа');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 25,   price_quantity = 400,  price_unit = 'g'      where id = public.seed_ingredient(hid, 'Мед');
+  update public.ingredients set stock_quantity = 0.5,  stock_unit = 'kg',     price = 2,    price_quantity = 1,    price_unit = 'kg',     shelf_life_days = null where id = public.seed_ingredient(hid, 'Сіль');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3.5,  price_quantity = 1,    price_unit = 'kg',     shelf_life_days = null where id = public.seed_ingredient(hid, 'Цукор');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3,    price_quantity = 20,   price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Чорний перець');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 20,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Копчена паприка');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 2.5,  price_quantity = 10,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Прованські трави');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 100,  price_unit = 'g',      shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Кунжут');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 8,    price_quantity = 200,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Насіння чіа');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 25,   price_quantity = 400,  price_unit = 'g',      shelf_life_days = null where id = public.seed_ingredient(hid, 'Мед');
 
   -- Drinks & treats
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Пиво «Корона»');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3.5,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Пиво «Корона»');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
 
   -- Takeaway & eating out (price per person)
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 50,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Кебаб Jamra (порція)');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 125,  price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Ресторан (на 1 особу)');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 12,   price_quantity = 1,    price_unit = 'pieces' where id = public.seed_ingredient(hid, 'Салат Żabka');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 50,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    1 where id = public.seed_ingredient(hid, 'Кебаб Jamra (порція)');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 125,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days = null where id = public.seed_ingredient(hid, 'Ресторан (на 1 особу)');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 12,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Салат Żabka');
 
   ---------------------------------------------------------------------------
   -- Meal plan: a sample menu for this week and next (weeks start on Monday).

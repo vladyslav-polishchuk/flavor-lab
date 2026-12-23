@@ -33,28 +33,6 @@ function metaFor(unit: string | null | undefined): UnitMeta | null {
   return UNIT_META[key] ?? null
 }
 
-// Best-effort mapping of common unit spellings (multilingual) onto the canonical
-// codes. Used to normalize free-form units coming from the AI receipt parser.
-const UNIT_SYNONYMS: Record<string, UnitCode> = {
-  g: 'g', gram: 'g', grams: 'g', gr: 'g', 'г': 'g', 'гр': 'g',
-  kg: 'kg', kilogram: 'kg', kilograms: 'kg', 'кг': 'kg',
-  ml: 'ml', milliliter: 'ml', millilitre: 'ml', 'мл': 'ml',
-  l: 'l', liter: 'l', litre: 'l', liters: 'l', litres: 'l', 'л': 'l',
-  pieces: 'pieces', piece: 'pieces', pcs: 'pieces', pc: 'pieces', pack: 'pieces',
-  bottle: 'pieces', can: 'pieces', unit: 'pieces', 'шт': 'pieces', 'штука': 'pieces',
-  'szt': 'pieces',
-  tsp: 'tsp', teaspoon: 'tsp', 'ч.л.': 'tsp', 'ч. л.': 'tsp',
-  tbsp: 'tbsp', tablespoon: 'tbsp', 'ст.л.': 'tbsp', 'ст. л.': 'tbsp',
-}
-
-/** Normalize a free-form unit string to a canonical code, or `null` if unknown. */
-export function normalizeUnit(raw: string | null | undefined): UnitCode | null {
-  if (!raw) return null
-  const key = raw.trim().toLowerCase()
-  if ((UNIT_CODES as readonly string[]).includes(key)) return key as UnitCode
-  return UNIT_SYNONYMS[key] ?? null
-}
-
 /**
  * Convert a quantity from one unit to another on the merged scale. Returns
  * `null` when the quantity is missing/NaN, either unit is unknown, or the units

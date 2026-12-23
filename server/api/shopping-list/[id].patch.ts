@@ -88,7 +88,7 @@ async function syncStock(
     if (!ingredient) return
 
     // Default the stock unit to the item's unit when the ingredient has none
-    // yet (mirrors the cook / receipt stock behavior).
+    // yet (mirrors the cook stock behavior).
     const nextUnit = ingredient.stock_unit ?? item.unit ?? null
     const added = convertQuantity(qty, item.unit, nextUnit)
     // Incompatible units: still mark bought, but leave stock untouched.

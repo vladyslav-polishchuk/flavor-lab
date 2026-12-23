@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
     unit: string | null
   }>
 
-  // Decrement stock per line (read-modify-write, mirroring applyStock in db.ts).
+  // Decrement stock per line (read-modify-write).
   for (const line of lines) {
     if (
       !line.ingredient_id ||

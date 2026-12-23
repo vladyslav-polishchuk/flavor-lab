@@ -3,9 +3,10 @@ import { requireOwnerHouse } from '../../utils/house'
 import { ingredientCreateSchema } from '../../utils/schemas'
 import { INGREDIENT_COLUMNS, resolveIngredient, shapeIngredient } from '../../utils/ingredients'
 
-// Add/resolve an ingredient by name (owner only) and optionally set its stock
-// and/or price facets. Creating a recipe/receipt reference already creates the
-// row via resolveIngredient; this is the manual "add" from the Stock page.
+// Add/resolve an ingredient by name (owner only) and optionally set its stock,
+// price and shelf-life facets. Creating a recipe reference already
+// creates the row via resolveIngredient; this is the manual "New ingredient"
+// dialog on the Pantry page.
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
@@ -23,6 +24,7 @@ export default defineEventHandler(async (event) => {
     patch.price_quantity = body.priceQuantity
   }
   if (body.priceUnit !== undefined) patch.price_unit = body.priceUnit ?? null
+  if (body.shelfLifeDays !== undefined) patch.shelf_life_days = body.shelfLifeDays
 
   if (Object.keys(patch).length > 0) {
     const { error } = await client

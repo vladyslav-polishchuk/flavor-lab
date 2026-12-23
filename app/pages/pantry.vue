@@ -1,195 +1,254 @@
 <script setup lang="ts">
-// Combined Stock page: one row per house ingredient carrying both pantry stock
-// and its typical price (the ingredients catalog is the single source of truth).
-// There is intentionally no delete button — rows persist with the house.
-interface Ingredient {
-  id: string
-  name: string
-  stockQuantity: number
-  stockUnit: string | null
-  price: number | null
-  priceQuantity: number | null
-  priceUnit: string | null
-}
+// Pantry: one card per house ingredient carrying its stock, typical price and
+// shelf life (the ingredients catalog is the single source of truth). Cards
+// handle quick stock edits; the ingredient dialog creates new ingredients and
+// edits price / shelf life. There is intentionally no delete button — rows
+// persist with the house.
+import { shelfLifeBucket, type PantryIngredient, type ShelfLifeBucket } from '~/utils/pantry'
 
-import type { DataTableColumn } from '~/components/DataTable.vue'
-
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { canEdit } = useHouse()
-const { currency, format } = useCurrency()
-const { unitLabel, unitOptions } = useUnits()
-// `deep: true` is required: this page edits row properties in place (stock +/-,
-// price, units) and intentionally avoids refresh() to keep input focus. Nuxt's
-// default shallow data ref wouldn't react to those nested mutations, so the
-// table would only update on a full reload.
-const { data: items, pending, refresh } = await useFetch<Ingredient[]>('/api/ingredients', {
+const { unitOptions } = useUnits()
+// `deep: true` is required: cards edit stock in place and we intentionally
+// avoid refresh() to keep input focus. Nuxt's default shallow data ref wouldn't
+// react to those nested mutations.
+const { data: items, pending } = await useFetch<PantryIngredient[]>('/api/ingredients', {
   default: () => [],
   deep: true,
 })
 
-const newItem = reactive({ name: '', quantity: 1, unit: '', price: null as number | null, priceQuantity: 1, priceUnit: '' })
-const saving = ref(false)
 const errorMsg = ref('')
 
-// Normalize an optional numeric price: empty/NaN clears it (null).
-function toPrice(value: number | null): number | null {
-  return value === null || value === undefined || Number.isNaN(value) ? null : Number(value)
-}
+// --- Stock edits from cards (debounced, saved silently) ---
 
-async function addItem() {
-  if (!newItem.name.trim()) return
-  errorMsg.value = ''
-  saving.value = true
-  try {
-    await $fetch('/api/ingredients', {
-      method: 'POST',
-      body: {
-        name: newItem.name.trim(),
-        stockQuantity: Number(newItem.quantity) || 0,
-        stockUnit: newItem.unit.trim() || null,
-        price: toPrice(newItem.price),
-        priceQuantity: Number(newItem.priceQuantity) > 0 ? Number(newItem.priceQuantity) : 1,
-        priceUnit: newItem.priceUnit.trim() || null,
-      },
-    })
-    newItem.name = ''
-    newItem.quantity = 1
-    newItem.unit = ''
-    newItem.price = null
-    newItem.priceQuantity = 1
-    newItem.priceUnit = ''
-    await refresh()
-  } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || t('pantry.couldNotAdd')
-  } finally {
-    saving.value = false
-  }
-}
-
-// Send the current stock + price facets for a single row. This mutates only the
-// server; the local `items` array is already the source of truth (bound via
-// v-model / adjusted in place), so we deliberately do NOT call refresh() here —
-// that would re-fetch and re-render the whole table, dropping input focus.
-async function save(item: Ingredient) {
+// Send only the stock facets: price and shelf life are owned by the dialog, so
+// a late debounced save can never overwrite what was just saved there.
+async function saveStock(item: PantryIngredient) {
   try {
     await $fetch(`/api/ingredients/${item.id}`, {
       method: 'PATCH',
       body: {
         stockQuantity: Math.max(0, Number(item.stockQuantity) || 0),
-        stockUnit: item.stockUnit?.trim() ? item.stockUnit.trim() : null,
-        price: toPrice(item.price),
-        priceQuantity: Number(item.priceQuantity) > 0 ? Number(item.priceQuantity) : 1,
-        priceUnit: item.priceUnit?.trim() ? item.priceUnit.trim() : null,
+        stockUnit: item.stockUnit || null,
       },
     })
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.message || t('common.somethingWrong')
+    errorMsg.value = err?.data?.statusMessage || err?.statusMessage || err?.message || t('common.somethingWrong')
   }
 }
 
-// Per-row debounce: rapid edits (typing a price, tapping +/-) coalesce into a
-// single silent request instead of one-per-keystroke with a full reload.
+// Per-item debounce: rapid taps on +/- coalesce into a single request.
 const saveTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
-function scheduleSave(item: Ingredient) {
+function scheduleSave(item: PantryIngredient) {
   errorMsg.value = ''
-  const pending = saveTimers.get(item.id)
-  if (pending) clearTimeout(pending)
+  const timer = saveTimers.get(item.id)
+  if (timer) clearTimeout(timer)
   saveTimers.set(
     item.id,
     setTimeout(() => {
       saveTimers.delete(item.id)
-      void save(item)
+      void saveStock(item)
     }, 500),
   )
 }
 
-// Flush any pending debounced saves so nothing is lost on navigation/unmount.
+/** Send a pending debounced save right away (if any). */
+function flushSave(id: string) {
+  const timer = saveTimers.get(id)
+  if (!timer) return
+  clearTimeout(timer)
+  saveTimers.delete(id)
+  const item = items.value.find((i) => i.id === id)
+  if (item) void saveStock(item)
+}
+
+// Flush pending saves so nothing is lost on navigation/unmount.
 onBeforeUnmount(() => {
-  for (const [id, timer] of saveTimers) {
-    clearTimeout(timer)
-    const item = items.value.find((i) => i.id === id)
-    if (item) void save(item)
-  }
-  saveTimers.clear()
+  for (const id of [...saveTimers.keys()]) flushSave(id)
 })
 
-function adjust(item: Ingredient, delta: number) {
-  item.stockQuantity = Math.max(0, Number(item.stockQuantity) + delta)
+function adjust(item: PantryIngredient, delta: number) {
+  // Round away float noise (0.1 + 0.2) from fractional stock.
+  item.stockQuantity = Math.max(0, Math.round((Number(item.stockQuantity) + delta) * 1000) / 1000)
   scheduleSave(item)
 }
 
-// --- Filtering (owned here; DataTable owns sorting) ---
+function setQuantity(item: PantryIngredient, value: number) {
+  item.stockQuantity = value
+  scheduleSave(item)
+}
+
+function setUnit(item: PantryIngredient, unit: string | null) {
+  item.stockUnit = unit
+  scheduleSave(item)
+}
+
+// --- Create / edit dialog ---
+
+const dialogOpen = ref(false)
+const editingId = ref<string | null>(null)
+const editing = computed(() => items.value.find((i) => i.id === editingId.value) ?? null)
+
+function openCreate() {
+  editingId.value = null
+  dialogOpen.value = true
+}
+
+function openEdit(id: string) {
+  // The dialog loads the item's current values; make sure a pending card edit
+  // reaches the server first so the two can't race.
+  flushSave(id)
+  editingId.value = id
+  dialogOpen.value = true
+}
+
+function closeDialog() {
+  dialogOpen.value = false
+}
+
+// Briefly ring the card that was just added/edited so it's easy to spot.
+const highlightId = ref<string | null>(null)
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(highlightTimer))
+
+async function onSaved(saved: PantryIngredient) {
+  const existing = items.value.find((i) => i.id === saved.id)
+  if (existing) Object.assign(existing, saved)
+  else items.value.push(saved)
+  dialogOpen.value = false
+
+  highlightId.value = saved.id
+  clearTimeout(highlightTimer)
+  highlightTimer = setTimeout(() => (highlightId.value = null), 2000)
+  await nextTick()
+  document.getElementById(`pantry-${saved.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+// --- Filters & sorting ---
+
+type StockFilter = 'all' | 'in' | 'out'
+type PriceFilter = 'all' | 'priced' | 'unpriced'
+type SortKey = 'name-asc' | 'name-desc' | 'in-stock' | 'shelf-asc' | 'shelf-desc' | 'newest'
+
 const search = ref('')
+const stockFilter = ref<StockFilter>('all')
+const shelfFilter = ref<'all' | ShelfLifeBucket>('all')
+const priceFilter = ref<PriceFilter>('all')
 // '' = all units, 'none' = items without a stock unit, otherwise a unit code.
 const unitFilter = ref('')
+const sortKey = ref<SortKey>('name-asc')
+// The selects are collapsed behind a toggle on phones to keep the list in view.
+const showFilters = ref(false)
 
-const filteredItems = computed(() => {
+const activeFilterCount = computed(
+  () =>
+    [shelfFilter.value !== 'all', priceFilter.value !== 'all', unitFilter.value !== '', sortKey.value !== 'name-asc'].filter(
+      Boolean,
+    ).length,
+)
+const anyFilter = computed(
+  () => search.value.trim() !== '' || stockFilter.value !== 'all' || activeFilterCount.value > 0,
+)
+
+function resetFilters() {
+  search.value = ''
+  stockFilter.value = 'all'
+  shelfFilter.value = 'all'
+  priceFilter.value = 'all'
+  unitFilter.value = ''
+  sortKey.value = 'name-asc'
+}
+
+// Everything except the stock filter, so the stock chips can show live counts.
+const baseFiltered = computed(() => {
   const q = search.value.trim().toLowerCase()
-  const unit = unitFilter.value
   return items.value.filter((it) => {
     if (q && !it.name.toLowerCase().includes(q)) return false
-    if (unit === 'none' && it.stockUnit) return false
-    if (unit && unit !== 'none' && it.stockUnit !== unit) return false
+    if (shelfFilter.value !== 'all' && shelfLifeBucket(it.shelfLifeDays) !== shelfFilter.value) return false
+    if (priceFilter.value === 'priced' && it.price === null) return false
+    if (priceFilter.value === 'unpriced' && it.price !== null) return false
+    if (unitFilter.value === 'none' && it.stockUnit) return false
+    if (unitFilter.value && unitFilter.value !== 'none' && it.stockUnit !== unitFilter.value) return false
     return true
   })
 })
 
-const columns = computed<DataTableColumn<Ingredient>[]>(() => [
-  { key: 'name', label: t('common.name'), sortable: true, sortAccessor: (r) => r.name.toLowerCase() },
-  { key: 'stock', label: t('pantry.stockLabel'), sortable: true, sortAccessor: (r) => r.stockQuantity },
-  {
-    key: 'price',
-    label: t('prices.priceLabel', { currency: currency.value }),
-    sortable: true,
-    sortAccessor: (r) => r.price,
-  },
+const stockCounts = computed(() => {
+  const inStock = baseFiltered.value.filter((i) => i.stockQuantity > 0).length
+  return { all: baseFiltered.value.length, in: inStock, out: baseFiltered.value.length - inStock }
+})
+
+const stockTabs = computed(() => [
+  { value: 'all' as const, label: t('pantry.stockAll'), count: stockCounts.value.all },
+  { value: 'in' as const, label: t('pantry.stockIn'), count: stockCounts.value.in },
+  { value: 'out' as const, label: t('pantry.stockOut'), count: stockCounts.value.out },
+])
+
+const visibleItems = computed(() => {
+  const list = baseFiltered.value.filter((it) =>
+    stockFilter.value === 'in' ? it.stockQuantity > 0 : stockFilter.value === 'out' ? it.stockQuantity <= 0 : true,
+  )
+  const collator = new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true })
+  const byName = (a: PantryIngredient, b: PantryIngredient) => collator.compare(a.name, b.name)
+  // Items without a shelf life always go last, whichever direction.
+  const byShelf = (a: PantryIngredient, b: PantryIngredient, dir: 1 | -1) => {
+    if (a.shelfLifeDays === null || b.shelfLifeDays === null) {
+      return a.shelfLifeDays === b.shelfLifeDays ? byName(a, b) : a.shelfLifeDays === null ? 1 : -1
+    }
+    return (a.shelfLifeDays - b.shelfLifeDays) * dir || byName(a, b)
+  }
+
+  const sorters: Record<SortKey, (a: PantryIngredient, b: PantryIngredient) => number> = {
+    'name-asc': byName,
+    'name-desc': (a, b) => byName(b, a),
+    'in-stock': (a, b) => Number(b.stockQuantity > 0) - Number(a.stockQuantity > 0) || byName(a, b),
+    'shelf-asc': (a, b) => byShelf(a, b, 1),
+    'shelf-desc': (a, b) => byShelf(a, b, -1),
+    newest: (a, b) => b.createdAt.localeCompare(a.createdAt) || byName(a, b),
+  }
+  return [...list].sort(sorters[sortKey.value])
+})
+
+const sortOptions = computed(() => [
+  { value: 'name-asc', label: t('pantry.sortNameAsc') },
+  { value: 'name-desc', label: t('pantry.sortNameDesc') },
+  { value: 'in-stock', label: t('pantry.sortInStock') },
+  { value: 'shelf-asc', label: t('pantry.sortShelfAsc') },
+  { value: 'shelf-desc', label: t('pantry.sortShelfDesc') },
+  { value: 'newest', label: t('pantry.sortNewest') },
+])
+
+const shelfOptions = computed(() => [
+  { value: 'all', label: t('pantry.shelfAny') },
+  { value: 'short', label: t('pantry.shelfShort') },
+  { value: 'medium', label: t('pantry.shelfMedium') },
+  { value: 'long', label: t('pantry.shelfLong') },
+  { value: 'unset', label: t('pantry.shelfUnset') },
+])
+
+const priceOptions = computed(() => [
+  { value: 'all', label: t('pantry.priceAny') },
+  { value: 'priced', label: t('pantry.priced') },
+  { value: 'unpriced', label: t('pantry.unpriced') },
 ])
 </script>
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">{{ t('pantry.title') }}</h1>
-      <p class="mt-1 text-slate-500">{{ t('pantry.subtitle') }}</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">{{ t('pantry.title') }}</h1>
+        <p class="mt-1 text-slate-500">{{ t('pantry.subtitle') }}</p>
+      </div>
+      <button v-if="canEdit" type="button" class="btn-primary" @click="openCreate">
+        + {{ t('pantry.newIngredient') }}
+      </button>
     </div>
 
     <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
       {{ t('house.viewerReadonly') }}
     </p>
-
-    <form v-if="canEdit" class="card flex flex-wrap items-end gap-2" @submit.prevent="addItem">
-      <div class="flex-1 min-w-[10rem]">
-        <label class="label" for="name">{{ t('pantry.itemLabel') }}</label>
-        <input id="name" v-model="newItem.name" class="input" :placeholder="t('pantry.itemPlaceholder')" />
-      </div>
-      <div class="w-20">
-        <label class="label" for="qty">{{ t('common.qty') }}</label>
-        <input id="qty" v-model.number="newItem.quantity" type="number" step="any" min="0" class="input" />
-      </div>
-      <div class="w-24">
-        <label class="label" for="unit">{{ t('common.unit') }}</label>
-        <UnitInput v-model="newItem.unit" input-id="unit" :placeholder="t('pantry.unitPlaceholder')" />
-      </div>
-      <div class="w-28">
-        <label class="label" for="price">{{ t('prices.priceLabel', { currency }) }}</label>
-        <div class="relative">
-          <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-xs font-medium text-slate-400">
-            {{ currency }}
-          </span>
-          <input id="price" v-model.number="newItem.price" type="number" step="any" min="0" class="input pl-11" :placeholder="t('prices.pricePlaceholder')" />
-        </div>
-      </div>
-      <div class="w-16">
-        <label class="label" for="per">{{ t('prices.perQty') }}</label>
-        <input id="per" v-model.number="newItem.priceQuantity" type="number" step="any" min="0" class="input" />
-      </div>
-      <div class="w-24">
-        <label class="label" for="price-unit">{{ t('common.unit') }}</label>
-        <UnitInput v-model="newItem.priceUnit" input-id="price-unit" :placeholder="t('recipeForm.unitPlaceholder')" />
-      </div>
-      <button type="submit" class="btn-primary" :disabled="saving || !newItem.name.trim()">{{ t('common.add') }}</button>
-    </form>
 
     <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
@@ -198,88 +257,133 @@ const columns = computed<DataTableColumn<Ingredient>[]>(() => [
     <div v-else-if="items.length === 0" class="card text-center text-slate-500">
       <div class="text-4xl">🥫</div>
       <p class="mt-2">{{ t('pantry.empty') }}</p>
+      <button v-if="canEdit" type="button" class="btn-primary mt-4" @click="openCreate">
+        + {{ t('pantry.newIngredient') }}
+      </button>
     </div>
 
     <template v-else>
-      <!-- Filter toolbar -->
-      <div class="flex flex-wrap items-end gap-2">
-        <div class="flex-1 min-w-[12rem]">
-          <label class="label" for="search">{{ t('pantry.searchLabel') }}</label>
-          <input id="search" v-model="search" class="input" :placeholder="t('pantry.searchPlaceholder')" />
+      <!-- Filter & sort panel -->
+      <section class="card space-y-3 p-4" :aria-label="t('pantry.filtersToggle')">
+        <div class="flex gap-2">
+          <input
+            v-model="search"
+            type="search"
+            class="input"
+            :placeholder="t('pantry.searchPlaceholder')"
+            :aria-label="t('pantry.searchLabel')"
+          />
+          <button
+            type="button"
+            class="btn-secondary shrink-0 px-3 sm:hidden"
+            :aria-expanded="showFilters"
+            aria-controls="pantry-filters"
+            @click="showFilters = !showFilters"
+          >
+            ⚙️
+            <span v-if="activeFilterCount" class="rounded-full bg-emerald-600 px-1.5 text-xs text-white">
+              {{ activeFilterCount }}
+            </span>
+            <span class="sr-only">{{ t('pantry.filtersToggle') }}</span>
+          </button>
         </div>
-        <div class="w-40">
-          <label class="label" for="unit-filter">{{ t('pantry.filterUnit') }}</label>
-          <select id="unit-filter" v-model="unitFilter" class="input">
-            <option value="">{{ t('pantry.allUnits') }}</option>
-            <option value="none">{{ t('pantry.noUnit') }}</option>
-            <option v-for="u in unitOptions" :key="u.code" :value="u.code">{{ u.label }}</option>
-          </select>
+
+        <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="radiogroup" :aria-label="t('pantry.stockLabel')">
+          <button
+            v-for="tab in stockTabs"
+            :key="tab.value"
+            type="button"
+            role="radio"
+            :aria-checked="stockFilter === tab.value"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition"
+            :class="
+              stockFilter === tab.value
+                ? 'bg-emerald-600 text-white ring-emerald-600'
+                : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-100'
+            "
+            @click="stockFilter = tab.value"
+          >
+            {{ tab.label }}
+            <span class="tabular-nums" :class="stockFilter === tab.value ? 'text-emerald-100' : 'text-slate-400'">
+              {{ tab.count }}
+            </span>
+          </button>
         </div>
+
+        <div
+          id="pantry-filters"
+          class="grid-cols-2 gap-2 sm:grid sm:grid-cols-4"
+          :class="showFilters ? 'grid' : 'hidden'"
+        >
+          <div>
+            <label class="label text-xs" for="pantry-sort">{{ t('pantry.sortLabel') }}</label>
+            <select id="pantry-sort" v-model="sortKey" class="input">
+              <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="label text-xs" for="pantry-shelf">{{ t('pantry.filterShelf') }}</label>
+            <select id="pantry-shelf" v-model="shelfFilter" class="input">
+              <option v-for="o in shelfOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="label text-xs" for="pantry-price">{{ t('pantry.filterPrice') }}</label>
+            <select id="pantry-price" v-model="priceFilter" class="input">
+              <option v-for="o in priceOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="label text-xs" for="pantry-unit">{{ t('pantry.filterUnit') }}</label>
+            <select id="pantry-unit" v-model="unitFilter" class="input">
+              <option value="">{{ t('pantry.allUnits') }}</option>
+              <option value="none">{{ t('pantry.noUnit') }}</option>
+              <option v-for="u in unitOptions" :key="u.code" :value="u.code">{{ u.label }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-sm text-slate-500">
+          <span>{{ t('pantry.showing', { shown: visibleItems.length, total: items.length }) }}</span>
+          <button
+            v-if="anyFilter"
+            type="button"
+            class="font-medium text-emerald-700 hover:text-emerald-800"
+            @click="resetFilters"
+          >
+            {{ t('pantry.resetFilters') }}
+          </button>
+        </div>
+      </section>
+
+      <div v-if="visibleItems.length === 0" class="card text-center text-slate-500">
+        {{ t('pantry.noMatches') }}
       </div>
 
-      <DataTable
-        :columns="columns"
-        :rows="filteredItems"
-        row-key="id"
-        initial-sort-key="name"
-        :empty-text="t('pantry.noMatches')"
-      >
-        <template #cell-name="{ row }">
-          <span class="font-medium text-slate-800">{{ row.name }}</span>
-        </template>
-
-        <template #cell-stock="{ row }">
-          <div class="flex items-center gap-2">
-            <template v-if="canEdit">
-              <button class="btn-secondary px-2 py-1" @click="adjust(row, -1)">−</button>
-              <span class="w-10 text-center tabular-nums">{{ row.stockQuantity }}</span>
-              <button class="btn-secondary px-2 py-1" @click="adjust(row, 1)">+</button>
-              <div class="w-24">
-                <UnitInput v-model="row.stockUnit" :input-id="`stock-unit-${row.id}`" @change="scheduleSave(row)" />
-              </div>
-            </template>
-            <span v-else class="tabular-nums">
-              {{ row.stockQuantity }} <span class="text-slate-400">{{ unitLabel(row.stockUnit) }}</span>
-            </span>
-          </div>
-        </template>
-
-        <template #cell-price="{ row }">
-          <div v-if="canEdit" class="flex items-center gap-2">
-            <div class="relative w-28">
-              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-xs font-medium text-slate-400">
-                {{ currency }}
-              </span>
-              <input
-                v-model.number="row.price"
-                type="number"
-                step="any"
-                min="0"
-                class="input pl-11"
-                :placeholder="t('prices.pricePlaceholder')"
-                @input="scheduleSave(row)"
-              />
-            </div>
-            <span class="text-slate-400">/</span>
-            <div class="w-16">
-              <input
-                v-model.number="row.priceQuantity"
-                type="number"
-                step="any"
-                min="0"
-                class="input"
-                @input="scheduleSave(row)"
-              />
-            </div>
-            <div class="w-24">
-              <UnitInput v-model="row.priceUnit" :input-id="`price-unit-${row.id}`" @change="scheduleSave(row)" />
-            </div>
-          </div>
-          <span v-else-if="row.price !== null" class="text-slate-500">
-            {{ format(row.price) }} / {{ row.priceQuantity }} {{ unitLabel(row.priceUnit) }}
-          </span>
-        </template>
-      </DataTable>
+      <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <PantryCard
+          v-for="item in visibleItems"
+          :id="`pantry-${item.id}`"
+          :key="item.id"
+          :item="item"
+          :can-edit="canEdit"
+          :highlighted="highlightId === item.id"
+          @adjust="adjust(item, $event)"
+          @set-quantity="setQuantity(item, $event)"
+          @set-unit="setUnit(item, $event)"
+          @edit="openEdit(item.id)"
+        />
+      </div>
     </template>
+
+    <IngredientDialog
+      v-if="canEdit"
+      :open="dialogOpen"
+      :ingredient="editing"
+      :existing="items"
+      @close="closeDialog"
+      @saved="onSaved"
+      @edit-existing="openEdit"
+    />
   </div>
 </template>

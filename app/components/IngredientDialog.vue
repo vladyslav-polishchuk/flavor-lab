@@ -1,0 +1,325 @@
+<script setup lang="ts">
+import {
+  MAX_SHELF_LIFE_DAYS,
+  SHELF_LIFE_PERIODS,
+  splitShelfLife,
+  type PantryIngredient,
+  type ShelfLifePeriod,
+} from '~/utils/pantry'
+
+// Create a new ingredient, or edit an existing one's stock, price and shelf
+// life. `ingredient` null = create mode. Ingredients are matched by name
+// (case-insensitive) server-side, so in create mode we warn about an existing
+// name up front and offer to edit that one instead of silently merging.
+const props = defineProps<{
+  open: boolean
+  ingredient: PantryIngredient | null
+  existing: PantryIngredient[]
+}>()
+
+const emit = defineEmits<{
+  close: []
+  saved: [ingredient: PantryIngredient]
+  editExisting: [id: string]
+}>()
+
+const { t } = useI18n()
+const { currency } = useCurrency()
+const { formatShelfLife, periodOptions } = useShelfLife()
+
+const isEdit = computed(() => props.ingredient !== null)
+
+const form = reactive({
+  name: '',
+  stockQuantity: 0 as number | null,
+  stockUnit: '',
+  price: null as number | null,
+  priceQuantity: 1 as number | null,
+  priceUnit: '',
+  shelfValue: null as number | null,
+  shelfPeriod: 'days' as ShelfLifePeriod,
+})
+const saving = ref(false)
+const errorMsg = ref('')
+const nameInput = ref<HTMLInputElement | null>(null)
+
+// Quick picks for the most common shelf lives (in days).
+const SHELF_PRESETS = [3, 7, 14, 30, 90, 365]
+
+function reset() {
+  const ing = props.ingredient
+  const shelf = ing?.shelfLifeDays ? splitShelfLife(ing.shelfLifeDays) : null
+  Object.assign(form, {
+    name: ing?.name ?? '',
+    stockQuantity: ing?.stockQuantity ?? 0,
+    stockUnit: ing?.stockUnit ?? '',
+    price: ing?.price ?? null,
+    priceQuantity: ing?.priceQuantity ?? 1,
+    priceUnit: ing?.priceUnit ?? '',
+    shelfValue: shelf?.value ?? null,
+    shelfPeriod: shelf?.period ?? 'days',
+  })
+  errorMsg.value = ''
+}
+
+watch(
+  () => [props.open, props.ingredient?.id],
+  async ([open]) => {
+    if (!open) return
+    reset()
+    await nextTick()
+    if (!isEdit.value) nameInput.value?.focus()
+  },
+  { immediate: true },
+)
+
+// Existing ingredient with the same name (create mode only).
+const duplicate = computed(() => {
+  if (isEdit.value) return null
+  const name = form.name.trim().toLowerCase()
+  if (!name) return null
+  return props.existing.find((i) => i.name.toLowerCase() === name) ?? null
+})
+
+// Shelf life in days, or null when left empty. NaN = invalid input.
+const shelfLifeDays = computed<number | null>(() => {
+  const v = form.shelfValue
+  if (v === null || v === undefined || (v as unknown) === '') return null
+  if (!Number.isFinite(v) || v <= 0) return Number.NaN
+  return Math.max(1, Math.round(v * SHELF_LIFE_PERIODS[form.shelfPeriod]))
+})
+
+const shelfError = computed(() => {
+  const days = shelfLifeDays.value
+  if (days === null) return ''
+  if (Number.isNaN(days)) return t('pantry.shelfInvalid')
+  if (days > MAX_SHELF_LIFE_DAYS) return t('pantry.shelfTooLong')
+  return ''
+})
+
+function pickPreset(days: number) {
+  const { value, period } = splitShelfLife(days)
+  form.shelfValue = value
+  form.shelfPeriod = period
+}
+
+function clearShelfLife() {
+  form.shelfValue = null
+}
+
+const canSubmit = computed(
+  () => !saving.value && !shelfError.value && (isEdit.value || (form.name.trim() !== '' && !duplicate.value)),
+)
+
+/** Empty / NaN number inputs become null. */
+function num(value: number | null): number | null {
+  return value === null || value === undefined || (value as unknown) === '' || Number.isNaN(value)
+    ? null
+    : Number(value)
+}
+
+async function submit() {
+  if (!canSubmit.value) return
+  errorMsg.value = ''
+  saving.value = true
+  const body = {
+    stockQuantity: Math.max(0, num(form.stockQuantity) ?? 0),
+    stockUnit: form.stockUnit || null,
+    price: num(form.price),
+    priceQuantity: (num(form.priceQuantity) ?? 0) > 0 ? num(form.priceQuantity) : 1,
+    priceUnit: form.priceUnit || null,
+    shelfLifeDays: shelfLifeDays.value,
+  }
+  try {
+    const saved = isEdit.value
+      ? await $fetch<PantryIngredient>(`/api/ingredients/${props.ingredient!.id}`, { method: 'PATCH', body })
+      : await $fetch<PantryIngredient>('/api/ingredients', {
+          method: 'POST',
+          body: { name: form.name.trim(), ...body },
+        })
+    emit('saved', saved)
+  } catch (err: any) {
+    errorMsg.value =
+      err?.data?.statusMessage || err?.statusMessage || err?.message || t(isEdit.value ? 'common.somethingWrong' : 'pantry.couldNotAdd')
+  } finally {
+    saving.value = false
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (props.open && event.key === 'Escape') emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+
+const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantry.newIngredient')))
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      @click.self="emit('close')"
+    >
+      <form
+        role="dialog"
+        aria-modal="true"
+        :aria-label="heading"
+        class="flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        @submit.prevent="submit"
+      >
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div class="min-w-0">
+            <h2 class="break-words font-semibold text-slate-900">{{ heading }}</h2>
+            <p class="text-sm text-slate-500">
+              {{ isEdit ? t('pantry.dialogEditSubtitle') : t('pantry.dialogNewSubtitle') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            :aria-label="t('common.cancel')"
+            @click="emit('close')"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <!-- Name (create only: renaming isn't supported) -->
+          <div v-if="!isEdit">
+            <label class="label" for="ing-name">{{ t('common.name') }}</label>
+            <input
+              id="ing-name"
+              ref="nameInput"
+              v-model="form.name"
+              class="input"
+              maxlength="200"
+              autocomplete="off"
+              :placeholder="t('pantry.itemPlaceholder')"
+            />
+            <p v-if="duplicate" class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-amber-700">
+              {{ t('pantry.alreadyExists', { name: duplicate.name }) }}
+              <button
+                type="button"
+                class="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
+                @click="emit('editExisting', duplicate.id)"
+              >
+                {{ t('pantry.editExisting') }}
+              </button>
+            </p>
+          </div>
+
+          <!-- Stock -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionStock') }}</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <input
+                v-model.number="form.stockQuantity"
+                type="number"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                class="input"
+                :aria-label="t('common.qty')"
+              />
+              <UnitInput v-model="form.stockUnit" input-id="ing-stock-unit" :aria-label="t('common.unit')" />
+            </div>
+          </fieldset>
+
+          <!-- Typical price -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionPrice') }}</legend>
+            <div class="grid grid-cols-[1fr_auto_4.5rem_1fr] items-center gap-2">
+              <div class="relative">
+                <span
+                  class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-xs font-medium text-slate-400"
+                >
+                  {{ currency }}
+                </span>
+                <input
+                  v-model.number="form.price"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  class="input pl-11"
+                  :placeholder="t('prices.pricePlaceholder')"
+                  :aria-label="t('prices.priceLabel', { currency })"
+                />
+              </div>
+              <span class="text-sm text-slate-400">{{ t('prices.perQty') }}</span>
+              <input
+                v-model.number="form.priceQuantity"
+                type="number"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                class="input"
+                :aria-label="t('common.qty')"
+              />
+              <UnitInput v-model="form.priceUnit" input-id="ing-price-unit" :aria-label="t('common.unit')" />
+            </div>
+          </fieldset>
+
+          <!-- Shelf life -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionShelf') }}</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <input
+                v-model.number="form.shelfValue"
+                type="number"
+                inputmode="numeric"
+                step="any"
+                min="0"
+                class="input"
+                :placeholder="t('pantry.shelfPlaceholder')"
+                :aria-label="t('pantry.sectionShelf')"
+              />
+              <select v-model="form.shelfPeriod" class="input" :aria-label="t('common.unit')">
+                <option v-for="p in periodOptions" :key="p.value" :value="p.value">{{ p.label }}</option>
+              </select>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <button
+                v-for="days in SHELF_PRESETS"
+                :key="days"
+                type="button"
+                class="rounded-full px-3 py-1 text-sm ring-1 ring-inset transition"
+                :class="
+                  shelfLifeDays === days
+                    ? 'bg-emerald-600 text-white ring-emerald-600'
+                    : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-100'
+                "
+                @click="pickPreset(days)"
+              >
+                {{ formatShelfLife(days) }}
+              </button>
+              <button
+                v-if="shelfLifeDays !== null"
+                type="button"
+                class="rounded-full px-3 py-1 text-sm text-slate-500 hover:bg-slate-100"
+                @click="clearShelfLife"
+              >
+                ✕ {{ t('pantry.shelfClear') }}
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs" :class="shelfError ? 'text-red-600' : 'text-slate-500'">
+              {{ shelfError || t('pantry.shelfHint') }}
+            </p>
+          </fieldset>
+
+          <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+          <button type="button" class="btn-secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
+          <button type="submit" class="btn-primary" :disabled="!canSubmit">
+            {{ saving ? t('common.saving') : isEdit ? t('pantry.save') : t('pantry.create') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </Teleport>
+</template>

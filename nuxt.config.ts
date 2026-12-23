@@ -42,10 +42,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // Server-only secrets. Populated from NUXT_GEMINI_API_KEY / NUXT_GEMINI_MODEL.
+    // Server-only secrets. Populated from NUXT_GEMINI_API_KEY / NUXT_GEMINI_IMAGE_MODEL.
     // Never exposed to the client because they live outside `public`.
     geminiApiKey: '',
-    geminiModel: 'gemini-2.5-flash',
     geminiImageModel: 'gemini-2.5-flash-image',
   },
 
@@ -55,7 +54,7 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Recipes, pantry stock and AI receipt scanning.' },
+        { name: 'description', content: 'Recipes, meal plans, pantry stock and smart shopping lists.' },
       ],
     },
   },

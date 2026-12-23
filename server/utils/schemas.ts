@@ -44,8 +44,13 @@ export const generateImageSchema = z.object({
   description: z.string().trim().min(1, 'Add a description first').max(2000),
 })
 
+// Roughly how many days a product stays fresh after buying (null = keeps
+// indefinitely / not specified). Capped at 10 years. Mirrors the DB check on
+// `ingredients.shelf_life_days`.
+export const shelfLifeDaysSchema = z.number().int().min(1).max(3650).nullable().optional()
+
 // Combined ingredient catalog (stock + price live on the ingredient row).
-// Create/resolve by name and optionally set stock and/or price facets.
+// Create/resolve by name and optionally set stock, price and shelf-life facets.
 export const ingredientCreateSchema = z.object({
   name: z.string().trim().min(1, 'Ingredient name is required').max(200),
   stockQuantity: z.number().nonnegative().nullable().optional(),
@@ -53,9 +58,10 @@ export const ingredientCreateSchema = z.object({
   price: z.number().nonnegative().nullable().optional(),
   priceQuantity: z.number().positive().nullable().optional(),
   priceUnit: unitSchema,
+  shelfLifeDays: shelfLifeDaysSchema,
 })
 
-// Partial update of an existing ingredient's stock and/or price facets.
+// Partial update of an existing ingredient's stock, price and/or shelf life.
 export const ingredientPatchSchema = z
   .object({
     stockQuantity: z.number().nonnegative().optional(),
@@ -63,6 +69,7 @@ export const ingredientPatchSchema = z
     price: z.number().nonnegative().nullable().optional(),
     priceQuantity: z.number().positive().optional(),
     priceUnit: unitSchema,
+    shelfLifeDays: shelfLifeDaysSchema,
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
 
@@ -142,17 +149,6 @@ function daySpan(from: string, to: string) {
   return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1
 }
 
-// Parsed receipt items coming back from the AI / confirmed by the user.
-export const receiptItemSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  quantity: z.number().nonnegative().nullable().optional(),
-  unit: unitSchema,
-})
-
-export const confirmReceiptSchema = z.object({
-  items: z.array(receiptItemSchema).min(1).max(200),
-})
-
 // Ingredient price catalog -----------------------------------------------
 
 // Currencies the app supports. Keep in sync with the client-side list in
@@ -197,4 +193,3 @@ export const updateMemberRoleSchema = z.object({
 })
 
 export type Ingredient = z.infer<typeof ingredientSchema>
-export type ReceiptItem = z.infer<typeof receiptItemSchema>
