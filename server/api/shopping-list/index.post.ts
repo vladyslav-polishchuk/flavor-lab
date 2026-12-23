@@ -2,6 +2,7 @@ import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { resolveIngredient } from '../../utils/ingredients'
 import { shoppingItemCreateSchema } from '../../utils/schemas'
+import { packOf } from '../../utils/purchase'
 
 /**
  * Manually add an item to the shopping list.
@@ -12,6 +13,9 @@ import { shoppingItemCreateSchema } from '../../utils/schemas'
  *
  * Manual items are tagged `source = 'manual'` so they survive list regeneration
  * (which only replaces `source = 'recipe'` rows).
+ *
+ * Without a quantity, an ingredient sold in packs defaults to one pack ("olive
+ * oil" → 1 × 500 ml), so it is priced and added to stock when checked.
  */
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -21,13 +25,26 @@ export default defineEventHandler(async (event) => {
 
   const ingredientId = await resolveIngredient(client, house.id, body.name)
 
+  let amount: { quantity: number | null; unit: string | null } = { quantity: body.quantity ?? null, unit: body.unit ?? null }
+  if (amount.quantity === null) {
+    const { data: ing, error: ingErr } = await client
+      .from('ingredients')
+      .select('pack_quantity, pack_unit')
+      .eq('id', ingredientId)
+      .eq('house_id', house.id)
+      .maybeSingle()
+    if (ingErr) throw createError({ statusCode: 500, statusMessage: ingErr.message })
+    const pack = packOf(ing)
+    if (pack) amount = pack
+  }
+
   const { data, error } = await client
     .from('shopping_list_items')
     .insert({
       house_id: house.id,
       ingredient_id: ingredientId,
-      quantity: body.quantity ?? null,
-      unit: body.unit ?? null,
+      quantity: amount.quantity,
+      unit: amount.unit,
       checked: false,
       source: 'manual',
     })

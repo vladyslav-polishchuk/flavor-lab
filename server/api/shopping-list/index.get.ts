@@ -1,6 +1,7 @@
 import { getClient } from '../../utils/db'
 import { getActiveHouse } from '../../utils/house'
 import { convertibleCost } from '../../utils/units'
+import { countUnit, isRunningLow, packOf, stockOf, type Amount } from '../../utils/purchase'
 
 export default defineEventHandler(async (event) => {
   const house = await getActiveHouse(event)
@@ -9,7 +10,8 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await client
     .from('shopping_list_items')
     .select(
-      'id, quantity, unit, checked, source, recipe_ids, created_at, ingredients(name, price, price_quantity, price_unit)',
+      'id, quantity, unit, checked, source, recipe_ids, covered, need_quantity, need_unit, created_at, ' +
+        'ingredients(name, price, price_quantity, price_unit, stock_quantity, stock_unit, pack_quantity, pack_unit)',
     )
     .eq('house_id', house.id)
     .order('checked', { ascending: true })
@@ -35,10 +37,11 @@ export default defineEventHandler(async (event) => {
     .map((item: any) => ({
       id: item.id,
       name: item.ingredients?.name ?? '',
-      quantity: item.quantity,
+      quantity: item.quantity === null ? null : Number(item.quantity),
       unit: item.unit,
       checked: item.checked,
       source: item.source,
+      ...coverage(item),
       recipes: ((item.recipe_ids ?? []) as string[])
         .filter((id) => titles.has(id))
         .map((id) => ({ id, title: titles.get(id)! })),
@@ -47,6 +50,36 @@ export default defineEventHandler(async (event) => {
     }))
     .sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name))
 })
+
+/**
+ * What the item is for and how that compares with the pantry right now:
+ *  - `need`: what the recipes use (null for "to taste" and manual items)
+ *  - `have`: current stock, in the pantry's own unit (2 tsp of salt reads
+ *    better against "0.5 kg" than against "100 tsp")
+ *  - `pack`: how the product is sold (null = loose), for "1 × 500 ml"
+ *  - `covered`: stock covered the need when the list was made ("already at
+ *    home"); `runningLow` flags a covered item whose stock would end up below
+ *    a quarter pack, or has since dropped below the need, so it is worth
+ *    buying anyway
+ */
+function coverage(item: any): {
+  covered: boolean
+  runningLow: boolean
+  need: Amount | null
+  have: Amount | null
+  pack: Amount | null
+} {
+  const ing = item.ingredients
+  const stock = stockOf(ing)
+  const pack = packOf(ing)
+  const need: Amount | null =
+    item.need_quantity === null || item.need_quantity === undefined
+      ? null
+      : { quantity: Number(item.need_quantity), unit: countUnit(item.need_unit) }
+  const covered = !!item.covered && !item.checked
+  const runningLow = covered && (need ? isRunningLow(need, stock, pack) : stock === null)
+  return { covered, runningLow, need, have: stock, pack }
+}
 
 /**
  * Price of one `unit` of the item from the ingredient's catalog price, so the

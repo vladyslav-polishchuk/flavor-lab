@@ -2,6 +2,7 @@ import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { shoppingItemPatchSchema } from '../../utils/schemas'
 import { convertQuantity } from '../../utils/units'
+import { countUnit, packOf, planPurchase, roundUpToPacks, stockOf } from '../../utils/purchase'
 
 /**
  * Update a shopping list item.
@@ -16,6 +17,11 @@ import { convertQuantity } from '../../utils/units'
  * "needed 1 egg but bought a 10-pack" case is handled by editing the quantity
  * to 10 before checking. Unquantified items (`quantity = null`) only toggle the
  * visual state and never touch stock.
+ *
+ * `buy: true` moves an "already at home" (covered) item to the items to buy:
+ * the shortfall against current stock in whole packs, and at least one pack
+ * ("running low, get another bottle"). With `outOfStock: true` the pantry
+ * stock is set to zero first ("I'm out of it"), so the item gets the full need.
  */
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -28,7 +34,7 @@ export default defineEventHandler(async (event) => {
   // stock delta and keep the check/uncheck transition idempotent.
   const { data: current, error: loadErr } = await client
     .from('shopping_list_items')
-    .select('id, ingredient_id, quantity, unit, checked, stock_applied')
+    .select('id, ingredient_id, quantity, unit, checked, stock_applied, covered, need_quantity, need_unit')
     .eq('id', id)
     .eq('house_id', house.id)
     .single()
@@ -36,6 +42,10 @@ export default defineEventHandler(async (event) => {
 
   const patch: Record<string, unknown> = {}
   if (body.quantity !== undefined) patch.quantity = body.quantity
+
+  if (body.buy && current.covered && !current.checked) {
+    Object.assign(patch, await buyCovered(client, house.id, current, body.outOfStock === true))
+  }
 
   if (typeof body.checked === 'boolean' && body.checked !== current.checked) {
     patch.checked = body.checked
@@ -47,7 +57,7 @@ export default defineEventHandler(async (event) => {
     .update(patch)
     .eq('id', id)
     .eq('house_id', house.id)
-    .select('id, quantity, unit, checked, source, ingredients(name)')
+    .select('id, quantity, unit, checked, covered, source, ingredients(name)')
     .single()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
@@ -57,9 +67,54 @@ export default defineEventHandler(async (event) => {
     quantity: data.quantity,
     unit: data.unit,
     checked: data.checked,
+    covered: (data as any).covered,
     source: (data as any).source,
   }
 })
+
+/**
+ * The patch that turns a covered item into one to buy (see the header), after
+ * zeroing the pantry stock when `outOfStock`.
+ */
+async function buyCovered(
+  client: Awaited<ReturnType<typeof getClient>>,
+  houseId: string,
+  item: { ingredient_id: string; need_quantity: number | null; need_unit: string | null },
+  outOfStock: boolean,
+): Promise<Record<string, unknown>> {
+  const { data: ing, error } = await client
+    .from('ingredients')
+    .select('stock_quantity, stock_unit, pack_quantity, pack_unit')
+    .eq('id', item.ingredient_id)
+    .eq('house_id', houseId)
+    .maybeSingle()
+  if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+
+  if (outOfStock) {
+    const { error: stockErr } = await client
+      .from('ingredients')
+      .update({ stock_quantity: 0 })
+      .eq('id', item.ingredient_id)
+      .eq('house_id', houseId)
+    if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
+  }
+
+  const pack = packOf(ing)
+  const stock = outOfStock ? null : stockOf(ing)
+  const need =
+    item.need_quantity === null ? null : { quantity: Number(item.need_quantity), unit: countUnit(item.need_unit) }
+  const plan = need ? planPurchase(need, stock, pack) : null
+
+  let amount: { quantity: number | null; unit: string | null }
+  if (plan && !plan.covered) amount = plan
+  // Stock still covers it (or nothing is measured): one pack, or the need
+  // itself for a loose product.
+  else if (pack) amount = pack
+  else if (need) amount = roundUpToPacks(need, null)
+  else amount = { quantity: null, unit: null }
+
+  return { covered: false, quantity: amount.quantity, unit: amount.unit }
+}
 
 type CurrentItem = {
   ingredient_id: string

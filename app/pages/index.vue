@@ -38,7 +38,7 @@ const stats = computed(() => [
   { label: t('dashboard.statPantryItems'), value: stockedCount.value, to: '/pantry', icon: '🥫' },
   {
     label: t('dashboard.statToBuy'),
-    value: shopping.value.filter((i: any) => !i.checked).length,
+    value: shopping.value.filter((i: any) => !i.checked && !i.covered).length,
     to: '/shopping-list',
     icon: '🛒',
   },

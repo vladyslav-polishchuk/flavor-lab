@@ -53,6 +53,10 @@ export const shelfLifeDaysSchema = z.number().int().min(1).max(3650).nullable().
 // chip group it appears in, how much one planned serving is and its emoji.
 export const snackKindSchema = z.enum(['snack', 'treat']).nullable().optional()
 export const servingQuantitySchema = z.number().positive().nullable().optional()
+// How the product is sold: a pack of `packQuantity` `packUnit` (e.g. a 500 ml
+// bottle), which the shopping list buys in whole; null = loose, any amount.
+export const packQuantitySchema = z.number().positive().max(1000000).nullable().optional()
+
 export const ingredientIconSchema = z
   .string()
   .trim()
@@ -75,6 +79,8 @@ export const ingredientCreateSchema = z.object({
   servingQuantity: servingQuantitySchema,
   servingUnit: unitSchema,
   icon: ingredientIconSchema,
+  packQuantity: packQuantitySchema,
+  packUnit: unitSchema,
 })
 
 // Partial update of an existing ingredient's stock, price and/or shelf life.
@@ -90,6 +96,8 @@ export const ingredientPatchSchema = z
     servingQuantity: servingQuantitySchema,
     servingUnit: unitSchema,
     icon: ingredientIconSchema,
+    packQuantity: packQuantitySchema,
+    packUnit: unitSchema,
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
 
@@ -104,6 +112,10 @@ export const shoppingItemCreateSchema = z.object({
 export const shoppingItemPatchSchema = z.object({
   checked: z.boolean().optional(),
   quantity: z.number().nonnegative().nullable().optional(),
+  // Move an "already at home" item to the items to buy; with `outOfStock`
+  // the pantry stock is zeroed first.
+  buy: z.literal(true).optional(),
+  outOfStock: z.literal(true).optional(),
 })
 
 // Meal plan ---------------------------------------------------------------

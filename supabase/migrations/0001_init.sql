@@ -93,6 +93,13 @@ create table if not exists public.recipes (
 -- = not priced yet) is for a reference `price_quantity` + `price_unit`, e.g. 40
 -- per 1000 g; estimated dish cost scales that to a recipe's ingredient quantity.
 --
+-- `pack_quantity`/`pack_unit` (nullable, unset = sold loose in any amount) is
+-- how the product is sold, e.g. a 500 ml bottle or a 1 kg bag. The shopping
+-- list buys whole packs: 15 ml of oil for a recipe puts one 500 ml bottle on
+-- the list, and checking it off adds the whole bottle to stock. It is often
+-- the same as the price reference amount, but needn't be (potatoes priced per
+-- kg, sold loose).
+--
 -- `shelf_life_days` (nullable, unset = keeps indefinitely / not specified) is
 -- roughly how long the product stays fresh once bought, e.g. 7 for milk. It is
 -- the basis for expiring pantry stock later on.
@@ -105,6 +112,8 @@ create table if not exists public.ingredients (
   price          numeric,
   price_quantity numeric not null default 1,
   price_unit     text references public.units (code),
+  pack_quantity  numeric check (pack_quantity is null or pack_quantity > 0),
+  pack_unit      text references public.units (code),
   shelf_life_days integer check (shelf_life_days is null or shelf_life_days between 1 and 3650),
   snack_kind     text check (snack_kind in ('snack', 'treat')),
   serving_quantity numeric check (serving_quantity is null or serving_quantity > 0),
@@ -136,6 +145,27 @@ alter table public.ingredients
   add column if not exists icon text
   check (icon is null or char_length(btrim(icon)) between 1 and 8);
 
+-- Pack size, added explicitly for databases created before it existed. Only
+-- when the column is new, existing priced ingredients start out sold in packs
+-- of their price reference amount (the pack most prices are entered for);
+-- later runs leave any pack cleared since (sold loose) alone.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'ingredients' and column_name = 'pack_quantity'
+  ) then
+    alter table public.ingredients
+      add column pack_quantity numeric check (pack_quantity is null or pack_quantity > 0);
+    alter table public.ingredients
+      add column pack_unit text references public.units (code);
+    update public.ingredients
+      set pack_quantity = price_quantity, pack_unit = coalesce(price_unit, 'pieces')
+      where price is not null and price_quantity > 0;
+  end if;
+end
+$$;
+
 -- Recipe line items: which catalog ingredient, how much, in what unit.
 create table if not exists public.recipe_ingredients (
   id            uuid primary key default gen_random_uuid(),
@@ -166,6 +196,18 @@ create table if not exists public.shopping_list_items (
 -- from several recipes). Empty for manual items and planned single products.
 alter table public.shopping_list_items
   add column if not exists recipe_ids uuid[] not null default '{}';
+-- What a generated item is for, next to what to buy. `need_quantity` +
+-- `need_unit` is what the recipes use (15 ml of oil; null = unmeasured or a
+-- manual item), while `quantity` + `unit` is what to buy (one 500 ml bottle).
+-- `covered` items need nothing bought: pantry stock already covered the need
+-- when the list was made, so they are listed greyed out as "already at home"
+-- (with `quantity` null) until moved to the items to buy.
+alter table public.shopping_list_items
+  add column if not exists need_quantity numeric;
+alter table public.shopping_list_items
+  add column if not exists need_unit text references public.units (code);
+alter table public.shopping_list_items
+  add column if not exists covered boolean not null default false;
 
 -- Receipt scanning was dropped: remove its table from databases created
 -- before then (its RLS policies go with it).

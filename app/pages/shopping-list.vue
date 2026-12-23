@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { canEdit } = useHouse()
 const { unitLabel } = useUnits()
 const { formatAmount } = useCurrency()
@@ -38,6 +38,8 @@ const costSummary = computed(() => {
   let remaining = 0
   let unpriced = 0
   for (const item of list.value as any[]) {
+    // Already at home: nothing to pay for unless moved to the items to buy.
+    if (item.covered) continue
     const cost = itemCost(item)
     if (cost === null) {
       unpriced += 1
@@ -51,13 +53,72 @@ const costSummary = computed(() => {
 })
 
 // What's still to buy stays on top; bought items drop into a collapsible
-// "in the cart" section so the list shrinks as you shop.
-const toBuy = computed(() => (list.value as any[]).filter((i) => !i.checked))
+// "in the cart" section so the list shrinks as you shop. Items the pantry
+// already covers sit below, apart: "running low" ones (enough for the
+// recipes, little left after) stand out with a one-tap "+1 pack", the rest
+// are greyed out at the bottom. Neither counts towards progress or the total.
+const toBuy = computed(() => (list.value as any[]).filter((i) => !i.checked && !i.covered))
 const inCart = computed(() => (list.value as any[]).filter((i) => i.checked))
+const runningLow = computed(() => (list.value as any[]).filter((i) => i.covered && i.runningLow))
+const atHome = computed(() => (list.value as any[]).filter((i) => i.covered && !i.runningLow))
 const showCart = ref(false)
+const showAtHome = ref(true)
+const shoppable = computed(() => toBuy.value.length + inCart.value.length)
 const progress = computed(() =>
-  list.value.length === 0 ? 0 : Math.round((inCart.value.length / list.value.length) * 100),
+  shoppable.value === 0 ? 0 : Math.round((inCart.value.length / shoppable.value) * 100),
 )
+
+type Amount = { quantity: number | null; unit: string | null }
+
+// A quantity without float noise, in the page's locale ("0.5", "1,25").
+function qty(n: number): string {
+  return n.toLocaleString(locale.value, { maximumFractionDigits: 3 })
+}
+
+function amountText(a: Amount | null | undefined): string {
+  if (!a || typeof a.quantity !== 'number') return ''
+  return `${qty(a.quantity)} ${unitLabel(a.unit)}`.trim()
+}
+
+// How many packs an item's amount is, when it's a whole number of them and
+// worth saying ("2 × 500 ml"); null for loose products, single-piece packs
+// and amounts edited off the pack grid.
+function packCount(item: any): number | null {
+  const p = item.pack as Amount | null
+  if (!p || typeof p.quantity !== 'number' || typeof item.quantity !== 'number' || item.unit !== p.unit) return null
+  if (p.unit === 'pieces' && p.quantity === 1) return null
+  const n = item.quantity / p.quantity
+  return Math.round(n) >= 1 && Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : null
+}
+
+// What to buy: "1 × 500 ml", else the plain amount.
+function buyText(item: any): string {
+  const n = packCount(item)
+  return n !== null ? `${n} × ${amountText(item.pack)}` : amountText(item)
+}
+
+// "need 15 ml · have 40 ml": what the recipes use and what's at home, when
+// that explains the amount (a need equal to what's bought goes unsaid).
+function needLine(item: any): string {
+  const parts: string[] = []
+  const need = amountText(item.need)
+  if (need && (item.covered || need !== amountText(item))) parts.push(t('shoppingList.need', { amount: need }))
+  if (item.have && (item.covered || item.need)) parts.push(t('shoppingList.have', { amount: amountText(item.have) }))
+  return parts.join(' · ')
+}
+
+// The buy button of an item the pantry covers: one pack, else "Buy anyway".
+function coveredBuyLabel(item: any): string {
+  return item.pack ? `＋ ${amountText(item.pack)}` : t('shoppingList.buyAnyway')
+}
+
+// Step a pack-sized amount by whole packs (never below one: ✕ removes).
+function stepPacks(item: any, delta: 1 | -1) {
+  const n = packCount(item)
+  if (n === null || n + delta < 1) return
+  item.quantity = Math.round((n + delta) * item.pack.quantity * 1000) / 1000
+  updateQuantity(item)
+}
 
 const selected = ref<string[]>([])
 const generating = ref(false)
@@ -170,6 +231,28 @@ async function toggleChecked(item: any) {
   }
 }
 
+// Items whose "buy" / "I'm out" request is in flight.
+const promoting = ref(new Set<string>())
+
+// Move an item the pantry covers to the items to buy (one pack, or the
+// shortfall); `outOfStock` first sets its pantry stock to zero.
+async function buyCovered(item: any, outOfStock = false) {
+  if (!canEdit.value || promoting.value.has(item.id)) return
+  errorMsg.value = ''
+  promoting.value.add(item.id)
+  try {
+    await $fetch(`/api/shopping-list/${item.id}`, {
+      method: 'PATCH',
+      body: outOfStock ? { buy: true, outOfStock: true } : { buy: true },
+    })
+    await refresh()
+  } catch (err: any) {
+    errorMsg.value = err?.statusMessage || err?.message || t('common.somethingWrong')
+  } finally {
+    promoting.value.delete(item.id)
+  }
+}
+
 async function remove(id: string) {
   errorMsg.value = ''
   list.value = (list.value as any[]).filter((i) => i.id !== id)
@@ -200,8 +283,8 @@ async function removeAll() {
           {{ t('shoppingList.subtitle') }}
         </p>
       </div>
-      <span v-if="list.length > 0" class="shrink-0 text-sm font-medium text-slate-500">
-        {{ t('shoppingList.progress', { done: inCart.length, total: list.length }) }}
+      <span v-if="shoppable > 0" class="shrink-0 text-sm font-medium text-slate-500">
+        {{ t('shoppingList.progress', { done: inCart.length, total: shoppable }) }}
       </span>
     </div>
 
@@ -268,7 +351,7 @@ async function removeAll() {
       <section class="card overflow-hidden p-0">
         <h2 class="sr-only">{{ t('shoppingList.toBuy') }}</h2>
         <p v-if="toBuy.length === 0" class="px-4 py-6 text-center font-medium text-emerald-700">
-          {{ t('shoppingList.allBought') }}
+          {{ inCart.length > 0 ? t('shoppingList.allBought') : t('shoppingList.nothingToBuy') }}
         </p>
         <ul v-else class="divide-y divide-slate-100">
           <li v-for="item in toBuy" :key="item.id" class="flex items-center gap-2 pr-2">
@@ -294,6 +377,7 @@ async function removeAll() {
                     {{ t('shoppingList.manualTag') }}
                   </span>
                 </span>
+                <span v-if="needLine(item)" class="mt-0.5 text-xs text-slate-500">{{ needLine(item) }}</span>
                 <span v-if="item.recipes?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
                   {{ t('shoppingList.forRecipes') }}
                   <template v-for="(r, i) in item.recipes" :key="r.id">
@@ -304,7 +388,30 @@ async function removeAll() {
             </label>
 
             <div class="flex shrink-0 flex-col items-end gap-0.5 py-2">
-              <div v-if="canEdit" class="flex items-center gap-1">
+              <!-- Sold in packs: step whole packs instead of typing grams. -->
+              <div v-if="canEdit && packCount(item) !== null" class="flex items-center gap-1">
+                <button
+                  type="button"
+                  class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
+                  :aria-label="`${t('shoppingList.onePackLess')}: ${item.name}`"
+                  :disabled="packCount(item)! <= 1"
+                  @click="stepPacks(item, -1)"
+                >
+                  −
+                </button>
+                <span class="min-w-[4.5rem] whitespace-nowrap text-center text-sm font-medium tabular-nums text-slate-800" aria-live="polite">
+                  {{ buyText(item) }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
+                  :aria-label="`${t('shoppingList.onePackMore')}: ${item.name}`"
+                  @click="stepPacks(item, 1)"
+                >
+                  +
+                </button>
+              </div>
+              <div v-else-if="canEdit" class="flex items-center gap-1">
                 <input
                   v-model.number="item.quantity"
                   type="number"
@@ -318,9 +425,7 @@ async function removeAll() {
                 />
                 <span class="w-9 truncate text-sm text-slate-500">{{ unitLabel(item.unit) }}</span>
               </div>
-              <span v-else class="text-sm text-slate-600">
-                {{ item.quantity !== null ? item.quantity : '' }} {{ unitLabel(item.unit) }}
-              </span>
+              <span v-else class="text-sm text-slate-600">{{ buyText(item) }}</span>
               <span
                 class="text-xs"
                 :class="itemCost(item) === null ? 'text-slate-300' : 'font-medium text-slate-600'"
@@ -377,7 +482,7 @@ async function removeAll() {
               <span class="min-w-0 break-words text-slate-400 line-through">{{ item.name }}</span>
             </label>
             <div class="flex shrink-0 flex-col items-end text-xs text-slate-400">
-              <span>{{ item.quantity !== null ? item.quantity : '' }} {{ unitLabel(item.unit) }}</span>
+              <span>{{ buyText(item) }}</span>
               <span v-if="itemCost(item) !== null">{{ formatAmount(itemCost(item)) }}</span>
             </div>
             <button
@@ -390,6 +495,63 @@ async function removeAll() {
               ✕
             </button>
           </li>
+        </ul>
+      </section>
+
+      <!-- Running low: the pantry covers the recipes, but barely. Kept in view
+           so "grab another bottle" is one tap. -->
+      <section v-if="runningLow.length > 0" class="card overflow-hidden p-0 ring-1 ring-amber-200">
+        <div class="border-b border-amber-100 bg-amber-50 px-4 py-2.5">
+          <h2 class="font-semibold text-amber-900">
+            {{ t('shoppingList.runningLow') }}
+            <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ runningLow.length }}</span>
+          </h2>
+          <p class="text-xs text-amber-800/80">{{ t('shoppingList.runningLowHint') }}</p>
+        </div>
+        <ul class="divide-y divide-slate-100">
+          <CoveredListItem
+            v-for="item in runningLow"
+            :key="item.id"
+            tone="low"
+            :name="item.name"
+            :detail="needLine(item)"
+            :buy-label="coveredBuyLabel(item)"
+            :can-edit="canEdit"
+            :busy="promoting.has(item.id)"
+            @buy="buyCovered(item)"
+            @out="buyCovered(item, true)"
+          />
+        </ul>
+      </section>
+
+      <!-- Already at home: the pantry covers these, greyed out at the bottom. -->
+      <section v-if="atHome.length > 0" class="card overflow-hidden bg-slate-50 p-0">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          :aria-expanded="showAtHome"
+          @click="showAtHome = !showAtHome"
+        >
+          <h2 class="font-semibold text-slate-500">
+            {{ t('shoppingList.atHome') }}
+            <span class="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">{{ atHome.length }}</span>
+          </h2>
+          <span class="text-slate-400 transition" :class="showAtHome ? 'rotate-180' : ''" aria-hidden="true">▾</span>
+        </button>
+        <p v-if="showAtHome" class="-mt-1.5 px-4 pb-2.5 text-xs text-slate-400">{{ t('shoppingList.atHomeHint') }}</p>
+        <ul v-if="showAtHome" class="divide-y divide-slate-200/70 border-t border-slate-200/70">
+          <CoveredListItem
+            v-for="item in atHome"
+            :key="item.id"
+            tone="home"
+            :name="item.name"
+            :detail="needLine(item)"
+            :buy-label="coveredBuyLabel(item)"
+            :can-edit="canEdit"
+            :busy="promoting.has(item.id)"
+            @buy="buyCovered(item)"
+            @out="buyCovered(item, true)"
+          />
         </ul>
       </section>
 
@@ -422,7 +584,7 @@ async function removeAll() {
               </template>
             </p>
           </div>
-          <span class="shrink-0 text-sm font-semibold text-emerald-700">{{ inCart.length }}/{{ list.length }}</span>
+          <span class="shrink-0 text-sm font-semibold text-emerald-700">{{ inCart.length }}/{{ shoppable }}</span>
         </div>
         <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
           <div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${progress}%` }" />

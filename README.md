@@ -15,7 +15,10 @@ smart shopping lists, plan your meals and track your home pantry.
   saved recipes or free-text dishes, drag & drop to move (Alt to copy), copy
   the previous two weeks forward, and turn the plan into a shopping list
 - Shopping list generator: pick recipes -> aggregate ingredients -> subtract
-  what's already in your pantry -> get a clean checklist
+  what's already in your pantry -> get a clean checklist. Amounts are rounded
+  up to whole packs (15 ml of oil -> one 500 ml bottle), and what the pantry
+  already covers is listed greyed out as "already at home", with a "running
+  low" hint when little would be left
 - AI recipe images generated with Gemini
 
 ## Tech stack

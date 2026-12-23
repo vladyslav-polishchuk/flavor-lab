@@ -10,6 +10,9 @@ export interface PantryIngredient {
   price: number | null
   priceQuantity: number | null
   priceUnit: string | null
+  /** How it's sold: one pack of `packQuantity` `packUnit` (e.g. a 500 ml bottle); null = loose. */
+  packQuantity: number | null
+  packUnit: string | null
   /** Roughly how many days it stays fresh after buying; null = not set / keeps. */
   shelfLifeDays: number | null
   /** Offered in the meal plan's Snack & Treat slot as a snack or a treat; null = neither. */
@@ -60,11 +63,12 @@ export function shelfLifeBucket(days: number | null): ShelfLifeBucket {
 
 /**
  * How much one click in the Snack & Treat picker adds: the serving size, else
- * one price reference amount (e.g. one 200 g pack), else unmeasured. Mirrors
- * `defaultServing` on the server.
+ * one pack (e.g. one 200 g pack), else one price reference amount, else
+ * unmeasured. Mirrors `defaultServing` on the server.
  */
 export function servingOf(i: PantryIngredient): { quantity: number | null; unit: string | null } {
   if (i.servingQuantity && i.servingQuantity > 0) return { quantity: i.servingQuantity, unit: i.servingUnit }
+  if (i.packQuantity && i.packQuantity > 0) return { quantity: i.packQuantity, unit: i.packUnit }
   if (i.price !== null && i.priceQuantity && i.priceQuantity > 0) return { quantity: i.priceQuantity, unit: i.priceUnit }
   return { quantity: null, unit: null }
 }

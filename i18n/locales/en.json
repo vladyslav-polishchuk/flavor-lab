@@ -101,7 +101,7 @@
     "setShelfLife": "Set shelf life",
     "freshFor": "Fresh ~{period}",
     "dialogNewSubtitle": "Add it once: recipes and shopping lists will reuse it.",
-    "dialogEditSubtitle": "Stock, typical price and shelf life.",
+    "dialogEditSubtitle": "Stock, typical price, pack size and shelf life.",
     "alreadyExists": "“{name}” is already in your pantry.",
     "editExisting": "Edit it instead",
     "sectionStock": "In stock now",
@@ -135,7 +135,11 @@
     "servingLabel": "One serving",
     "servingPlaceholder": "30",
     "iconLabel": "Emoji",
-    "snackHint": "Snacks and treats can be added to the meal plan in one click; one serving is what gets priced and bought."
+    "snackHint": "Snacks and treats can be added to the meal plan in one click; one serving is what gets priced and bought.",
+    "sectionPack": "Sold as a pack of",
+    "packPlaceholder": "Loose",
+    "packHint": "The shopping list buys whole packs: 15 ml for a recipe means one bottle. Leave empty for things bought loose, in any amount.",
+    "packSameAsPrice": "Same as price: {amount}"
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -167,7 +171,19 @@
     "replaceList": "Replace list",
     "appendHint": "Adds what these recipes need to the current list; amounts of the same product are combined.",
     "replaceHint": "Recipe items on the current list are replaced; items you added by hand stay.",
-    "onList": "on the list"
+    "onList": "on the list",
+    "need": "need {amount}",
+    "have": "have {amount}",
+    "nothingToBuy": "Nothing to buy: your pantry covers it all. 🎉",
+    "onePackLess": "One pack less",
+    "onePackMore": "One pack more",
+    "runningLow": "Running low",
+    "runningLowHint": "Enough for these recipes, but little will be left. Grab another while you're there?",
+    "atHome": "Already at home",
+    "atHomeHint": "Your pantry covers these, so there is nothing to buy.",
+    "buyAnyway": "Buy anyway",
+    "outOfIt": "I'm out",
+    "outOfItHint": "Set the pantry stock to zero and add it to the list"
   },
   "mealPlan": {
     "title": "Meal plan",

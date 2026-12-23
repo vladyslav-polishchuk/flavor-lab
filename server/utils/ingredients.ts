@@ -87,9 +87,9 @@ function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
-/** Columns to select when returning a combined ingredient (stock, price, shelf life, snack facets). */
+/** Columns to select when returning a combined ingredient (stock, price, pack, shelf life, snack facets). */
 export const INGREDIENT_COLUMNS =
-  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, shelf_life_days, snack_kind, serving_quantity, serving_unit, icon, created_at'
+  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, pack_quantity, pack_unit, shelf_life_days, snack_kind, serving_quantity, serving_unit, icon, created_at'
 
 /** Flatten a DB ingredient row to the camelCase shape the client expects. */
 export function shapeIngredient(row: any) {
@@ -101,6 +101,9 @@ export function shapeIngredient(row: any) {
     price: row.price ?? null,
     priceQuantity: row.price_quantity ?? null,
     priceUnit: row.price_unit ?? null,
+    // How it's sold: a pack the shopping list buys in whole; null = loose.
+    packQuantity: row.pack_quantity === null || row.pack_quantity === undefined ? null : Number(row.pack_quantity),
+    packUnit: row.pack_quantity === null || row.pack_quantity === undefined ? null : row.pack_unit ?? 'pieces',
     shelfLifeDays: row.shelf_life_days ?? null,
     snackKind: (row.snack_kind ?? null) as 'snack' | 'treat' | null,
     servingQuantity: row.serving_quantity === null || row.serving_quantity === undefined ? null : Number(row.serving_quantity),
@@ -110,6 +113,20 @@ export function shapeIngredient(row: any) {
     servingCost: servingCost(row),
     createdAt: row.created_at,
   }
+}
+
+/**
+ * DB columns for the pack size in a create/patch body. Pack amount and unit
+ * go together (a unitless pack is a count of pieces), and clearing the amount
+ * makes the product loose again.
+ */
+export function packPatch(body: { packQuantity?: number | null; packUnit?: string | null }): Record<string, unknown> {
+  if (body.packQuantity === undefined) {
+    // A unit alone only means something next to an amount already stored.
+    return body.packUnit ? { pack_unit: body.packUnit } : {}
+  }
+  if (body.packQuantity === null) return { pack_quantity: null, pack_unit: null }
+  return { pack_quantity: body.packQuantity, pack_unit: body.packUnit || 'pieces' }
 }
 
 /**
@@ -132,17 +149,23 @@ export function snackPatch(body: {
 
 /**
  * Default amount for a product entry: the ingredient's serving size, else one
- * of its price reference amount (e.g. one 200 g pack), else unmeasured.
+ * pack of it (e.g. one 200 g pack), else one price reference amount, else
+ * unmeasured.
  */
 export function defaultServing(ing: {
   serving_quantity: number | null
   serving_unit: string | null
+  pack_quantity?: number | null
+  pack_unit?: string | null
   price: number | null
   price_quantity: number | null
   price_unit: string | null
 }): { quantity: number | null; unit: string | null } {
   if (ing.serving_quantity && Number(ing.serving_quantity) > 0) {
     return { quantity: Number(ing.serving_quantity), unit: ing.serving_unit ?? null }
+  }
+  if (ing.pack_quantity && Number(ing.pack_quantity) > 0) {
+    return { quantity: Number(ing.pack_quantity), unit: ing.pack_unit ?? null }
   }
   if (ing.price !== null && ing.price_quantity && Number(ing.price_quantity) > 0) {
     return { quantity: Number(ing.price_quantity), unit: ing.price_unit ?? null }

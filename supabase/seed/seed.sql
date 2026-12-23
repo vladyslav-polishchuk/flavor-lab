@@ -688,6 +688,26 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 12,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Салат Żabka');
 
   ---------------------------------------------------------------------------
+  -- Pack sizes: how each product is sold, so the shopping list buys whole
+  -- packs (15 ml of olive oil → one 500 ml bottle). Packaged goods above are
+  -- priced per the pack you buy, so that is the pack; the exceptions are
+  -- produce, meat and fish bought loose by weight (no pack: buy what's
+  -- needed), garlic (priced per clove, sold by the head) and bread (priced
+  -- per slice, sold by the loaf).
+  ---------------------------------------------------------------------------
+  update public.ingredients set pack_quantity = price_quantity, pack_unit = coalesce(price_unit, 'pieces')
+    where house_id = hid and price is not null;
+  update public.ingredients set pack_quantity = null, pack_unit = null
+    where id in (
+      public.seed_ingredient(hid, 'Картопля'),
+      public.seed_ingredient(hid, 'Курячі серця'),
+      public.seed_ingredient(hid, 'Філе лосося'),
+      public.seed_ingredient(hid, 'Креветки')
+    );
+  update public.ingredients set pack_quantity = 10, pack_unit = 'pieces' where id = public.seed_ingredient(hid, 'Часник');
+  update public.ingredients set pack_quantity = 12, pack_unit = 'pieces' where id = public.seed_ingredient(hid, 'Хліб');
+
+  ---------------------------------------------------------------------------
   -- Snack & Treat: which ingredients the meal plan's Snack & Treat slot offers
   -- (as one-click chips), how much one serving is, and the calendar emoji.
   ---------------------------------------------------------------------------

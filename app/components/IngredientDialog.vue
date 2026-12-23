@@ -9,7 +9,8 @@ import {
   type SnackKind,
 } from '~/utils/pantry'
 
-// Create a new ingredient, or edit an existing one's stock, price, shelf life
+// Create a new ingredient, or edit an existing one's stock, price, pack size
+// (how it's sold, so the shopping list buys whole packs), shelf life
 // and Snack & Treat facets (whether the meal plan offers it as a snack or a
 // treat, one serving's size and its emoji). `ingredient` null = create mode. Ingredients are matched by name
 // (case-insensitive) server-side, so in create mode we warn about an existing
@@ -29,6 +30,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { currency } = useCurrency()
 const { formatShelfLife, periodOptions } = useShelfLife()
+const { unitLabel } = useUnits()
 
 const isEdit = computed(() => props.ingredient !== null)
 
@@ -39,6 +41,8 @@ const form = reactive({
   price: null as number | null,
   priceQuantity: 1 as number | null,
   priceUnit: '',
+  packQuantity: null as number | null,
+  packUnit: '',
   shelfValue: null as number | null,
   shelfPeriod: 'days' as ShelfLifePeriod,
   snackKind: null as SnackKind | null,
@@ -65,6 +69,8 @@ function reset() {
     price: ing?.price ?? null,
     priceQuantity: ing?.priceQuantity ?? 1,
     priceUnit: ing?.priceUnit ?? '',
+    packQuantity: ing?.packQuantity ?? null,
+    packUnit: ing?.packUnit ?? '',
     shelfValue: shelf?.value ?? null,
     shelfPeriod: shelf?.period ?? 'days',
     snackKind: ing?.snackKind ?? null,
@@ -120,6 +126,23 @@ function clearShelfLife() {
   form.shelfValue = null
 }
 
+// Most prices are entered for the pack you buy, so offer it as the pack size.
+const priceAmount = computed(() => {
+  const q = num(form.priceQuantity)
+  return form.price !== null && q !== null && q > 0 ? { quantity: q, unit: form.priceUnit } : null
+})
+const canCopyPriceAmount = computed(
+  () =>
+    priceAmount.value !== null &&
+    (num(form.packQuantity) !== priceAmount.value.quantity || form.packUnit !== priceAmount.value.unit),
+)
+
+function usePriceAmount() {
+  if (!priceAmount.value) return
+  form.packQuantity = priceAmount.value.quantity
+  form.packUnit = priceAmount.value.unit
+}
+
 const canSubmit = computed(
   () => !saving.value && !shelfError.value && (isEdit.value || (form.name.trim() !== '' && !duplicate.value)),
 )
@@ -141,6 +164,9 @@ async function submit() {
     price: num(form.price),
     priceQuantity: (num(form.priceQuantity) ?? 0) > 0 ? num(form.priceQuantity) : 1,
     priceUnit: form.priceUnit || null,
+    // Empty = sold loose; a pack without a unit is a count of pieces.
+    packQuantity: (num(form.packQuantity) ?? 0) > 0 ? num(form.packQuantity) : null,
+    packUnit: (num(form.packQuantity) ?? 0) > 0 ? form.packUnit || 'pieces' : null,
     shelfLifeDays: shelfLifeDays.value,
     snackKind: form.snackKind,
     servingQuantity: (num(form.servingQuantity) ?? 0) > 0 ? num(form.servingQuantity) : null,
@@ -278,6 +304,33 @@ const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantr
               />
               <UnitInput v-model="form.priceUnit" input-id="ing-price-unit" :aria-label="t('common.unit')" />
             </div>
+          </fieldset>
+
+          <!-- Pack size -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionPack') }}</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <input
+                v-model.number="form.packQuantity"
+                type="number"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                class="input"
+                :placeholder="t('pantry.packPlaceholder')"
+                :aria-label="t('pantry.sectionPack')"
+              />
+              <UnitInput v-model="form.packUnit" input-id="ing-pack-unit" :aria-label="t('common.unit')" />
+            </div>
+            <button
+              v-if="canCopyPriceAmount"
+              type="button"
+              class="mt-2 rounded-full px-3 py-1 text-sm text-slate-700 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-100"
+              @click="usePriceAmount"
+            >
+              {{ t('pantry.packSameAsPrice', { amount: `${priceAmount!.quantity} ${unitLabel(priceAmount!.unit || 'pieces')}` }) }}
+            </button>
+            <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.packHint') }}</p>
           </fieldset>
 
           <!-- Shelf life -->

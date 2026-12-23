@@ -101,7 +101,7 @@
     "setShelfLife": "Ustaw trwałość",
     "freshFor": "Świeże ~{period}",
     "dialogNewSubtitle": "Dodaj raz — przepisy i listy zakupów będą z niego korzystać.",
-    "dialogEditSubtitle": "Zapas, typowa cena i trwałość.",
+    "dialogEditSubtitle": "Zapas, typowa cena, wielkość opakowania i trwałość.",
     "alreadyExists": "„{name}” jest już w Twojej spiżarni.",
     "editExisting": "Edytuj go",
     "sectionStock": "Teraz w zapasie",
@@ -135,7 +135,11 @@
     "servingLabel": "Jedna porcja",
     "servingPlaceholder": "30",
     "iconLabel": "Emoji",
-    "snackHint": "Przekąski i słodycze dodasz do jadłospisu jednym kliknięciem; cena i zakupy liczą się za jedną porcję."
+    "snackHint": "Przekąski i słodycze dodasz do jadłospisu jednym kliknięciem; cena i zakupy liczą się za jedną porcję.",
+    "sectionPack": "Sprzedawane w opakowaniu",
+    "packPlaceholder": "Na wagę",
+    "packHint": "Lista zakupów kupuje całe opakowania: 15 ml do przepisu to jedna butelka. Zostaw puste dla produktów na wagę, w dowolnej ilości.",
+    "packSameAsPrice": "Jak w cenie: {amount}"
   },
   "shoppingList": {
     "title": "Lista zakupów",
@@ -167,7 +171,19 @@
     "replaceList": "Zastąp listę",
     "appendHint": "Dodaje do obecnej listy to, czego potrzebują te przepisy; ilości tego samego produktu są sumowane.",
     "replaceHint": "Pozycje z przepisów na obecnej liście zostaną zastąpione; dodane ręcznie zostaną.",
-    "onList": "na liście"
+    "onList": "na liście",
+    "need": "potrzeba {amount}",
+    "have": "jest {amount}",
+    "nothingToBuy": "Nic do kupienia: spiżarnia pokrywa wszystko. 🎉",
+    "onePackLess": "Jedno opakowanie mniej",
+    "onePackMore": "Jedno opakowanie więcej",
+    "runningLow": "Kończy się",
+    "runningLowHint": "Wystarczy na te przepisy, ale niewiele zostanie. Może weźmiesz jeszcze jedno?",
+    "atHome": "Już jest w domu",
+    "atHomeHint": "Spiżarnia to pokrywa, więc nie trzeba nic kupować.",
+    "buyAnyway": "Kup mimo to",
+    "outOfIt": "Skończyło się",
+    "outOfItHint": "Ustaw zapas w spiżarni na zero i dodaj do listy"
   },
   "mealPlan": {
     "title": "Jadłospis",

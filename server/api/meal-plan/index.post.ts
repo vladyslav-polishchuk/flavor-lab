@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
   if (body.ingredientId) {
     const { data: ing } = await client
       .from('ingredients')
-      .select('id, serving_quantity, serving_unit, price, price_quantity, price_unit')
+      .select('id, serving_quantity, serving_unit, pack_quantity, pack_unit, price, price_quantity, price_unit')
       .eq('id', body.ingredientId)
       .eq('house_id', house.id)
       .maybeSingle()
