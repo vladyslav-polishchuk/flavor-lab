@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { convertibleCost } from './units'
 
 /**
  * Find (or create) the canonical, house-scoped ingredient for a given name and
@@ -86,9 +87,9 @@ function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
-/** Columns to select when returning a combined ingredient (stock + price + shelf life). */
+/** Columns to select when returning a combined ingredient (stock, price, shelf life, snack facets). */
 export const INGREDIENT_COLUMNS =
-  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, shelf_life_days, created_at'
+  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, shelf_life_days, snack_kind, serving_quantity, serving_unit, icon, created_at'
 
 /** Flatten a DB ingredient row to the camelCase shape the client expects. */
 export function shapeIngredient(row: any) {
@@ -101,6 +102,57 @@ export function shapeIngredient(row: any) {
     priceQuantity: row.price_quantity ?? null,
     priceUnit: row.price_unit ?? null,
     shelfLifeDays: row.shelf_life_days ?? null,
+    snackKind: (row.snack_kind ?? null) as 'snack' | 'treat' | null,
+    servingQuantity: row.serving_quantity === null || row.serving_quantity === undefined ? null : Number(row.serving_quantity),
+    servingUnit: row.serving_unit ?? null,
+    icon: row.icon ?? null,
+    // What one planned serving costs (see `defaultServing`); null = can't price.
+    servingCost: servingCost(row),
     createdAt: row.created_at,
   }
+}
+
+/**
+ * DB columns for the Snack & Treat facets present in a create/patch body
+ * (`undefined` = leave as is, `null` = clear).
+ */
+export function snackPatch(body: {
+  snackKind?: 'snack' | 'treat' | null
+  servingQuantity?: number | null
+  servingUnit?: string | null
+  icon?: string | null
+}): Record<string, unknown> {
+  const patch: Record<string, unknown> = {}
+  if (body.snackKind !== undefined) patch.snack_kind = body.snackKind
+  if (body.servingQuantity !== undefined) patch.serving_quantity = body.servingQuantity
+  if (body.servingUnit !== undefined) patch.serving_unit = body.servingUnit ?? null
+  if (body.icon !== undefined) patch.icon = body.icon
+  return patch
+}
+
+/**
+ * Default amount for a product entry: the ingredient's serving size, else one
+ * of its price reference amount (e.g. one 200 g pack), else unmeasured.
+ */
+export function defaultServing(ing: {
+  serving_quantity: number | null
+  serving_unit: string | null
+  price: number | null
+  price_quantity: number | null
+  price_unit: string | null
+}): { quantity: number | null; unit: string | null } {
+  if (ing.serving_quantity && Number(ing.serving_quantity) > 0) {
+    return { quantity: Number(ing.serving_quantity), unit: ing.serving_unit ?? null }
+  }
+  if (ing.price !== null && ing.price_quantity && Number(ing.price_quantity) > 0) {
+    return { quantity: Number(ing.price_quantity), unit: ing.price_unit ?? null }
+  }
+  return { quantity: null, unit: null }
+}
+
+/** Estimated cost of one default serving of an ingredient row, or null. */
+function servingCost(row: any): number | null {
+  if (row.price === null || row.price === undefined) return null
+  const { quantity, unit } = defaultServing(row)
+  return convertibleCost(quantity, unit, Number(row.price), Number(row.price_quantity ?? 1), row.price_unit)
 }

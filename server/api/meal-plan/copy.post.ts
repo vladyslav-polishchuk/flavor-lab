@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   // Read the source first: the ranges may overlap, and the target is cleared below.
   const { data: source, error: readErr } = await client
     .from('meal_plan_entries')
-    .select('date, meal, recipe_id, note, position')
+    .select('date, meal, recipe_id, ingredient_id, quantity, unit, position')
     .eq('house_id', house.id)
     .gte('date', sourceFrom)
     .lte('date', sourceTo)
@@ -42,7 +42,9 @@ export default defineEventHandler(async (event) => {
     date: addDays(e.date, offset),
     meal: e.meal,
     recipe_id: e.recipe_id,
-    note: e.note,
+    ingredient_id: e.ingredient_id,
+    quantity: e.quantity,
+    unit: e.unit,
     position: e.position,
   }))
   const { error: insErr } = await client.from('meal_plan_entries').insert(rows)

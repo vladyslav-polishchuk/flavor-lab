@@ -1,33 +1,52 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { convertibleCost } from './units'
 
-/** Columns (with the joined recipe) every meal-plan route returns. */
+/** Columns (with the joined recipe or product) every meal-plan route returns. */
 export const MEAL_PLAN_SELECT =
-  'id, date, meal, position, note, recipe_id, recipes(id, title, image_paths, cooking_time_minutes)'
+  'id, date, meal, position, recipe_id, ingredient_id, quantity, unit, ' +
+  'recipes(id, title, image_paths, cooking_time_minutes), ' +
+  'ingredients(id, name, icon, snack_kind, stock_quantity, price, price_quantity, price_unit)'
 
 export interface MealPlanEntry {
   id: string
   date: string
   meal: 'breakfast' | 'lunch' | 'dinner' | 'snack'
   position: number
-  note: string | null
   recipe: {
     id: string
     title: string
     imageUrl: string | null
     cookingTimeMinutes: number | null
   } | null
+  /** A single product (e.g. a snack): which ingredient and how much of it. */
+  ingredient: {
+    id: string
+    name: string
+    icon: string | null
+    snackKind: 'snack' | 'treat' | null
+    inStock: boolean
+  } | null
+  quantity: number | null
+  unit: string | null
+  /**
+   * Estimated cost of a product entry from the ingredient's price; null when
+   * it can't be priced (no price, no quantity, or incompatible units) and for
+   * recipes (recipe costs come from the recipe list).
+   */
+  estimatedCost: number | null
 }
 
 /** Flatten a `MEAL_PLAN_SELECT` row into the shape the client expects. */
 export function toMealPlanEntry(client: SupabaseClient, row: any): MealPlanEntry {
   const recipe = row.recipes
+  const ing = row.ingredients
   const firstImage: string | undefined = recipe?.image_paths?.[0]
+  const quantity = row.quantity === null || row.quantity === undefined ? null : Number(row.quantity)
   return {
     id: row.id,
     date: row.date,
     meal: row.meal,
     position: row.position,
-    note: row.note,
     recipe: recipe
       ? {
           id: recipe.id,
@@ -38,6 +57,21 @@ export function toMealPlanEntry(client: SupabaseClient, row: any): MealPlanEntry
           cookingTimeMinutes: recipe.cooking_time_minutes,
         }
       : null,
+    ingredient: ing
+      ? {
+          id: ing.id,
+          name: ing.name,
+          icon: ing.icon ?? null,
+          snackKind: ing.snack_kind ?? null,
+          inStock: Number(ing.stock_quantity ?? 0) > 0,
+        }
+      : null,
+    quantity,
+    unit: row.unit ?? null,
+    estimatedCost:
+      ing && ing.price !== null && ing.price !== undefined
+        ? convertibleCost(quantity, row.unit, Number(ing.price), Number(ing.price_quantity ?? 1), ing.price_unit)
+        : null,
   }
 }
 

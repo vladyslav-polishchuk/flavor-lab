@@ -12,8 +12,22 @@ export interface PantryIngredient {
   priceUnit: string | null
   /** Roughly how many days it stays fresh after buying; null = not set / keeps. */
   shelfLifeDays: number | null
+  /** Offered in the meal plan's Snack & Treat slot as a snack or a treat; null = neither. */
+  snackKind: SnackKind | null
+  /** How much one planned serving is (e.g. 30 g of nuts); null = not set. */
+  servingQuantity: number | null
+  servingUnit: string | null
+  /** Optional emoji shown on the meal-plan calendar. */
+  icon: string | null
+  /** Estimated cost of one serving (or one price unit when no serving is set); null = can't price. */
+  servingCost: number | null
   createdAt: string
 }
+
+export type SnackKind = 'snack' | 'treat'
+
+/** Fallback emoji per snack kind when an ingredient has no icon of its own. */
+export const SNACK_KIND_ICONS: Record<SnackKind, string> = { snack: '🍎', treat: '🍬' }
 
 /** Longest shelf life accepted (mirrors the DB check and the server schema). */
 export const MAX_SHELF_LIFE_DAYS = 3650
@@ -42,4 +56,15 @@ export function shelfLifeBucket(days: number | null): ShelfLifeBucket {
   if (days <= 7) return 'short'
   if (days <= 30) return 'medium'
   return 'long'
+}
+
+/**
+ * How much one click in the Snack & Treat picker adds: the serving size, else
+ * one price reference amount (e.g. one 200 g pack), else unmeasured. Mirrors
+ * `defaultServing` on the server.
+ */
+export function servingOf(i: PantryIngredient): { quantity: number | null; unit: string | null } {
+  if (i.servingQuantity && i.servingQuantity > 0) return { quantity: i.servingQuantity, unit: i.servingUnit }
+  if (i.price !== null && i.priceQuantity && i.priceQuantity > 0) return { quantity: i.priceQuantity, unit: i.priceUnit }
+  return { quantity: null, unit: null }
 }

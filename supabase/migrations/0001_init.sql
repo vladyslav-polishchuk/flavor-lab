@@ -106,6 +106,10 @@ create table if not exists public.ingredients (
   price_quantity numeric not null default 1,
   price_unit     text references public.units (code),
   shelf_life_days integer check (shelf_life_days is null or shelf_life_days between 1 and 3650),
+  snack_kind     text check (snack_kind in ('snack', 'treat')),
+  serving_quantity numeric check (serving_quantity is null or serving_quantity > 0),
+  serving_unit   text references public.units (code),
+  icon           text check (icon is null or char_length(btrim(icon)) between 1 and 8),
   created_at     timestamptz not null default now()
 );
 
@@ -114,6 +118,23 @@ create table if not exists public.ingredients (
 alter table public.ingredients
   add column if not exists shelf_life_days integer
   check (shelf_life_days is null or shelf_life_days between 1 and 3650);
+
+-- Snack & Treat facets. `snack_kind` ('snack' = everyday snack such as nuts or
+-- an apple, 'treat' = the occasional allowed treat such as ice cream; null =
+-- neither) makes the ingredient a one-click choice in the meal plan's Snack &
+-- Treat slot. `serving_quantity` + `serving_unit` is how much one planned
+-- snack is (e.g. 30 g of nuts, 1 apple) and `icon` an optional emoji shown on
+-- the calendar. Added explicitly for databases created before they existed.
+alter table public.ingredients
+  add column if not exists snack_kind text check (snack_kind in ('snack', 'treat'));
+alter table public.ingredients
+  add column if not exists serving_quantity numeric
+  check (serving_quantity is null or serving_quantity > 0);
+alter table public.ingredients
+  add column if not exists serving_unit text references public.units (code);
+alter table public.ingredients
+  add column if not exists icon text
+  check (icon is null or char_length(btrim(icon)) between 1 and 8);
 
 -- Recipe line items: which catalog ingredient, how much, in what unit.
 create table if not exists public.recipe_ingredients (
@@ -163,13 +184,17 @@ create table if not exists public.cook_logs (
 -- slot (breakfast / lunch / dinner / snack) of one calendar day. A slot can
 -- hold several entries (e.g. soup + main course), ordered by `position`.
 --
--- The `snack` slot is the day's "Snack & Treat": what kind of snack the day
--- calls for (nuts, fruit, yogurt…) and which treat is allowed (ice cream,
--- chips…). Usually notes, but a recipe (e.g. a homemade cake) works too.
+-- An entry is exactly one of:
+--  * a saved recipe (`recipe_id`), or
+--  * a single product (`ingredient_id` + `quantity`/`unit`, e.g. 30 g of nuts
+--    or 1 ice cream).
+-- There is no free text: everything planned is a recipe or an ingredient, so
+-- every entry is priced from ingredient prices and feeds the shopping list.
 --
--- An entry is either a saved recipe (`recipe_id`) or a free-text note
--- (`note`, e.g. "Yogurt with berries" or "Eating out"), never both. Recipe
--- entries are what the meal-plan shopping list is generated from.
+-- The `snack` slot is the day's "Snack & Treat": usually product entries for
+-- the day's snack (nuts, fruit, yogurt…) and the allowed treat (ice cream,
+-- chips…), picked from ingredients tagged with a `snack_kind`. A recipe (e.g.
+-- a homemade cake) works there too.
 --
 -- Entries are dated rather than stored as a repeating template, so past menus
 -- stay as history and any two weeks can be copied forward to plan the next.
@@ -180,11 +205,40 @@ create table if not exists public.meal_plan_entries (
   meal        text not null check (meal in ('breakfast', 'lunch', 'dinner', 'snack')),
   -- Deleting a recipe removes it from the plan as well.
   recipe_id   uuid references public.recipes (id) on delete cascade,
-  note        text check (note is null or char_length(btrim(note)) between 1 and 200),
+  -- Deleting an ingredient removes its product entries as well.
+  ingredient_id uuid references public.ingredients (id) on delete cascade,
+  quantity    numeric check (quantity is null or quantity > 0),
+  unit        text references public.units (code),
   position    integer not null default 0,
   created_at  timestamptz not null default now(),
-  constraint meal_plan_entries_recipe_xor_note check (num_nonnulls(recipe_id, note) = 1)
+  constraint meal_plan_entries_one_kind check (num_nonnulls(recipe_id, ingredient_id) = 1),
+  constraint meal_plan_entries_amount_needs_ingredient
+    check (ingredient_id is not null or (quantity is null and unit is null))
 );
+
+-- Product entries, added explicitly for databases created before them.
+-- Free-text notes are gone: older databases drop their note entries and the
+-- `note` column, and the recipe-xor-note check becomes recipe-xor-product.
+alter table public.meal_plan_entries
+  add column if not exists ingredient_id uuid references public.ingredients (id) on delete cascade;
+alter table public.meal_plan_entries
+  add column if not exists quantity numeric check (quantity is null or quantity > 0);
+alter table public.meal_plan_entries
+  add column if not exists unit text references public.units (code);
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_recipe_xor_note;
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_one_kind;
+delete from public.meal_plan_entries where recipe_id is null and ingredient_id is null;
+alter table public.meal_plan_entries
+  drop column if exists note;
+alter table public.meal_plan_entries
+  add constraint meal_plan_entries_one_kind check (num_nonnulls(recipe_id, ingredient_id) = 1);
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_amount_needs_ingredient;
+alter table public.meal_plan_entries
+  add constraint meal_plan_entries_amount_needs_ingredient
+  check (ingredient_id is not null or (quantity is null and unit is null));
 
 -- `create table if not exists` leaves an existing table untouched, so
 -- re-create the meal check explicitly: databases created before the `snack`
@@ -211,6 +265,7 @@ create index if not exists cook_logs_recipe_id_idx on public.cook_logs (recipe_i
 create index if not exists cook_logs_cooked_at_idx on public.cook_logs (cooked_at);
 create index if not exists meal_plan_entries_house_date_idx on public.meal_plan_entries (house_id, date);
 create index if not exists meal_plan_entries_recipe_id_idx on public.meal_plan_entries (recipe_id);
+create index if not exists meal_plan_entries_ingredient_id_idx on public.meal_plan_entries (ingredient_id);
 
 -- ---------------------------------------------------------------------------
 -- Membership helper functions

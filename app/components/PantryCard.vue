@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shelfLifeBucket, type PantryIngredient } from '~/utils/pantry'
+import { SNACK_KIND_ICONS, shelfLifeBucket, type PantryIngredient } from '~/utils/pantry'
 
 // One pantry ingredient as a mobile-friendly card. Quick stock edits (+/-,
 // typed quantity, unit) happen right on the card; price and shelf life are
@@ -153,6 +153,16 @@ function onQuantityChange(event: Event) {
       >
         💰 {{ t('pantry.setPrice') }}
       </button>
+
+      <span
+        v-if="item.snackKind"
+        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ring-1 ring-inset"
+        :class="item.snackKind === 'treat' ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-lime-50 text-lime-800 ring-lime-200'"
+      >
+        {{ item.icon || SNACK_KIND_ICONS[item.snackKind] }}
+        {{ t(`pantry.snackKinds.${item.snackKind}`) }}
+        <template v-if="item.servingQuantity">· {{ item.servingQuantity }} {{ unitLabel(item.servingUnit) }}</template>
+      </span>
     </div>
   </article>
 </template>

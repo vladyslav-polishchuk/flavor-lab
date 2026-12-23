@@ -49,6 +49,18 @@ export const generateImageSchema = z.object({
 // `ingredients.shelf_life_days`.
 export const shelfLifeDaysSchema = z.number().int().min(1).max(3650).nullable().optional()
 
+// Snack & Treat facets of an ingredient (see `ingredients.snack_kind`): which
+// chip group it appears in, how much one planned serving is and its emoji.
+export const snackKindSchema = z.enum(['snack', 'treat']).nullable().optional()
+export const servingQuantitySchema = z.number().positive().nullable().optional()
+export const ingredientIconSchema = z
+  .string()
+  .trim()
+  .max(8)
+  .nullable()
+  .optional()
+  .transform((v) => (v === '' ? null : v))
+
 // Combined ingredient catalog (stock + price live on the ingredient row).
 // Create/resolve by name and optionally set stock, price and shelf-life facets.
 export const ingredientCreateSchema = z.object({
@@ -59,6 +71,10 @@ export const ingredientCreateSchema = z.object({
   priceQuantity: z.number().positive().nullable().optional(),
   priceUnit: unitSchema,
   shelfLifeDays: shelfLifeDaysSchema,
+  snackKind: snackKindSchema,
+  servingQuantity: servingQuantitySchema,
+  servingUnit: unitSchema,
+  icon: ingredientIconSchema,
 })
 
 // Partial update of an existing ingredient's stock, price and/or shelf life.
@@ -70,14 +86,12 @@ export const ingredientPatchSchema = z
     priceQuantity: z.number().positive().optional(),
     priceUnit: unitSchema,
     shelfLifeDays: shelfLifeDaysSchema,
+    snackKind: snackKindSchema,
+    servingQuantity: servingQuantitySchema,
+    servingUnit: unitSchema,
+    icon: ingredientIconSchema,
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
-
-// A recipe id may appear more than once (e.g. the same dish planned for two
-// dinners); its ingredients are then counted once per occurrence.
-export const generateListSchema = z.object({
-  recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe').max(500),
-})
 
 // Manually add a shopping list item by name. The name is resolved to (or
 // creates) a house-scoped ingredient so buying it can update pantry stock.
@@ -117,18 +131,34 @@ export const mealPlanRangeSchema = z
     message: `Range is limited to ${MAX_MEAL_PLAN_DAYS} days`,
   })
 
-export const mealPlanNoteSchema = z.string().trim().min(1, 'Note is required').max(200)
+// Either an explicit list of recipes, or a meal-plan date range (every recipe
+// and product entry planned between `from` and `to`, inclusive). A recipe id
+// may appear more than once (e.g. the same dish planned for two dinners); its
+// ingredients are then counted once per occurrence.
+export const generateListSchema = z.union([
+  z.object({
+    recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe').max(500),
+  }),
+  z.object({ mealPlan: mealPlanRangeSchema }),
+])
 
-// Exactly one of `recipeId` (a saved dish) or `note` (free text).
+// Exactly one of `recipeId` (a saved dish) or `ingredientId` (a single
+// product, e.g. a snack). `quantity`/`unit` only go with a product; left out,
+// the ingredient's serving size is used.
 export const mealPlanEntryCreateSchema = z
   .object({
     date: isoDateSchema,
     meal: mealSchema,
     recipeId: z.string().uuid().optional(),
-    note: mealPlanNoteSchema.optional(),
+    ingredientId: z.string().uuid().optional(),
+    quantity: z.number().positive().max(100000).nullable().optional(),
+    unit: unitSchema,
   })
-  .refine((v) => (v.recipeId === undefined) !== (v.note === undefined), {
-    message: 'Pick a recipe or write a note',
+  .refine((v) => (v.recipeId === undefined) !== (v.ingredientId === undefined), {
+    message: 'Pick a recipe or a product',
+  })
+  .refine((v) => v.ingredientId !== undefined || (v.quantity == null && v.unit == null), {
+    message: 'Only a product entry has a quantity',
   })
 
 // Move an entry to another day / meal slot.

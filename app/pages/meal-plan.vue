@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { SNACK_KIND_ICONS, servingOf, type PantryIngredient, type SnackKind } from '~/utils/pantry'
+
 // Two-week meal plan: 14 days × breakfast / lunch / dinner / snack & treat.
-// Each slot holds any number of dishes (saved recipes or free-text notes). The
-// snack slot says what kind of snack the day has and which treat is allowed;
-// its picker offers quick presets for both. The visible period
+// Each slot holds any number of dishes: saved recipes or single products (an
+// ingredient + amount, e.g. 30 g of nuts). The snack slot
+// holds the day's snack and allowed treat; its picker offers the pantry
+// ingredients tagged as snacks / treats, one serving per click, so they are
+// priced and land on the shopping list like recipe ingredients. The visible period
 // always starts on a Monday and lives in `?start=YYYY-MM-DD`, so it can be
 // bookmarked and the browser back button walks through periods.
 
@@ -13,8 +17,11 @@ interface MealPlanEntry {
   date: string
   meal: Meal
   position: number
-  note: string | null
   recipe: { id: string; title: string; imageUrl: string | null; cookingTimeMinutes: number | null } | null
+  ingredient: { id: string; name: string; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
+  quantity: number | null
+  unit: string | null
+  estimatedCost: number | null
 }
 
 const DAYS = 14
@@ -25,27 +32,10 @@ const MEALS: Array<{ key: Meal; icon: string }> = [
   { key: 'snack', icon: '🍎' },
 ]
 
-// One-click choices for the snack slot, saved as notes ("🥜 Nuts").
-const SNACK_PRESETS = [
-  { key: 'nuts', icon: '🥜' },
-  { key: 'fruit', icon: '🍎' },
-  { key: 'berries', icon: '🫐' },
-  { key: 'yogurt', icon: '🥛' },
-  { key: 'veggies', icon: '🥕' },
-  { key: 'cheese', icon: '🧀' },
-]
-const TREAT_PRESETS = [
-  { key: 'iceCream', icon: '🍦' },
-  { key: 'chips', icon: '🍟' },
-  { key: 'chocolate', icon: '🍫' },
-  { key: 'cookies', icon: '🍪' },
-  { key: 'cake', icon: '🍰' },
-  { key: 'popcorn', icon: '🍿' },
-]
-
 const { t, locale } = useI18n()
 const { canEdit } = useHouse()
-const { formatAmountCeil } = useCurrency()
+const { format, formatAmountCeil } = useCurrency()
+const { unitLabel } = useUnits()
 const route = useRoute()
 const router = useRouter()
 
@@ -71,6 +61,7 @@ const {
   deep: true,
 })
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
+const { data: ingredients } = await useFetch<PantryIngredient[]>('/api/ingredients', { default: () => [] })
 
 const errorMsg = ref('')
 const infoMsg = ref('')
@@ -129,9 +120,16 @@ const slot = (day: string, meal: Meal) => bySlot.value.get(slotKey(day, meal)) ?
 const plannedSlots = computed(() => bySlot.value.size)
 const totalSlots = DAYS * MEALS.length
 
-// Recipes still ahead of us (today included), once per planned occurrence.
-const upcomingRecipeIds = computed(() =>
-  entries.value.filter((e) => e.recipe && e.date >= today).map((e) => e.recipe!.id),
+// What the shopping list is built from: the rest of the visible period
+// (today included). Null when the whole period is in the past.
+const upcomingRange = computed(() => {
+  const from = start.value > today ? start.value : today
+  return from <= end.value ? { from, to: end.value } : null
+})
+
+// Recipes and products still ahead of us, once per planned occurrence.
+const upcomingCount = computed(
+  () => entries.value.filter((e) => (e.recipe || e.ingredient) && e.date >= today).length,
 )
 
 // How often each recipe already appears in the visible two weeks (shown in the picker).
@@ -148,40 +146,51 @@ const plannedCounts = computed(() => {
 // Average month length, to scale the two-week total to a monthly figure.
 const DAYS_PER_MONTH = 365.25 / 12
 
-// Flat estimate for a meal slot nothing in it can price (empty, notes only, or
+// Flat estimate for a main-meal slot nothing in it can price (empty, or
 // recipes without ingredient prices): one meal for two people, in PLN.
+// The Snack & Treat slot has no fallback: an unplanned snack costs nothing.
 const FALLBACK_MEAL_COST = 60
 
+/** Estimated cost of one entry, or null when it can't be priced. */
+function entryCost(e: MealPlanEntry, recipeCosts: Map<string, number | null>): number | null {
+  return e.recipe ? (recipeCosts.get(e.recipe.id) ?? null) : e.estimatedCost
+}
+
 // Estimated cost of the visible two weeks, slot by slot: a slot with priced
-// recipes costs the sum of their estimates (from pantry ingredient prices);
-// every other slot costs FALLBACK_MEAL_COST.
+// recipes / products costs the sum of their estimates (from pantry ingredient
+// prices); every other main-meal slot costs FALLBACK_MEAL_COST.
 const costSummary = computed(() => {
   const costById = new Map(recipes.value.map((r) => [r.id, r.estimatedCost]))
-  let recipesTotal = 0
+  let pricedTotal = 0
+  let pricedSlots = 0
   let fallbackSlots = 0
   for (const day of weeks.value.flat()) {
     for (const m of MEALS) {
       let slotCost = 0
       let priced = false
       for (const e of slot(day, m.key)) {
-        const cost = e.recipe ? costById.get(e.recipe.id) : null
+        const cost = entryCost(e, costById)
         if (cost === null || cost === undefined) continue
         slotCost += cost
         priced = true
       }
-      if (priced) recipesTotal += slotCost
-      else fallbackSlots += 1
+      if (priced) {
+        pricedTotal += slotCost
+        pricedSlots += 1
+      } else if (m.key !== 'snack') {
+        fallbackSlots += 1
+      }
     }
   }
-  const total = recipesTotal + fallbackSlots * FALLBACK_MEAL_COST
-  return { total, monthly: (total / DAYS) * DAYS_PER_MONTH, recipesTotal, fallbackSlots }
+  const total = pricedTotal + fallbackSlots * FALLBACK_MEAL_COST
+  return { total, monthly: (total / DAYS) * DAYS_PER_MONTH, pricedTotal, pricedSlots, fallbackSlots }
 })
 
 const costTitle = computed(() =>
   [
     t('mealPlan.costRecipes', {
-      count: totalSlots - costSummary.value.fallbackSlots,
-      amount: formatAmountCeil(costSummary.value.recipesTotal),
+      count: costSummary.value.pricedSlots,
+      amount: formatAmountCeil(costSummary.value.pricedTotal),
     }),
     t('mealPlan.costFallback', {
       count: costSummary.value.fallbackSlots,
@@ -190,6 +199,36 @@ const costTitle = computed(() =>
     t('mealPlan.costHint'),
   ].join('\n'),
 )
+
+// --- Product entries (snacks & treats) --------------------------------------
+
+/** "30 g", "2 pcs" — a number plus its translated unit. */
+function formatQuantity(quantity: number, unit: string | null) {
+  const n = new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(quantity)
+  return unit ? `${n} ${unitLabel(unit)}` : n
+}
+
+function entryIcon(e: MealPlanEntry) {
+  const ing = e.ingredient!
+  return ing.icon || (ing.snackKind ? SNACK_KIND_ICONS[ing.snackKind] : '🛒')
+}
+
+function entryTitle(e: MealPlanEntry) {
+  const ing = e.ingredient!
+  return [
+    ing.name,
+    e.quantity !== null ? formatQuantity(e.quantity, e.unit) : '',
+    ing.inStock ? t('mealPlan.productInStock') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** The payload that re-creates an entry's dish elsewhere (Alt-drag copy). */
+function sameDish(e: MealPlanEntry): NewDish {
+  if (e.recipe) return { recipeId: e.recipe.id }
+  return { ingredientId: e.ingredient!.id, quantity: e.quantity, unit: e.unit }
+}
 
 // --- Adding / removing ------------------------------------------------------
 
@@ -202,7 +241,9 @@ function openPicker(date: string, meal: Meal) {
   picker.open = true
 }
 
-async function createEntry(date: string, meal: Meal, dish: { recipeId?: string; note?: string }) {
+type NewDish = { recipeId?: string; ingredientId?: string; quantity?: number | null; unit?: string | null }
+
+async function createEntry(date: string, meal: Meal, dish: NewDish) {
   const created = await $fetch<MealPlanEntry>('/api/meal-plan', {
     method: 'POST',
     body: { date, meal, ...dish },
@@ -210,7 +251,7 @@ async function createEntry(date: string, meal: Meal, dish: { recipeId?: string; 
   entries.value = [...entries.value, created]
 }
 
-async function addFromPicker(dish: { recipeId?: string; note?: string }) {
+async function addFromPicker(dish: NewDish) {
   try {
     await createEntry(picker.date, picker.meal, dish)
     picker.open = false
@@ -243,7 +284,7 @@ function onDragStart(event: DragEvent, entry: MealPlanEntry) {
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copyMove'
     // Firefox only starts a drag when some data is set.
-    event.dataTransfer.setData('text/plain', entry.recipe?.title ?? entry.note ?? '')
+    event.dataTransfer.setData('text/plain', entry.recipe?.title ?? entry.ingredient?.name ?? '')
   }
 }
 
@@ -275,7 +316,7 @@ async function onDrop(event: DragEvent, day: string, meal: Meal) {
 
   try {
     if (wantsCopy(event)) {
-      await createEntry(day, meal, entry.recipe ? { recipeId: entry.recipe.id } : { note: entry.note! })
+      await createEntry(day, meal, sameDish(entry))
       return
     }
     if (entry.date === day && entry.meal === meal) return
@@ -295,13 +336,13 @@ async function onDrop(event: DragEvent, day: string, meal: Meal) {
 // --- Period actions -----------------------------------------------------------
 
 async function buildShoppingList() {
-  const recipeIds = upcomingRecipeIds.value
-  if (recipeIds.length === 0) return
-  if (!confirm(t('mealPlan.confirmShopping', { count: recipeIds.length }))) return
+  const range = upcomingRange.value
+  if (!range || upcomingCount.value === 0) return
+  if (!confirm(t('mealPlan.confirmShopping', { count: upcomingCount.value }))) return
   busy.value = true
   errorMsg.value = ''
   try {
-    await $fetch('/api/shopping-list/generate', { method: 'POST', body: { recipeIds } })
+    await $fetch('/api/shopping-list/generate', { method: 'POST', body: { mealPlan: range } })
     await navigateTo('/shopping-list')
   } catch (err) {
     fail(err)
@@ -347,20 +388,36 @@ async function clearPeriod() {
 
 const pickerSubheading = computed(() => longFmt.value.format(parseIsoDate(picker.date)!))
 
-const pickerPresets = computed(() =>
-  picker.meal === 'snack'
-    ? [
-        {
-          title: t('mealPlan.snackPresets'),
-          items: SNACK_PRESETS.map((p) => `${p.icon} ${t(`mealPlan.snacks.${p.key}`)}`),
-        },
-        {
-          title: t('mealPlan.treatPresets'),
-          items: TREAT_PRESETS.map((p) => `${p.icon} ${t(`mealPlan.treats.${p.key}`)}`),
-        },
-      ]
-    : [],
-)
+// The Snack & Treat picker's chips: pantry ingredients tagged as snacks /
+// treats, each with its serving size and what one serving costs.
+const pickerProducts = computed(() => {
+  if (picker.meal !== 'snack') return undefined
+  const group = (kind: SnackKind) =>
+    ingredients.value
+      .filter((i) => i.snackKind === kind)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((i) => {
+        const serving = servingOf(i)
+        const hint = [
+          serving.quantity !== null ? formatQuantity(serving.quantity, serving.unit) : '',
+          i.servingCost !== null ? `≈ ${format(i.servingCost)}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        return {
+          id: i.id,
+          name: i.name,
+          icon: i.icon || SNACK_KIND_ICONS[kind],
+          hint,
+          inStock: i.stockQuantity > 0,
+          tone: kind,
+        }
+      })
+  return [
+    { title: t('mealPlan.snackPresets'), items: group('snack') },
+    { title: t('mealPlan.treatPresets'), items: group('treat') },
+  ]
+})
 </script>
 
 <template>
@@ -422,8 +479,8 @@ const pickerPresets = computed(() =>
         <button
           type="button"
           class="btn-primary"
-          :disabled="busy || upcomingRecipeIds.length === 0"
-          :title="upcomingRecipeIds.length === 0 ? t('mealPlan.noUpcoming') : ''"
+          :disabled="busy || !upcomingRange || upcomingCount === 0"
+          :title="!upcomingRange || upcomingCount === 0 ? t('mealPlan.noUpcoming') : ''"
           @click="buildShoppingList"
         >
           🛒 {{ t('mealPlan.buildShoppingList') }}
@@ -509,7 +566,7 @@ const pickerPresets = computed(() =>
                 :draggable="canEdit"
                 class="flex items-center gap-2 rounded-lg p-1.5 text-sm ring-1 ring-inset"
                 :class="[
-                  entry.recipe ? 'bg-white ring-slate-200' : 'bg-amber-50 ring-amber-200',
+                  'bg-white ring-slate-200',
                   canEdit ? 'cursor-grab active:cursor-grabbing' : '',
                   dragging?.id === entry.id ? 'opacity-40' : '',
                 ]"
@@ -534,10 +591,20 @@ const pickerPresets = computed(() =>
                     {{ entry.recipe.title }}
                   </NuxtLink>
                 </template>
-                <template v-else>
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-100">📝</span>
-                  <span class="line-clamp-2 min-w-0 flex-1 leading-tight text-amber-900" :title="entry.note ?? ''">
-                    {{ entry.note }}
+                <template v-else-if="entry.ingredient">
+                  <span
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-base"
+                    :class="entry.ingredient.snackKind === 'treat' ? 'bg-rose-100' : 'bg-lime-100'"
+                    aria-hidden="true"
+                  >
+                    {{ entryIcon(entry) }}
+                  </span>
+                  <span class="min-w-0 flex-1 leading-tight" :title="entryTitle(entry)">
+                    <span class="line-clamp-2 text-slate-800">{{ entry.ingredient.name }}</span>
+                    <span v-if="entry.quantity !== null" class="block text-xs text-slate-400">
+                      {{ formatQuantity(entry.quantity, entry.unit) }}
+                      <template v-if="entry.estimatedCost !== null">· {{ format(entry.estimatedCost) }}</template>
+                    </span>
                   </span>
                 </template>
                 <button
@@ -583,10 +650,10 @@ const pickerPresets = computed(() =>
       :subheading="pickerSubheading"
       :recipes="recipes"
       :planned-counts="plannedCounts"
-      :presets="pickerPresets"
-      :note-placeholder="picker.meal === 'snack' ? t('mealPlan.snackNotePlaceholder') : undefined"
+      :products="pickerProducts"
+      :products-empty-hint="t('mealPlan.noSnackProducts')"
       @pick="addFromPicker({ recipeId: $event })"
-      @note="addFromPicker({ note: $event })"
+      @product="addFromPicker({ ingredientId: $event })"
       @close="picker.open = false"
     />
   </div>

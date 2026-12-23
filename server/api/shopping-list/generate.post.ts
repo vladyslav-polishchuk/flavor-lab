@@ -4,9 +4,11 @@ import { generateListSchema } from '../../utils/schemas'
 import { convertQuantity } from '../../utils/units'
 
 /**
- * Build a shopping list from the selected recipes:
+ * Build a shopping list from the selected recipes, or from everything planned
+ * in a meal-plan date range (recipes plus single products such as snacks):
  *  1. gather all ingredients of the chosen recipes (once per occurrence of a
- *     recipe id, so a dish planned twice is bought for twice)
+ *     recipe id, so a dish planned twice is bought for twice), plus the
+ *     planned products as lines of their own
  *  2. merge them per canonical `ingredient_id`, summing quantities after
  *     converting compatible units (e.g. 200 g + 0.5 kg → 700 g)
  *  3. subtract whatever is already in the pantry (converted to the same unit)
@@ -20,18 +22,53 @@ import { convertQuantity } from '../../utils/units'
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const { recipeIds } = generateListSchema.parse(await readBody(event))
+  const body = generateListSchema.parse(await readBody(event))
+
+  let recipeIds: string[]
+  // Products planned directly in the meal plan (e.g. 30 g of nuts as a snack).
+  let productLines: Array<{ ingredient_id: string; quantity: number | null; unit: string | null }> = []
+  if ('recipeIds' in body) {
+    recipeIds = body.recipeIds
+  } else {
+    const { data: planned, error: planErr } = await client
+      .from('meal_plan_entries')
+      .select('recipe_id, ingredient_id, quantity, unit')
+      .eq('house_id', house.id)
+      .gte('date', body.mealPlan.from)
+      .lte('date', body.mealPlan.to)
+    if (planErr) throw createError({ statusCode: 500, statusMessage: planErr.message })
+    recipeIds = (planned ?? []).filter((e) => e.recipe_id).map((e) => e.recipe_id as string)
+    productLines = (planned ?? [])
+      .filter((e) => e.ingredient_id)
+      .map((e) => ({
+        ingredient_id: e.ingredient_id as string,
+        quantity: e.quantity === null ? null : Number(e.quantity),
+        unit: e.unit,
+      }))
+    if (recipeIds.length === 0 && productLines.length === 0) {
+      throw createError({ statusCode: 400, statusMessage: 'Nothing with ingredients is planned in this period' })
+    }
+  }
 
   // A recipe listed several times (e.g. planned for two dinners in the meal
   // plan) needs its ingredients once per occurrence.
   const occurrences = new Map<string, number>()
   for (const id of recipeIds) occurrences.set(id, (occurrences.get(id) ?? 0) + 1)
 
-  const { data: ingredients, error: ingErr } = await client
-    .from('recipe_ingredients')
-    .select('ingredient_id, quantity, unit, recipe_id')
-    .in('recipe_id', [...occurrences.keys()])
-  if (ingErr) throw createError({ statusCode: 500, statusMessage: ingErr.message })
+  let recipeLines: Array<{ ingredient_id: string; quantity: number | null; unit: string | null; recipe_id: string }> = []
+  if (occurrences.size > 0) {
+    const { data, error: ingErr } = await client
+      .from('recipe_ingredients')
+      .select('ingredient_id, quantity, unit, recipe_id')
+      .in('recipe_id', [...occurrences.keys()])
+    if (ingErr) throw createError({ statusCode: 500, statusMessage: ingErr.message })
+    recipeLines = data ?? []
+  }
+
+  const ingredients = [
+    ...recipeLines.map((l) => ({ ...l, times: occurrences.get(l.recipe_id) ?? 1 })),
+    ...productLines.map((l) => ({ ...l, times: 1 })),
+  ]
 
   // Pantry stock now lives on the ingredient rows.
   const { data: stock, error: stockErr } = await client
@@ -49,8 +86,8 @@ export default defineEventHandler(async (event) => {
   // Group recipe lines per ingredient, then per convertible unit family.
   const groupsByIngredient = new Map<string, Group[]>()
   const unquantified = new Map<string, Line[]>()
-  for (const ing of ingredients ?? []) {
-    const times = occurrences.get(ing.recipe_id) ?? 1
+  for (const ing of ingredients) {
+    const times = ing.times
     const quantity = typeof ing.quantity === 'number' ? ing.quantity * times : null
     // Unmeasured lines keep their raw unit so they don't display as "pieces".
     const line: Line = { quantity, unit: quantity === null ? ing.unit?.trim() || null : countUnit(ing.unit) }

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { SNACK_KIND_ICONS } from '~/utils/pantry'
+
 const { t } = useI18n()
+const { unitLabel } = useUnits()
 
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: ingredients } = await useFetch('/api/ingredients', { default: () => [] })
@@ -21,6 +24,9 @@ const todayMeals = computed(() =>
   })),
 )
 const hasTodayPlan = computed(() => todayEntries.value.length > 0)
+
+const productIcon = (ing: { icon: string | null; snackKind: 'snack' | 'treat' | null }) =>
+  ing.icon || (ing.snackKind ? SNACK_KIND_ICONS[ing.snackKind] : '🛒')
 
 // Only ingredients actually on hand count as "pantry items".
 const stockedCount = computed(
@@ -78,7 +84,7 @@ const stats = computed(() => [
                 class="h-9 w-9 shrink-0 rounded-md object-cover"
               />
               <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white">
-                {{ d.recipe ? '🍽' : '📝' }}
+                {{ d.recipe ? '🍽' : productIcon(d.ingredient) }}
               </span>
               <NuxtLink
                 v-if="d.recipe"
@@ -87,7 +93,12 @@ const stats = computed(() => [
               >
                 {{ d.recipe.title }}
               </NuxtLink>
-              <span v-else class="line-clamp-2 text-slate-700">{{ d.note }}</span>
+              <span v-else-if="d.ingredient" class="line-clamp-2 text-slate-800">
+                {{ d.ingredient.name }}
+                <span v-if="d.quantity !== null" class="text-xs text-slate-400">
+                  · {{ d.quantity }} {{ unitLabel(d.unit) }}
+                </span>
+              </span>
             </li>
           </ul>
           <p v-else class="mt-2 text-sm text-slate-300">—</p>

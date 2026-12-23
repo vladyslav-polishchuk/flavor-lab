@@ -2,13 +2,16 @@
 import {
   MAX_SHELF_LIFE_DAYS,
   SHELF_LIFE_PERIODS,
+  SNACK_KIND_ICONS,
   splitShelfLife,
   type PantryIngredient,
   type ShelfLifePeriod,
+  type SnackKind,
 } from '~/utils/pantry'
 
-// Create a new ingredient, or edit an existing one's stock, price and shelf
-// life. `ingredient` null = create mode. Ingredients are matched by name
+// Create a new ingredient, or edit an existing one's stock, price, shelf life
+// and Snack & Treat facets (whether the meal plan offers it as a snack or a
+// treat, one serving's size and its emoji). `ingredient` null = create mode. Ingredients are matched by name
 // (case-insensitive) server-side, so in create mode we warn about an existing
 // name up front and offer to edit that one instead of silently merging.
 const props = defineProps<{
@@ -38,7 +41,13 @@ const form = reactive({
   priceUnit: '',
   shelfValue: null as number | null,
   shelfPeriod: 'days' as ShelfLifePeriod,
+  snackKind: null as SnackKind | null,
+  servingQuantity: null as number | null,
+  servingUnit: '',
+  icon: '',
 })
+
+const SNACK_KIND_OPTIONS: Array<SnackKind | null> = [null, 'snack', 'treat']
 const saving = ref(false)
 const errorMsg = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
@@ -58,6 +67,10 @@ function reset() {
     priceUnit: ing?.priceUnit ?? '',
     shelfValue: shelf?.value ?? null,
     shelfPeriod: shelf?.period ?? 'days',
+    snackKind: ing?.snackKind ?? null,
+    servingQuantity: ing?.servingQuantity ?? null,
+    servingUnit: ing?.servingUnit ?? '',
+    icon: ing?.icon ?? '',
   })
   errorMsg.value = ''
 }
@@ -129,6 +142,10 @@ async function submit() {
     priceQuantity: (num(form.priceQuantity) ?? 0) > 0 ? num(form.priceQuantity) : 1,
     priceUnit: form.priceUnit || null,
     shelfLifeDays: shelfLifeDays.value,
+    snackKind: form.snackKind,
+    servingQuantity: (num(form.servingQuantity) ?? 0) > 0 ? num(form.servingQuantity) : null,
+    servingUnit: form.servingUnit || null,
+    icon: form.icon.trim() || null,
   }
   try {
     const saved = isEdit.value
@@ -308,6 +325,56 @@ const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantr
             <p class="mt-1.5 text-xs" :class="shelfError ? 'text-red-600' : 'text-slate-500'">
               {{ shelfError || t('pantry.shelfHint') }}
             </p>
+          </fieldset>
+
+          <!-- Snack & Treat -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionSnack') }}</legend>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="kind in SNACK_KIND_OPTIONS"
+                :key="kind ?? 'none'"
+                type="button"
+                class="rounded-full px-3 py-1 text-sm ring-1 ring-inset transition"
+                :class="
+                  form.snackKind === kind
+                    ? 'bg-emerald-600 text-white ring-emerald-600'
+                    : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-100'
+                "
+                :aria-pressed="form.snackKind === kind"
+                @click="form.snackKind = kind"
+              >
+                {{ kind ? `${SNACK_KIND_ICONS[kind]} ${t(`pantry.snackKinds.${kind}`)}` : t('pantry.snackKinds.none') }}
+              </button>
+            </div>
+            <div v-if="form.snackKind" class="mt-3 grid grid-cols-[1fr_1fr_4.5rem] items-end gap-2">
+              <div>
+                <label class="label text-xs" for="ing-serving">{{ t('pantry.servingLabel') }}</label>
+                <input
+                  id="ing-serving"
+                  v-model.number="form.servingQuantity"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  class="input"
+                  :placeholder="t('pantry.servingPlaceholder')"
+                />
+              </div>
+              <UnitInput v-model="form.servingUnit" input-id="ing-serving-unit" :aria-label="t('common.unit')" />
+              <div>
+                <label class="label text-xs" for="ing-icon">{{ t('pantry.iconLabel') }}</label>
+                <input
+                  id="ing-icon"
+                  v-model="form.icon"
+                  class="input text-center"
+                  maxlength="8"
+                  autocomplete="off"
+                  :placeholder="SNACK_KIND_ICONS[form.snackKind]"
+                />
+              </div>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.snackHint') }}</p>
           </fieldset>
 
           <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>

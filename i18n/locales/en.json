@@ -125,7 +125,17 @@
       "weeks": "{count} wk",
       "months": "{count} mo",
       "years": "{count} yr"
-    }
+    },
+    "sectionSnack": "Snack & Treat",
+    "snackKinds": {
+      "none": "Neither",
+      "snack": "Snack",
+      "treat": "Treat"
+    },
+    "servingLabel": "One serving",
+    "servingPlaceholder": "30",
+    "iconLabel": "Emoji",
+    "snackHint": "Snacks and treats can be added to the meal plan in one click; one serving is what gets priced and bought."
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -165,33 +175,13 @@
     "searchRecipes": "Search recipes…",
     "inStock": "In stock",
     "timesPlanned": "In menu: {count}×",
-    "noRecipes": "No recipes yet — write the dish below or add recipes first.",
+    "noRecipes": "No recipes yet — add recipes first.",
     "noRecipeMatches": "No recipes match your search.",
-    "notePlaceholder": "Or type a dish, e.g. Oatmeal with berries",
-    "snackNotePlaceholder": "Or type a snack or treat, e.g. Apple with peanut butter",
-    "noteLabel": "Note",
-    "addNote": "Add",
     "snackPresets": "Snack of the day",
     "treatPresets": "Allowed treat",
-    "snacks": {
-      "nuts": "Nuts",
-      "fruit": "Fruit",
-      "berries": "Berries",
-      "yogurt": "Yogurt",
-      "veggies": "Veggie sticks",
-      "cheese": "Cheese"
-    },
-    "treats": {
-      "iceCream": "Ice cream",
-      "chips": "Chips",
-      "chocolate": "Chocolate",
-      "cookies": "Cookies",
-      "cake": "Cake",
-      "popcorn": "Popcorn"
-    },
     "buildShoppingList": "Shopping list for this plan",
-    "confirmShopping": "Build a shopping list from the recipes planned from today on ({count})? It replaces the recipe items on your current list; manually added items stay.",
-    "noUpcoming": "No recipes planned from today on.",
+    "confirmShopping": "Build a shopping list from the recipes, snacks and treats planned from today on ({count})? It replaces the recipe items on your current list; manually added items stay.",
+    "noUpcoming": "Nothing with ingredients is planned from today on.",
     "copyPrevious": "Copy previous 2 weeks",
     "confirmCopy": "Replace this plan with the dishes from the previous two weeks?",
     "nothingToCopy": "The previous two weeks are empty — nothing to copy.",
@@ -203,8 +193,11 @@
     "monthlyCost": "≈ {amount} / month",
     "periodCost": "{amount} for these two weeks",
     "costHint": "Monthly figure = these two weeks scaled to an average month.",
-    "costRecipes": "Meals with priced recipes: {count} · {amount}",
-    "costFallback": "Meals without a price (empty, notes, unpriced recipes): {count} × {amount} for 2 people"
+    "costRecipes": "Priced meals, snacks & treats: {count} · {amount}",
+    "costFallback": "Main meals without a price (empty or unpriced recipes): {count} × {amount} for 2 people. Unpriced snacks count as 0.",
+    "productInStock": "In the pantry",
+    "openPantry": "Open Pantry",
+    "noSnackProducts": "No snacks or treats yet — mark ingredients as a snack or treat in the Pantry."
   },
   "recipes": {
     "title": "Recipes",

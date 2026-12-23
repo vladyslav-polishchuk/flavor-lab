@@ -125,7 +125,17 @@
       "weeks": "{count} tyg.",
       "months": "{count} mies.",
       "years": "{count} r."
-    }
+    },
+    "sectionSnack": "Przekąska i słodycz",
+    "snackKinds": {
+      "none": "Żadne",
+      "snack": "Przekąska",
+      "treat": "Słodycz"
+    },
+    "servingLabel": "Jedna porcja",
+    "servingPlaceholder": "30",
+    "iconLabel": "Emoji",
+    "snackHint": "Przekąski i słodycze dodasz do jadłospisu jednym kliknięciem; cena i zakupy liczą się za jedną porcję."
   },
   "shoppingList": {
     "title": "Lista zakupów",
@@ -165,33 +175,13 @@
     "searchRecipes": "Szukaj przepisów…",
     "inStock": "Wszystko w domu",
     "timesPlanned": "W menu: {count}×",
-    "noRecipes": "Brak przepisów — wpisz danie poniżej lub najpierw dodaj przepisy.",
+    "noRecipes": "Brak przepisów — najpierw dodaj przepisy.",
     "noRecipeMatches": "Żaden przepis nie pasuje do wyszukiwania.",
-    "notePlaceholder": "Lub wpisz danie, np. Owsianka z owocami",
-    "snackNotePlaceholder": "Lub wpisz przekąskę, np. Jabłko z masłem orzechowym",
-    "noteLabel": "Notatka",
-    "addNote": "Dodaj",
     "snackPresets": "Przekąska dnia",
     "treatPresets": "Dozwolona przyjemność",
-    "snacks": {
-      "nuts": "Orzechy",
-      "fruit": "Owoce",
-      "berries": "Jagody",
-      "yogurt": "Jogurt",
-      "veggies": "Warzywa do chrupania",
-      "cheese": "Ser"
-    },
-    "treats": {
-      "iceCream": "Lody",
-      "chips": "Chipsy",
-      "chocolate": "Czekolada",
-      "cookies": "Ciastka",
-      "cake": "Ciasto",
-      "popcorn": "Popcorn"
-    },
     "buildShoppingList": "Lista zakupów z jadłospisu",
-    "confirmShopping": "Utworzyć listę zakupów z przepisów zaplanowanych od dziś ({count})? Zastąpi pozycje z przepisów na bieżącej liście; dodane ręcznie zostaną.",
-    "noUpcoming": "Od dziś nie zaplanowano żadnego przepisu.",
+    "confirmShopping": "Utworzyć listę zakupów z przepisów, przekąsek i słodyczy zaplanowanych od dziś ({count})? Zastąpi pozycje z przepisów na obecnej liście; dodane ręcznie zostaną.",
+    "noUpcoming": "Od dziś nie zaplanowano nic ze składnikami.",
     "copyPrevious": "Kopiuj poprzednie 2 tygodnie",
     "confirmCopy": "Zastąpić ten jadłospis daniami z poprzednich dwóch tygodni?",
     "nothingToCopy": "Poprzednie dwa tygodnie są puste — nie ma czego kopiować.",
@@ -203,8 +193,11 @@
     "monthlyCost": "≈ {amount} / mies.",
     "periodCost": "{amount} za te dwa tygodnie",
     "costHint": "Kwota miesięczna = te dwa tygodnie przeliczone na przeciętny miesiąc.",
-    "costRecipes": "Posiłki z wycenionymi przepisami: {count} · {amount}",
-    "costFallback": "Posiłki bez ceny (puste, notatki, przepisy bez cen): {count} × {amount} dla 2 osób"
+    "costRecipes": "Wycenione posiłki, przekąski i słodycze: {count} · {amount}",
+    "costFallback": "Główne posiłki bez ceny (puste lub przepisy bez cen): {count} × {amount} dla 2 osób. Przekąski bez ceny liczą się jako 0.",
+    "productInStock": "Jest w spiżarni",
+    "openPantry": "Otwórz spiżarnię",
+    "noSnackProducts": "Brak przekąsek i słodyczy — oznacz składniki jako przekąskę lub słodycz w spiżarni."
   },
   "recipes": {
     "title": "Przepisy",

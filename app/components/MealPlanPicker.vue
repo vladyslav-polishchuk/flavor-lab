@@ -1,7 +1,17 @@
 <script setup lang="ts">
-// Modal for filling one meal slot: pick a saved recipe (searchable) or type a
-// free-text note for dishes that aren't recipes ("Yogurt with berries").
-// Optional preset groups (e.g. snack / treat kinds) add a note in one click.
+// Modal for filling one meal slot: pick a saved recipe (searchable). Optional
+// product groups (the Snack & Treat slot's snacks and treats, from pantry
+// ingredients) add one serving of a product in one click.
+
+interface PickerProduct {
+  id: string
+  name: string
+  icon: string
+  /** e.g. "30 g · ≈ zł2.10" */
+  hint?: string
+  inStock?: boolean
+  tone?: 'snack' | 'treat'
+}
 
 interface PickerRecipe {
   id: string
@@ -18,21 +28,21 @@ const props = defineProps<{
   recipes: PickerRecipe[]
   /** How many times each recipe (by id) is already in the visible period. */
   plannedCounts?: Record<string, number>
-  /** Quick-pick groups shown above the recipes; clicking one adds it as a note. */
-  presets?: Array<{ title: string; items: string[] }>
-  notePlaceholder?: string
+  /** Quick-pick product groups shown above the recipes; clicking one adds it. */
+  products?: Array<{ title: string; items: PickerProduct[] }>
+  /** Shown instead of the product groups when they are all empty. */
+  productsEmptyHint?: string
 }>()
 
 const emit = defineEmits<{
   pick: [recipeId: string]
-  note: [text: string]
+  product: [ingredientId: string]
   close: []
 }>()
 
 const { t } = useI18n()
 
 const search = ref('')
-const note = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 
 const filtered = computed(() => {
@@ -46,16 +56,10 @@ watch(
   async (open) => {
     if (!open) return
     search.value = ''
-    note.value = ''
     await nextTick()
     searchInput.value?.focus()
   },
 )
-
-function submitNote() {
-  const text = note.value.trim()
-  if (text) emit('note', text)
-}
 
 // Enter in the search box picks the only (or first) match.
 function pickFirst() {
@@ -98,21 +102,38 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </button>
         </div>
 
-        <div v-if="presets?.length" class="space-y-3 border-b border-slate-100 px-5 py-4">
-          <div v-for="group in presets" :key="group.title">
-            <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ group.title }}</p>
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                v-for="item in group.items"
-                :key="item"
-                type="button"
-                class="rounded-full bg-amber-50 px-3 py-1 text-sm text-amber-900 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100"
-                @click="emit('note', item)"
-              >
-                {{ item }}
-              </button>
+        <div v-if="products" class="max-h-[40vh] space-y-3 overflow-y-auto border-b border-slate-100 px-5 py-4">
+          <template v-for="group in products" :key="group.title">
+            <div v-if="group.items.length">
+              <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ group.title }}</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="item in group.items"
+                  :key="item.id"
+                  type="button"
+                  class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ring-inset transition"
+                  :class="
+                    item.tone === 'treat'
+                      ? 'bg-rose-50 text-rose-900 ring-rose-200 hover:bg-rose-100'
+                      : 'bg-lime-50 text-lime-900 ring-lime-200 hover:bg-lime-100'
+                  "
+                  :title="item.inStock ? t('mealPlan.productInStock') : undefined"
+                  @click="emit('product', item.id)"
+                >
+                  <span aria-hidden="true">{{ item.icon }}</span>
+                  <span>{{ item.name }}</span>
+                  <span v-if="item.hint" class="text-xs opacity-60">{{ item.hint }}</span>
+                  <span v-if="item.inStock" class="text-xs text-emerald-600" aria-hidden="true">✓</span>
+                </button>
+              </div>
             </div>
-          </div>
+          </template>
+          <p v-if="products.every((g) => g.items.length === 0)" class="text-sm text-slate-500">
+            {{ productsEmptyHint }}
+            <NuxtLink to="/pantry" class="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800">
+              {{ t('mealPlan.openPantry') }}
+            </NuxtLink>
+          </p>
         </div>
 
         <div class="px-5 pt-4">
@@ -162,20 +183,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             {{ t('mealPlan.noRecipeMatches') }}
           </li>
         </ul>
-
-        <form class="flex gap-2 border-t border-slate-100 px-5 py-4" @submit.prevent="submitNote">
-          <input
-            v-model="note"
-            type="text"
-            maxlength="200"
-            class="input"
-            :placeholder="notePlaceholder ?? t('mealPlan.notePlaceholder')"
-            :aria-label="t('mealPlan.noteLabel')"
-          />
-          <button type="submit" class="btn-secondary shrink-0" :disabled="!note.trim()">
-            📝 {{ t('mealPlan.addNote') }}
-          </button>
-        </form>
       </div>
     </div>
   </Teleport>
