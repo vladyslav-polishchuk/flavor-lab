@@ -199,7 +199,12 @@
     "clear": "Clear",
     "confirmClear": "Remove all dishes from these two weeks?",
     "dragHint": "Drag dishes to move them; hold Alt (⌥) to copy.",
-    "couldNotSave": "Could not update the plan."
+    "couldNotSave": "Could not update the plan.",
+    "monthlyCost": "≈ {amount} / month",
+    "periodCost": "{amount} for these two weeks",
+    "costHint": "Monthly figure = these two weeks scaled to an average month.",
+    "costRecipes": "Meals with priced recipes: {count} · {amount}",
+    "costFallback": "Meals without a price (empty, notes, unpriced recipes): {count} × {amount} for 2 people"
   },
   "recipes": {
     "title": "Recipes",

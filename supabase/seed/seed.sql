@@ -407,14 +407,15 @@ begin
     (r_rabbit, public.seed_ingredient(hid, 'Сіль'), 1.5, 'tsp'),
     (r_rabbit, public.seed_ingredient(hid, 'Чорний перець'), 0.5, 'tsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Сніданок: яєчня з беконом, черрі та квасолею',
     'Чернетка ситного сніданку: яєчня, хрусткий бекон, підсмажені помідори черрі та квасоля в томатному соусі.',
     E'1. Викладіть бекон на холодну сковороду й смажте на середньому вогні 5–7 хв до хрусткості; перекладіть на тарілку.\n2. Помідори черрі розріжте навпіл і обсмажте у жирі від бекону 2–3 хв.\n3. Квасолю прогрійте в невеликій каструльці 3–4 хв, помішуючи.\n4. На ту саму сковороду додайте олію, розбийте яйця й смажте 3–4 хв, поки білок не схопиться; посоліть і поперчіть.\n5. Викладіть усе на тарілки й подавайте гарячим.',
     2,
-    20
+    20,
+    array['56b10742-db56-490f-bda8-931a741575f8/e85dd56d-07ce-46f7-aff8-bf6d6f18b311.jpg']
   )
   returning id into r_eggs_bacon;
 
@@ -427,14 +428,15 @@ begin
     (r_eggs_bacon, public.seed_ingredient(hid, 'Сіль'), 0.5, 'tsp'),
     (r_eggs_bacon, public.seed_ingredient(hid, 'Чорний перець'), 0.25, 'tsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Творог із чорницею та медом',
     'Швидкий білковий сніданок або перекус: кисломолочний сир (творог) зі свіжою чорницею та медом.',
     E'1. Чорницю промийте й обсушіть.\n2. Розкладіть творог по мисках і злегка розімніть виделкою (або збийте блендером для кремової текстури).\n3. Зверху викладіть чорницю й полийте медом.',
     2,
-    5
+    5,
+    array['56b10742-db56-490f-bda8-931a741575f8/b09328c9-f4d4-431b-bd0e-6c58a54c9351.jpg']
   )
   returning id into r_tvorog;
 
@@ -443,14 +445,15 @@ begin
     (r_tvorog, public.seed_ingredient(hid, 'Чорниця'), 150, 'g'),
     (r_tvorog, public.seed_ingredient(hid, 'Мед'), 2, 'tbsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Овернайт вівсянка',
     'Вівсянка, що готується з вечора: пластівці з молоком, грецьким йогуртом і чіа, вранці — з чорницею та медом.',
     E'1. Увечері змішайте у двох банках вівсяні пластівці, насіння чіа, молоко, грецький йогурт і 1 ст. л. меду.\n2. Добре перемішайте, закрийте кришками й поставте в холодильник щонайменше на 6 год (краще на ніч).\n3. Вранці перемішайте; якщо загусла — додайте трохи молока.\n4. Викладіть зверху чорницю, полийте рештою меду й подавайте холодною.',
     2,
-    10
+    10,
+    array['56b10742-db56-490f-bda8-931a741575f8/5ef2e15c-c976-4c85-a858-25261e098d27.jpg']
   )
   returning id into r_oats;
 

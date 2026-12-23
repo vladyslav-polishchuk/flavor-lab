@@ -45,6 +45,7 @@ const TREAT_PRESETS = [
 
 const { t, locale } = useI18n()
 const { canEdit } = useHouse()
+const { formatAmountCeil } = useCurrency()
 const route = useRoute()
 const router = useRouter()
 
@@ -141,6 +142,54 @@ const plannedCounts = computed(() => {
   }
   return counts
 })
+
+// --- Estimated cost -----------------------------------------------------------
+
+// Average month length, to scale the two-week total to a monthly figure.
+const DAYS_PER_MONTH = 365.25 / 12
+
+// Flat estimate for a meal slot nothing in it can price (empty, notes only, or
+// recipes without ingredient prices): one meal for two people, in PLN.
+const FALLBACK_MEAL_COST = 60
+
+// Estimated cost of the visible two weeks, slot by slot: a slot with priced
+// recipes costs the sum of their estimates (from pantry ingredient prices);
+// every other slot costs FALLBACK_MEAL_COST.
+const costSummary = computed(() => {
+  const costById = new Map(recipes.value.map((r) => [r.id, r.estimatedCost]))
+  let recipesTotal = 0
+  let fallbackSlots = 0
+  for (const day of weeks.value.flat()) {
+    for (const m of MEALS) {
+      let slotCost = 0
+      let priced = false
+      for (const e of slot(day, m.key)) {
+        const cost = e.recipe ? costById.get(e.recipe.id) : null
+        if (cost === null || cost === undefined) continue
+        slotCost += cost
+        priced = true
+      }
+      if (priced) recipesTotal += slotCost
+      else fallbackSlots += 1
+    }
+  }
+  const total = recipesTotal + fallbackSlots * FALLBACK_MEAL_COST
+  return { total, monthly: (total / DAYS) * DAYS_PER_MONTH, recipesTotal, fallbackSlots }
+})
+
+const costTitle = computed(() =>
+  [
+    t('mealPlan.costRecipes', {
+      count: totalSlots - costSummary.value.fallbackSlots,
+      amount: formatAmountCeil(costSummary.value.recipesTotal),
+    }),
+    t('mealPlan.costFallback', {
+      count: costSummary.value.fallbackSlots,
+      amount: formatAmountCeil(FALLBACK_MEAL_COST),
+    }),
+    t('mealPlan.costHint'),
+  ].join('\n'),
+)
 
 // --- Adding / removing ------------------------------------------------------
 
@@ -356,6 +405,17 @@ const pickerPresets = computed(() =>
         </div>
         <span class="shrink-0 text-sm text-slate-500">
           {{ t('mealPlan.plannedCount', { planned: plannedSlots, total: totalSlots }) }}
+        </span>
+      </div>
+      <div
+        class="flex shrink-0 cursor-help items-baseline gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm ring-1 ring-inset ring-emerald-200"
+        :title="costTitle"
+      >
+        <span class="font-semibold text-emerald-800">
+          💰 {{ t('mealPlan.monthlyCost', { amount: formatAmountCeil(costSummary.monthly) }) }}
+        </span>
+        <span class="text-xs text-emerald-700/70">
+          · {{ t('mealPlan.periodCost', { amount: formatAmountCeil(costSummary.total) }) }}
         </span>
       </div>
       <div v-if="canEdit" class="flex flex-wrap items-center gap-2">

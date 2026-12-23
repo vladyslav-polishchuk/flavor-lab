@@ -199,7 +199,12 @@
     "clear": "Wyczyść",
     "confirmClear": "Usunąć wszystkie dania z tych dwóch tygodni?",
     "dragHint": "Przeciągaj dania, aby je przenieść; przytrzymaj Alt (⌥), aby skopiować.",
-    "couldNotSave": "Nie udało się zaktualizować jadłospisu."
+    "couldNotSave": "Nie udało się zaktualizować jadłospisu.",
+    "monthlyCost": "≈ {amount} / mies.",
+    "periodCost": "{amount} za te dwa tygodnie",
+    "costHint": "Kwota miesięczna = te dwa tygodnie przeliczone na przeciętny miesiąc.",
+    "costRecipes": "Posiłki z wycenionymi przepisami: {count} · {amount}",
+    "costFallback": "Posiłki bez ceny (puste, notatki, przepisy bez cen): {count} × {amount} dla 2 osób"
   },
   "recipes": {
     "title": "Przepisy",
