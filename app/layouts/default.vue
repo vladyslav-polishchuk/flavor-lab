@@ -41,7 +41,7 @@ const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 
 // OAuth providers (e.g. Google) populate user_metadata with the person's
-// name and avatar. Magic-link users won't have these, so fall back to email.
+// name and avatar. Email + password users won't have these, so fall back to email.
 const metadata = computed<Record<string, any>>(
   () => user.value?.user_metadata ?? {},
 )

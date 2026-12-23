@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const { t } = useI18n()
-const { canEdit } = useHouse()
 
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: ingredients } = await useFetch('/api/ingredients', { default: () => [] })
@@ -94,16 +93,6 @@ const stats = computed(() => [
           <p v-else class="mt-2 text-sm text-slate-300">—</p>
         </div>
       </div>
-    </div>
-
-    <div v-if="canEdit" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <NuxtLink to="/recipes/new" class="card flex items-center gap-4 transition hover:shadow-md">
-        <span class="text-4xl">➕</span>
-        <div>
-          <h2 class="font-semibold text-slate-900">{{ t('dashboard.addRecipeTitle') }}</h2>
-          <p class="text-sm text-slate-500">{{ t('dashboard.addRecipeDesc') }}</p>
-        </div>
-      </NuxtLink>
     </div>
   </div>
 </template>

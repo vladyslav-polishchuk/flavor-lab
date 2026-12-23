@@ -36,8 +36,6 @@
     "statRecipes": "Przepisy",
     "statPantryItems": "Produkty w spiżarni",
     "statToBuy": "Do kupienia",
-    "addRecipeTitle": "Dodaj przepis",
-    "addRecipeDesc": "Zapisz ulubione danie wraz z listą składników.",
     "todayMenu": "Dzisiejszy jadłospis",
     "openPlan": "Otwórz jadłospis →",
     "planMenu": "Zaplanuj jadłospis →",
@@ -45,15 +43,14 @@
   },
   "login": {
     "tagline": "Twoje przepisy, spiżarnia i inteligentna lista zakupów.",
-    "checkInbox": "Sprawdź swoją skrzynkę",
-    "sentLinkTo": "Wysłaliśmy magiczny link do logowania na",
     "redirecting": "Przekierowywanie…",
     "continueGoogle": "Kontynuuj z Google",
     "or": "lub",
     "emailLabel": "Adres e-mail",
-    "sending": "Wysyłanie…",
-    "sendMagicLink": "Wyślij magiczny link",
-    "noPassword": "Hasło nie jest potrzebne. Wyślemy Ci jednorazowy link do logowania."
+    "passwordLabel": "Hasło",
+    "signIn": "Zaloguj się",
+    "signingIn": "Logowanie…",
+    "passwordHint": "Konta z e-mailem i hasłem tworzy administrator aplikacji."
   },
   "confirm": {
     "signingIn": "Logowanie…"

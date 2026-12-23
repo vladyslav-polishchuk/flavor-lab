@@ -4,7 +4,7 @@
 -- Every auth user automatically gets a personal house on sign-up (see the
 -- on_auth_user_created trigger in the migration), so this seed simply looks up
 -- that house and fills it with samples. So:
---   1. Start the app and sign in once (magic link) to create your user + house.
+--   1. Start the app and sign in once (Google or email + password) to create your user + house.
 --   2. Set the email below to that address (or leave it blank to use the
 --      first/oldest user in the project).
 --   3. Run this file in the Supabase SQL editor.
@@ -596,6 +596,13 @@ begin
   -- Drinks & treats
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Пиво «Корона»');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
+
+  -- Household & personal care (Rossmann / Biedronka; filter = Brita-style cartridge)
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 15,   price_quantity = 400,  price_unit = 'ml',     shelf_life_days = 1095 where id = public.seed_ingredient(hid, 'Шампунь');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 10,   price_quantity = 400,  price_unit = 'ml',     shelf_life_days = 1095 where id = public.seed_ingredient(hid, 'Гель для душу');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 14,   price_quantity = 150,  price_unit = 'ml',     shelf_life_days = 1095 where id = public.seed_ingredient(hid, 'Дезодорант чоловічий');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 13,   price_quantity = 150,  price_unit = 'ml',     shelf_life_days = 1095 where id = public.seed_ingredient(hid, 'Дезодорант жіночий');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 25,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days = null where id = public.seed_ingredient(hid, 'Фільтр для води');
 
   -- Takeaway & eating out (price per person)
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 50,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    1 where id = public.seed_ingredient(hid, 'Кебаб Jamra (порція)');

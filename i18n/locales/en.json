@@ -36,8 +36,6 @@
     "statRecipes": "Recipes",
     "statPantryItems": "Pantry items",
     "statToBuy": "To buy",
-    "addRecipeTitle": "Add a recipe",
-    "addRecipeDesc": "Save a favorite with its ingredient list.",
     "todayMenu": "Today's menu",
     "openPlan": "Open plan →",
     "planMenu": "Plan your menu →",
@@ -45,15 +43,14 @@
   },
   "login": {
     "tagline": "Your recipes, pantry and smart shopping list.",
-    "checkInbox": "Check your inbox",
-    "sentLinkTo": "We sent a magic sign-in link to",
     "redirecting": "Redirecting…",
     "continueGoogle": "Continue with Google",
     "or": "or",
     "emailLabel": "Email address",
-    "sending": "Sending…",
-    "sendMagicLink": "Send magic link",
-    "noPassword": "No password needed. We'll email you a one-time sign-in link."
+    "passwordLabel": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "passwordHint": "Email & password accounts are created by the app admin."
   },
   "confirm": {
     "signingIn": "Signing you in…"

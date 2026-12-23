@@ -5,7 +5,8 @@ smart shopping lists, plan your meals and track your home pantry.
 
 ## Features
 
-- Email magic-link auth (Supabase)
+- Google sign-in, plus email + password for admin-created (e.g. test) accounts
+- Houses: share your kitchen with others as owner or read-only viewer
 - Recipes CRUD with ingredient lists
 - Pantry / home stock tracking: mobile-friendly cards with quick +/-
   adjustments, search, filters (stock, shelf life, price, unit) and sorting;
@@ -53,8 +54,10 @@ npm install
 2. In the SQL editor, run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
    This creates all tables, Row Level Security policies, and the
    `recipe-images` storage bucket.
-3. Under **Authentication -> Providers -> Email**, make sure email sign-in is
-   enabled (magic links work out of the box).
+3. Under **Authentication -> Providers**, enable **Google** for regular
+   sign-in, and keep **Email** enabled for password sign-in. The app has no
+   public sign-up form: email + password accounts are created by you (see
+   [Test / demo accounts](#test--demo-accounts)).
 4. (Optional) After signing in to the app once, run
    [`supabase/seed.sql`](supabase/seed.sql) in the SQL editor to load a few
    sample recipes, pantry items and a starter shopping list.
@@ -91,6 +94,20 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+## Test / demo accounts
+
+To give someone (a tester, or an AI agent like Claude / ChatGPT) easy access
+without Google:
+
+1. In Supabase go to **Authentication -> Users -> Add user -> Create new user**,
+   enter an email + password and tick **Auto Confirm User** (no email is sent).
+2. They can now sign in on `/login` with that email and password. A personal
+   house is created for them automatically on first sign-in.
+3. To let them see *your* data, open **Household** in the app, create an
+   invite link with role **Viewer** (read-only) or **Owner** (full access),
+   and have them open it while signed in. They can switch between houses from
+   the profile menu.
 
 ## Deploying free to Vercel
 
