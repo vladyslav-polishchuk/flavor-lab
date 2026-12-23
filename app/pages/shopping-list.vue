@@ -2,6 +2,7 @@
 const { t } = useI18n()
 const { canEdit } = useHouse()
 const { unitLabel } = useUnits()
+const { formatAmount } = useCurrency()
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 // Existing house ingredients power the manual-add autocomplete; picking an
 // existing name reuses that catalog row, while free text creates a new one.
@@ -21,6 +22,33 @@ const ingredientNames = computed(() =>
     a.localeCompare(b),
   ),
 )
+
+// Expected price of an item: its quantity at the ingredient's catalog price.
+// Computed here (not on the server) so it follows inline quantity edits.
+function itemCost(item: any): number | null {
+  if (typeof item.quantity !== 'number' || Number.isNaN(item.quantity)) return null
+  if (typeof item.unitPrice !== 'number') return null
+  return item.quantity * item.unitPrice
+}
+
+// Expected spend for the whole list and for what's still unchecked, plus how
+// many items couldn't be priced (no price, no quantity or unit mismatch).
+const costSummary = computed(() => {
+  let total = 0
+  let remaining = 0
+  let unpriced = 0
+  for (const item of list.value as any[]) {
+    const cost = itemCost(item)
+    if (cost === null) {
+      unpriced += 1
+      continue
+    }
+    total += cost
+    if (!item.checked) remaining += cost
+  }
+  const hasChecked = (list.value as any[]).some((i) => i.checked)
+  return { total, remaining, unpriced, hasChecked }
+})
 
 const selected = ref<string[]>([])
 const generating = ref(false)
@@ -195,6 +223,18 @@ async function removeAll() {
         <button v-if="canEdit" class="btn-danger" @click="removeAll">{{ t('shoppingList.deleteAll') }}</button>
       </div>
 
+      <div class="card flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
+        <span class="font-semibold text-slate-900">
+          💰 {{ t('shoppingList.expectedTotal', { amount: formatAmount(costSummary.total) }) }}
+        </span>
+        <span v-if="costSummary.hasChecked" class="text-sm text-slate-600">
+          {{ t('shoppingList.leftToBuy', { amount: formatAmount(costSummary.remaining) }) }}
+        </span>
+        <span v-if="costSummary.unpriced > 0" class="text-xs text-slate-400">
+          {{ t('shoppingList.unpriced', { count: costSummary.unpriced }) }}
+        </span>
+      </div>
+
       <div class="card divide-y divide-slate-100 p-0">
       <label
         v-for="item in list"
@@ -209,14 +249,29 @@ async function removeAll() {
             class="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-50"
             @change="toggleChecked(item)"
           />
-          <span :class="item.checked ? 'text-slate-400 line-through' : 'text-slate-800'">
-            {{ item.name }}
-            <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 align-middle">
-              {{ t('shoppingList.manualTag') }}
+          <span class="flex flex-col">
+            <span :class="item.checked ? 'text-slate-400 line-through' : 'text-slate-800'">
+              {{ item.name }}
+              <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 align-middle">
+                {{ t('shoppingList.manualTag') }}
+              </span>
+            </span>
+            <span v-if="item.recipes?.length" class="text-xs text-slate-400">
+              {{ t('shoppingList.forRecipes') }}
+              <template v-for="(r, i) in item.recipes" :key="r.id">
+                <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1">, </template>
+              </template>
             </span>
           </span>
         </span>
         <span class="flex items-center gap-3">
+          <span
+            class="w-16 text-right text-sm"
+            :class="item.checked ? 'text-slate-400' : 'font-medium text-slate-700'"
+            :title="itemCost(item) === null ? t('shoppingList.noPrice') : undefined"
+          >
+            {{ itemCost(item) === null ? '—' : formatAmount(itemCost(item)) }}
+          </span>
           <template v-if="canEdit && !item.checked">
             <input
               v-model.number="item.quantity"

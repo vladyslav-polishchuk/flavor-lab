@@ -162,6 +162,10 @@ create table if not exists public.shopping_list_items (
   stock_applied numeric,
   created_at    timestamptz not null default now()
 );
+-- Recipes a generated item is needed for (one item can merge an ingredient
+-- from several recipes). Empty for manual items and planned single products.
+alter table public.shopping_list_items
+  add column if not exists recipe_ids uuid[] not null default '{}';
 
 -- Receipt scanning was dropped: remove its table from databases created
 -- before then (its RLS policies go with it).

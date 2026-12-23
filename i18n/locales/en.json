@@ -154,7 +154,12 @@
     "addToList": "Add to list",
     "couldNotAdd": "Could not add item.",
     "addedToStockHint": "Checking an item adds its quantity to your pantry stock.",
-    "manualTag": "manual"
+    "manualTag": "manual",
+    "forRecipes": "For:",
+    "expectedTotal": "Expected total: {amount}",
+    "leftToBuy": "Left to buy: {amount}",
+    "unpriced": "{count} item without a price | {count} items without a price",
+    "noPrice": "No price set for this ingredient or unit"
   },
   "mealPlan": {
     "title": "Meal plan",

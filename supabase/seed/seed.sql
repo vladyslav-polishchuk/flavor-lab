@@ -610,6 +610,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Болгарський перець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   21 where id = public.seed_ingredient(hid, 'Яблука');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.9,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    5 where id = public.seed_ingredient(hid, 'Банани');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.7,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Мандарини');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 100,  price_unit = 'g',      shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Горіхи (мікс)');
 
   -- Meat & fish
@@ -667,6 +668,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Морозиво');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  120 where id = public.seed_ingredient(hid, 'Чипси');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Протеїновий батончик');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Печиво');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Попкорн');
   -- A placeholder for "some treat, not decided yet": an average treat price,
@@ -695,6 +697,8 @@ begin
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🍌' where id = public.seed_ingredient(hid, 'Банани');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🥛' where id = public.seed_ingredient(hid, 'Йогурт');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🫐' where id = public.seed_ingredient(hid, 'Скір з ягодами');
+  update public.ingredients set snack_kind = 'snack', serving_quantity = 2,   serving_unit = 'pieces', icon = '🍊' where id = public.seed_ingredient(hid, 'Мандарини');
+  update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '💪' where id = public.seed_ingredient(hid, 'Протеїновий батончик');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 100, serving_unit = 'g',      icon = '🥙' where id = public.seed_ingredient(hid, 'Хумус');
   -- Treats
   update public.ingredients set snack_kind = 'treat', serving_quantity = 1,   serving_unit = 'pieces', icon = '🍫' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
@@ -730,7 +734,8 @@ begin
     (hid, wk + 4, 'breakfast', r_pelmeni),
     (hid, wk + 4, 'dinner',    r_shrimp),
     -- Sat
-    (hid, wk + 5, 'breakfast', r_kebab),
+    (hid, wk + 5, 'breakfast', r_draniki),
+    (hid, wk + 5, 'lunch',     r_kebab),
     (hid, wk + 5, 'dinner',    r_rabbit),
     -- Sun
     (hid, wk + 6, 'breakfast', r_sandwich),
@@ -753,37 +758,29 @@ begin
     (hid, wk + 11, 'breakfast', r_pelmeni),
     (hid, wk + 11, 'dinner',    r_tacos),
     -- Sat
-    (hid, wk + 12, 'breakfast', r_kebab),
+    (hid, wk + 12, 'breakfast', r_draniki),
+    (hid, wk + 12, 'lunch',     r_kebab),
     -- Sun
-    (hid, wk + 13, 'breakfast', r_draniki),
+    (hid, wk + 13, 'breakfast', r_sandwich),
     (hid, wk + 13, 'dinner',    r_restaurant);
 
-  -- Snack & Treat: the day's snack, plus the treat that's allowed (treats
-  -- mostly on Wednesdays and weekends). Product entries, one serving each, so
-  -- they are priced and end up on the shopping list.
-  insert into public.meal_plan_entries (house_id, date, meal, ingredient_id, quantity, unit, position) values
-    -- Week 1
-    (hid, wk + 0,  'snack', public.seed_ingredient(hid, 'Горіхи (мікс)'),      30,  'g',      0),
-    (hid, wk + 1,  'snack', public.seed_ingredient(hid, 'Яблука'),             1,   'pieces', 0),
-    (hid, wk + 2,  'snack', public.seed_ingredient(hid, 'Йогурт'),             1,   'pieces', 0),
-    (hid, wk + 2,  'snack', public.seed_ingredient(hid, 'Шоколад «Кіндер»'),   1,   'pieces', 1),
-    (hid, wk + 3,  'snack', public.seed_ingredient(hid, 'Хумус'),              100, 'g',      0),
-    (hid, wk + 4,  'snack', public.seed_ingredient(hid, 'Скір з ягодами'),     1,   'pieces', 0),
-    (hid, wk + 5,  'snack', public.seed_ingredient(hid, 'Банани'),             1,   'pieces', 0),
-    (hid, wk + 5,  'snack', public.seed_ingredient(hid, 'Морозиво'),           1,   'pieces', 1),
-    (hid, wk + 6,  'snack', public.seed_ingredient(hid, 'Яблука'),             1,   'pieces', 0),
-    (hid, wk + 6,  'snack', public.seed_ingredient(hid, 'Будь-який смаколик'), 1,   'pieces', 1),
-
-    -- Week 2
-    (hid, wk + 7,  'snack', public.seed_ingredient(hid, 'Йогурт'),             1,   'pieces', 0),
-    (hid, wk + 8,  'snack', public.seed_ingredient(hid, 'Горіхи (мікс)'),      30,  'g',      0),
-    (hid, wk + 9,  'snack', public.seed_ingredient(hid, 'Банани'),             1,   'pieces', 0),
-    (hid, wk + 9,  'snack', public.seed_ingredient(hid, 'Печиво'),             1,   'pieces', 1),
-    (hid, wk + 11, 'snack', public.seed_ingredient(hid, 'Скір з ягодами'),     1,   'pieces', 0),
-    (hid, wk + 12, 'snack', public.seed_ingredient(hid, 'Горіхи (мікс)'),      30,  'g',      0),
-    (hid, wk + 12, 'snack', public.seed_ingredient(hid, 'Чипси'),              1,   'pieces', 1),
-    (hid, wk + 13, 'snack', public.seed_ingredient(hid, 'Йогурт'),             1,   'pieces', 0),
-    (hid, wk + 13, 'snack', public.seed_ingredient(hid, 'Попкорн'),            1,   'pieces', 1);
+  -- Snack & Treat: the same routine every week. Quantities are for two people
+  -- (one serving each), so they are priced and end up on the shopping list.
+  -- Treats on Wednesday and the weekend.
+  for d in 0..1 loop
+    insert into public.meal_plan_entries (house_id, date, meal, ingredient_id, quantity, unit, position) values
+      (hid, wk + d * 7 + 0, 'snack', public.seed_ingredient(hid, 'Горіхи (мікс)'),       60,  'g',      0),
+      (hid, wk + d * 7 + 1, 'snack', public.seed_ingredient(hid, 'Яблука'),              2,   'pieces', 0),
+      (hid, wk + d * 7 + 1, 'snack', public.seed_ingredient(hid, 'Банани'),              2,   'pieces', 1),
+      (hid, wk + d * 7 + 2, 'snack', public.seed_ingredient(hid, 'Йогурт'),              2,   'pieces', 0),
+      (hid, wk + d * 7 + 2, 'snack', public.seed_ingredient(hid, 'Шоколад «Кіндер»'),    2,   'pieces', 1),
+      (hid, wk + d * 7 + 3, 'snack', public.seed_ingredient(hid, 'Хумус'),               200, 'g',      0),
+      (hid, wk + d * 7 + 4, 'snack', public.seed_ingredient(hid, 'Скір з ягодами'),      2,   'pieces', 0),
+      (hid, wk + d * 7 + 5, 'snack', public.seed_ingredient(hid, 'Мандарини'),           4,   'pieces', 0),
+      (hid, wk + d * 7 + 5, 'snack', public.seed_ingredient(hid, 'Морозиво'),            2,   'pieces', 1),
+      (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Протеїновий батончик'), 2,  'pieces', 0),
+      (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Будь-який смаколик'),  2,   'pieces', 1);
+  end loop;
 
 end $$;
 

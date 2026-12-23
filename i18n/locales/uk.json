@@ -154,7 +154,12 @@
     "addToList": "Додати до списку",
     "couldNotAdd": "Не вдалося додати позицію.",
     "addedToStockHint": "Позначення позиції додає її кількість до запасів комори.",
-    "manualTag": "вручну"
+    "manualTag": "вручну",
+    "forRecipes": "Для:",
+    "expectedTotal": "Очікувана сума: {amount}",
+    "leftToBuy": "Залишилось купити: {amount}",
+    "unpriced": "Позицій без ціни: {count}",
+    "noPrice": "Для цього продукту або одиниці немає ціни"
   },
   "mealPlan": {
     "title": "Меню",

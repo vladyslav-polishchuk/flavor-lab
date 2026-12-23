@@ -65,9 +65,15 @@ export default defineEventHandler(async (event) => {
     recipeLines = data ?? []
   }
 
-  const ingredients = [
+  const ingredients: Array<{
+    ingredient_id: string
+    quantity: number | null
+    unit: string | null
+    times: number
+    recipe_id: string | null
+  }> = [
     ...recipeLines.map((l) => ({ ...l, times: occurrences.get(l.recipe_id) ?? 1 })),
-    ...productLines.map((l) => ({ ...l, times: 1 })),
+    ...productLines.map((l) => ({ ...l, times: 1, recipe_id: null })),
   ]
 
   // Pantry stock now lives on the ingredient rows.
@@ -77,9 +83,10 @@ export default defineEventHandler(async (event) => {
     .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
 
-  type Line = { quantity: number | null; unit: string | null }
-  // Lines of one ingredient whose units are mutually convertible.
-  type Group = { ingredientId: string; lines: Line[] }
+  type Line = { quantity: number | null; unit: string | null; recipeId: string | null }
+  // Lines of one ingredient whose units are mutually convertible, plus the
+  // recipes they come from (shown on the list as "for: …").
+  type Group = { ingredientId: string; lines: Line[]; recipeIds: Set<string> }
 
   const compatible = (a: string | null, b: string | null) => convertQuantity(1, a, b) !== null
 
@@ -90,7 +97,11 @@ export default defineEventHandler(async (event) => {
     const times = ing.times
     const quantity = typeof ing.quantity === 'number' ? ing.quantity * times : null
     // Unmeasured lines keep their raw unit so they don't display as "pieces".
-    const line: Line = { quantity, unit: quantity === null ? ing.unit?.trim() || null : countUnit(ing.unit) }
+    const line: Line = {
+      quantity,
+      unit: quantity === null ? ing.unit?.trim() || null : countUnit(ing.unit),
+      recipeId: ing.recipe_id,
+    }
     if (line.quantity === null) {
       const list = unquantified.get(ing.ingredient_id) ?? []
       list.push(line)
@@ -99,8 +110,12 @@ export default defineEventHandler(async (event) => {
     }
     const groups = groupsByIngredient.get(ing.ingredient_id) ?? []
     const group = groups.find((g) => compatible(line.unit, g.lines[0]!.unit))
-    if (group) group.lines.push(line)
-    else groups.push({ ingredientId: ing.ingredient_id, lines: [line] })
+    if (group) {
+      group.lines.push(line)
+      if (line.recipeId) group.recipeIds.add(line.recipeId)
+    } else {
+      groups.push({ ingredientId: ing.ingredient_id, lines: [line], recipeIds: recipeIdSet([line]) })
+    }
     groupsByIngredient.set(ing.ingredient_id, groups)
   }
 
@@ -108,8 +123,13 @@ export default defineEventHandler(async (event) => {
   // group of the same ingredient; only when there is none do they become their
   // own "just buy it" item.
   for (const [ingredientId, lines] of unquantified) {
-    if (groupsByIngredient.has(ingredientId)) continue
-    groupsByIngredient.set(ingredientId, [{ ingredientId, lines: [lines[0]!] }])
+    const existing = groupsByIngredient.get(ingredientId)
+    if (existing) {
+      // The recipe still needs this ingredient, so credit it on the item.
+      for (const id of recipeIdSet(lines)) existing[0]!.recipeIds.add(id)
+      continue
+    }
+    groupsByIngredient.set(ingredientId, [{ ingredientId, lines: [lines[0]!], recipeIds: recipeIdSet(lines) }])
   }
 
   const stockMap = new Map<string, { quantity: number; unit: string | null }>()
@@ -123,16 +143,25 @@ export default defineEventHandler(async (event) => {
     quantity: number | null
     unit: string | null
     source: string
+    recipe_ids: string[]
   }> = []
   for (const groups of groupsByIngredient.values()) {
     for (const group of groups) {
       const { ingredientId, lines } = group
       const s = stockMap.get(ingredientId)
+      const recipe_ids = [...group.recipeIds]
 
       // Unquantified-only group: add only if we have none in stock.
       if (lines.every((l) => l.quantity === null)) {
         if (!s || s.quantity <= 0)
-          rows.push({ house_id: house.id, ingredient_id: ingredientId, quantity: null, unit: lines[0]!.unit, source: 'recipe' })
+          rows.push({
+            house_id: house.id,
+            ingredient_id: ingredientId,
+            quantity: null,
+            unit: lines[0]!.unit,
+            source: 'recipe',
+            recipe_ids,
+          })
         continue
       }
 
@@ -149,7 +178,7 @@ export default defineEventHandler(async (event) => {
       const have = s ? convertQuantity(s.quantity, s.unit, unit) ?? 0 : 0
       const remaining = round(needed - have)
       if (remaining > 0) {
-        rows.push({ house_id: house.id, ingredient_id: ingredientId, quantity: remaining, unit, source: 'recipe' })
+        rows.push({ house_id: house.id, ingredient_id: ingredientId, quantity: remaining, unit, source: 'recipe', recipe_ids })
       }
     }
   }
@@ -177,6 +206,11 @@ export default defineEventHandler(async (event) => {
  */
 function countUnit(unit: string | null | undefined): string {
   return unit?.trim() || 'pieces'
+}
+
+/** Distinct recipe ids of some lines (planned single products have none). */
+function recipeIdSet(lines: Array<{ recipeId: string | null }>): Set<string> {
+  return new Set(lines.map((l) => l.recipeId).filter((id): id is string => !!id))
 }
 
 /** Trim floating-point noise from unit conversions (e.g. 0.1 + 0.2). */

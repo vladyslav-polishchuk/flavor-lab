@@ -154,7 +154,12 @@
     "addToList": "Dodaj do listy",
     "couldNotAdd": "Nie udało się dodać pozycji.",
     "addedToStockHint": "Zaznaczenie pozycji dodaje jej ilość do stanu spiżarni.",
-    "manualTag": "ręcznie"
+    "manualTag": "ręcznie",
+    "forRecipes": "Do:",
+    "expectedTotal": "Przewidywany koszt: {amount}",
+    "leftToBuy": "Zostało do kupienia: {amount}",
+    "unpriced": "Pozycje bez ceny: {count}",
+    "noPrice": "Brak ceny dla tego składnika lub jednostki"
   },
   "mealPlan": {
     "title": "Jadłospis",
