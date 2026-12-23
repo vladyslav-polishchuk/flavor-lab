@@ -144,7 +144,6 @@
     "addRecipesFirst": "Najpierw dodaj kilka przepisów.",
     "generating": "Tworzenie…",
     "generateList": "Utwórz listę",
-    "replaces": "Zastępuje Twoją obecną listę.",
     "couldNotGenerate": "Nie udało się utworzyć listy.",
     "empty": "Nic do kupienia. Utwórz listę ze swoich przepisów.",
     "deleteAll": "Usuń wszystko",
@@ -159,7 +158,16 @@
     "expectedTotal": "Przewidywany koszt: {amount}",
     "leftToBuy": "Zostało do kupienia: {amount}",
     "unpriced": "Pozycje bez ceny: {count}",
-    "noPrice": "Brak ceny dla tego składnika lub jednostki"
+    "noPrice": "Brak ceny dla tego składnika lub jednostki",
+    "toBuy": "Do kupienia",
+    "inCart": "W koszyku",
+    "progress": "Kupiono {done} z {total}",
+    "allBought": "Wszystko w koszyku! 🎉",
+    "modeLabel": "Co zrobić z obecną listą",
+    "replaceList": "Zastąp listę",
+    "appendHint": "Dodaje do obecnej listy to, czego potrzebują te przepisy; ilości tego samego produktu są sumowane.",
+    "replaceHint": "Pozycje z przepisów na obecnej liście zostaną zastąpione; dodane ręcznie zostaną.",
+    "onList": "na liście"
   },
   "mealPlan": {
     "title": "Jadłospis",

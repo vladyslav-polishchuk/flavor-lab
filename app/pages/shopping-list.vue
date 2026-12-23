@@ -50,8 +50,28 @@ const costSummary = computed(() => {
   return { total, remaining, unpriced, hasChecked }
 })
 
+// What's still to buy stays on top; bought items drop into a collapsible
+// "in the cart" section so the list shrinks as you shop.
+const toBuy = computed(() => (list.value as any[]).filter((i) => !i.checked))
+const inCart = computed(() => (list.value as any[]).filter((i) => i.checked))
+const showCart = ref(false)
+const progress = computed(() =>
+  list.value.length === 0 ? 0 : Math.round((inCart.value.length / list.value.length) * 100),
+)
+
 const selected = ref<string[]>([])
 const generating = ref(false)
+// Generating either adds to the current list or replaces its recipe items.
+// Adding is the default since it never throws anything away.
+const mode = ref<'append' | 'replace'>('append')
+// Manual items survive both modes, so the choice only matters (and is only
+// shown) once the list has recipe-generated items.
+const hasRecipeItems = computed(() => (list.value as any[]).some((i) => i.source === 'recipe'))
+// Recipes whose ingredients are still on the list (unchecked), flagged on the
+// picker so adding the same recipe twice is a conscious choice.
+const recipesOnList = computed(
+  () => new Set((list.value as any[]).filter((i) => !i.checked).flatMap((i) => (i.recipes ?? []).map((r: any) => r.id))),
+)
 const errorMsg = ref('')
 
 // Manual add form.
@@ -113,8 +133,9 @@ async function generate() {
   try {
     await $fetch('/api/shopping-list/generate', {
       method: 'POST',
-      body: { recipeIds: selected.value },
+      body: { recipeIds: selected.value, mode: hasRecipeItems.value ? mode.value : 'append' },
     })
+    selected.value = []
     await refresh()
   } catch (err: any) {
     errorMsg.value = err?.statusMessage || err?.message || t('shoppingList.couldNotGenerate')
@@ -123,17 +144,41 @@ async function generate() {
   }
 }
 
+// Items whose check toggle is still in flight, so a double tap can't send a
+// second, conflicting request (the server adjusts pantry stock on each one).
+const toggling = ref(new Set<string>())
+
+// Optimistic: flip the item locally so the tap feels instant on a shaky
+// in-store connection, then persist; revert if the request fails. No refresh
+// needed — the to-buy / in-cart sections are computed from local state.
 async function toggleChecked(item: any) {
-  await $fetch(`/api/shopping-list/${item.id}`, {
-    method: 'PATCH',
-    body: { checked: !item.checked },
-  })
-  await refresh()
+  if (!canEdit.value || toggling.value.has(item.id)) return
+  errorMsg.value = ''
+  const next = !item.checked
+  item.checked = next
+  toggling.value.add(item.id)
+  try {
+    await $fetch(`/api/shopping-list/${item.id}`, {
+      method: 'PATCH',
+      body: { checked: next },
+    })
+  } catch (err: any) {
+    item.checked = !next
+    errorMsg.value = err?.statusMessage || err?.message || t('common.somethingWrong')
+  } finally {
+    toggling.value.delete(item.id)
+  }
 }
 
 async function remove(id: string) {
-  await $fetch(`/api/shopping-list/${id}`, { method: 'DELETE' })
-  await refresh()
+  errorMsg.value = ''
+  list.value = (list.value as any[]).filter((i) => i.id !== id)
+  try {
+    await $fetch(`/api/shopping-list/${id}`, { method: 'DELETE' })
+  } catch (err: any) {
+    errorMsg.value = err?.statusMessage || err?.message || t('common.somethingWrong')
+    await refresh()
+  }
 }
 
 async function removeAll() {
@@ -144,71 +189,72 @@ async function removeAll() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">{{ t('shoppingList.title') }}</h1>
-      <p class="mt-1 text-slate-500">
-        {{ t('shoppingList.subtitle') }}
-      </p>
+  <!-- Mobile-first: this page is mostly used on a phone in the shop, so the
+       list comes first with large tap targets and a sticky summary bar, while
+       planning tools (generate from recipes) sit below it. -->
+  <div class="space-y-4 sm:space-y-6">
+    <div class="flex items-end justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-bold text-slate-900">{{ t('shoppingList.title') }}</h1>
+        <p class="mt-1 hidden text-slate-500 sm:block">
+          {{ t('shoppingList.subtitle') }}
+        </p>
+      </div>
+      <span v-if="list.length > 0" class="shrink-0 text-sm font-medium text-slate-500">
+        {{ t('shoppingList.progress', { done: inCart.length, total: list.length }) }}
+      </span>
     </div>
 
     <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
       {{ t('house.viewerReadonly') }}
     </p>
 
-    <div v-if="canEdit" class="card space-y-3">
-      <h2 class="font-semibold text-slate-900">{{ t('shoppingList.generateFrom') }}</h2>
-      <p v-if="recipes.length === 0" class="text-sm text-slate-500">{{ t('shoppingList.addRecipesFirst') }}</p>
-      <div v-else class="flex flex-wrap gap-2">
-        <button
-          v-for="r in recipes"
-          :key="r.id"
-          type="button"
-          class="rounded-full px-3 py-1.5 text-sm font-medium transition"
-          :class="selected.includes(r.id)
-            ? 'bg-emerald-600 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-          @click="toggleSelect(r.id)"
-        >
-          {{ r.title }}
-        </button>
-      </div>
-      <div class="flex items-center gap-3">
-        <button class="btn-primary" :disabled="generating || selected.length === 0" @click="generate">
-          {{ generating ? t('shoppingList.generating') : t('shoppingList.generateList') }}
-        </button>
-        <span class="text-xs text-slate-400">{{ t('shoppingList.replaces') }}</span>
-      </div>
-    </div>
-
-    <form v-if="canEdit" class="card flex flex-wrap items-end gap-2" @submit.prevent="addItem">
-      <h2 class="w-full font-semibold text-slate-900">{{ t('shoppingList.addItem') }}</h2>
-      <div class="flex-1 min-w-[10rem]">
-        <label class="label" for="item-name">{{ t('common.name') }}</label>
+    <!-- Quick add: something forgotten is often noticed in the shop itself. -->
+    <form
+      v-if="canEdit"
+      class="card grid grid-cols-[4.5rem_minmax(0,1fr)_auto] gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_5rem_8rem_auto] sm:p-4"
+      :aria-label="t('shoppingList.addItem')"
+      @submit.prevent="addItem"
+    >
+      <div class="col-span-3 sm:col-span-1">
+        <label class="sr-only" for="item-name">{{ t('common.name') }}</label>
         <input
           id="item-name"
           v-model="newItem.name"
           class="input"
           list="shopping-item-names"
           autocomplete="off"
+          enterkeyhint="done"
           :placeholder="t('shoppingList.itemNamePlaceholder')"
         />
         <datalist id="shopping-item-names">
           <option v-for="name in ingredientNames" :key="name" :value="name" />
         </datalist>
       </div>
-      <div class="w-20">
-        <label class="label" for="item-qty">{{ t('common.qty') }}</label>
-        <input id="item-qty" v-model.number="newItem.quantity" type="number" step="any" min="0" class="input" />
+      <div>
+        <label class="sr-only" for="item-qty">{{ t('common.qty') }}</label>
+        <input
+          id="item-qty"
+          v-model.number="newItem.quantity"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          min="0"
+          class="input text-right"
+          :placeholder="t('common.qty')"
+        />
       </div>
-      <div class="w-24">
-        <label class="label" for="item-unit">{{ t('common.unit') }}</label>
+      <div>
+        <label class="sr-only" for="item-unit">{{ t('common.unit') }}</label>
         <UnitInput v-model="newItem.unit" input-id="item-unit" />
       </div>
-      <button type="submit" class="btn-primary" :disabled="adding || !newItem.name.trim()">{{ t('shoppingList.addToList') }}</button>
+      <button type="submit" class="btn-primary h-full" :disabled="adding || !newItem.name.trim()">
+        <span class="text-lg leading-none sm:hidden" aria-hidden="true">＋</span>
+        <span class="sr-only sm:not-sr-only">{{ t('shoppingList.addToList') }}</span>
+      </button>
     </form>
 
-    <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
+    <p v-if="errorMsg" role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMsg }}</p>
 
     <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
 
@@ -217,81 +263,228 @@ async function removeAll() {
       <p class="mt-2">{{ t('shoppingList.empty') }}</p>
     </div>
 
-    <div v-else class="space-y-3">
-      <div class="flex items-center justify-between gap-3">
-        <p v-if="canEdit" class="text-xs text-slate-400">{{ t('shoppingList.addedToStockHint') }}</p>
-        <button v-if="canEdit" class="btn-danger" @click="removeAll">{{ t('shoppingList.deleteAll') }}</button>
-      </div>
-
-      <div class="card flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
-        <span class="font-semibold text-slate-900">
-          💰 {{ t('shoppingList.expectedTotal', { amount: formatAmount(costSummary.total) }) }}
-        </span>
-        <span v-if="costSummary.hasChecked" class="text-sm text-slate-600">
-          {{ t('shoppingList.leftToBuy', { amount: formatAmount(costSummary.remaining) }) }}
-        </span>
-        <span v-if="costSummary.unpriced > 0" class="text-xs text-slate-400">
-          {{ t('shoppingList.unpriced', { count: costSummary.unpriced }) }}
-        </span>
-      </div>
-
-      <div class="card divide-y divide-slate-100 p-0">
-      <label
-        v-for="item in list"
-        :key="item.id"
-        class="flex cursor-pointer items-center justify-between gap-3 px-5 py-3"
-      >
-        <span class="flex items-center gap-3">
-          <input
-            type="checkbox"
-            :checked="item.checked"
-            :disabled="!canEdit"
-            class="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-50"
-            @change="toggleChecked(item)"
-          />
-          <span class="flex flex-col">
-            <span :class="item.checked ? 'text-slate-400 line-through' : 'text-slate-800'">
-              {{ item.name }}
-              <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 align-middle">
-                {{ t('shoppingList.manualTag') }}
+    <template v-else>
+      <!-- To buy -->
+      <section class="card overflow-hidden p-0">
+        <h2 class="sr-only">{{ t('shoppingList.toBuy') }}</h2>
+        <p v-if="toBuy.length === 0" class="px-4 py-6 text-center font-medium text-emerald-700">
+          {{ t('shoppingList.allBought') }}
+        </p>
+        <ul v-else class="divide-y divide-slate-100">
+          <li v-for="item in toBuy" :key="item.id" class="flex items-center gap-2 pr-2">
+            <label
+              class="relative flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 py-3 pl-4 active:bg-slate-50"
+              :class="canEdit ? 'cursor-pointer' : 'cursor-default'"
+            >
+              <input
+                type="checkbox"
+                class="peer sr-only"
+                :checked="item.checked"
+                :disabled="!canEdit"
+                @change="toggleChecked(item)"
+              />
+              <span
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 bg-white transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                aria-hidden="true"
+              />
+              <span class="flex min-w-0 flex-col">
+                <span class="break-words text-base font-medium leading-snug text-slate-900">
+                  {{ item.name }}
+                  <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500">
+                    {{ t('shoppingList.manualTag') }}
+                  </span>
+                </span>
+                <span v-if="item.recipes?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
+                  {{ t('shoppingList.forRecipes') }}
+                  <template v-for="(r, i) in item.recipes" :key="r.id">
+                    <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1">, </template>
+                  </template>
+                </span>
               </span>
-            </span>
-            <span v-if="item.recipes?.length" class="text-xs text-slate-400">
-              {{ t('shoppingList.forRecipes') }}
-              <template v-for="(r, i) in item.recipes" :key="r.id">
-                <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1">, </template>
-              </template>
-            </span>
-          </span>
-        </span>
-        <span class="flex items-center gap-3">
-          <span
-            class="w-16 text-right text-sm"
-            :class="item.checked ? 'text-slate-400' : 'font-medium text-slate-700'"
-            :title="itemCost(item) === null ? t('shoppingList.noPrice') : undefined"
-          >
-            {{ itemCost(item) === null ? '—' : formatAmount(itemCost(item)) }}
-          </span>
-          <template v-if="canEdit && !item.checked">
-            <input
-              v-model.number="item.quantity"
-              type="number"
-              step="any"
-              min="0"
-              class="input w-20 py-1 text-right"
-              :placeholder="t('common.qty')"
-              @click.prevent.stop
-              @change="updateQuantity(item)"
-            />
-            <span class="w-12 text-sm text-slate-400">{{ unitLabel(item.unit) }}</span>
-          </template>
-          <span v-else class="text-sm text-slate-400">
-            {{ item.quantity !== null ? item.quantity : '' }} {{ unitLabel(item.unit) }}
-          </span>
-          <button v-if="canEdit" class="btn-danger" @click.prevent="remove(item.id)">✕</button>
-        </span>
-      </label>
+            </label>
+
+            <div class="flex shrink-0 flex-col items-end gap-0.5 py-2">
+              <div v-if="canEdit" class="flex items-center gap-1">
+                <input
+                  v-model.number="item.quantity"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  class="input w-16 px-2 py-1.5 text-right"
+                  :aria-label="`${t('common.qty')}: ${item.name}`"
+                  :placeholder="t('common.qty')"
+                  @change="updateQuantity(item)"
+                />
+                <span class="w-9 truncate text-sm text-slate-500">{{ unitLabel(item.unit) }}</span>
+              </div>
+              <span v-else class="text-sm text-slate-600">
+                {{ item.quantity !== null ? item.quantity : '' }} {{ unitLabel(item.unit) }}
+              </span>
+              <span
+                class="text-xs"
+                :class="itemCost(item) === null ? 'text-slate-300' : 'font-medium text-slate-600'"
+                :title="itemCost(item) === null ? t('shoppingList.noPrice') : undefined"
+              >
+                {{ itemCost(item) === null ? '—' : formatAmount(itemCost(item)) }}
+              </span>
+            </div>
+
+            <button
+              v-if="canEdit"
+              type="button"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
+              :aria-label="`${t('common.delete')}: ${item.name}`"
+              @click="remove(item.id)"
+            >
+              ✕
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- In the cart (bought), collapsed by default to keep the screen short. -->
+      <section v-if="inCart.length > 0" class="card overflow-hidden p-0">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          :aria-expanded="showCart"
+          @click="showCart = !showCart"
+        >
+          <h2 class="font-semibold text-slate-700">
+            ✓ {{ t('shoppingList.inCart') }}
+            <span class="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{{ inCart.length }}</span>
+          </h2>
+          <span class="text-slate-400 transition" :class="showCart ? 'rotate-180' : ''" aria-hidden="true">▾</span>
+        </button>
+        <ul v-if="showCart" class="divide-y divide-slate-100 border-t border-slate-100">
+          <li v-for="item in inCart" :key="item.id" class="flex items-center gap-2 pr-2">
+            <label
+              class="relative flex min-h-[3.25rem] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 active:bg-slate-50"
+              :class="canEdit ? 'cursor-pointer' : 'cursor-default'"
+            >
+              <input
+                type="checkbox"
+                class="peer sr-only"
+                :checked="item.checked"
+                :disabled="!canEdit"
+                @change="toggleChecked(item)"
+              />
+              <span
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                aria-hidden="true"
+              >✓</span>
+              <span class="min-w-0 break-words text-slate-400 line-through">{{ item.name }}</span>
+            </label>
+            <div class="flex shrink-0 flex-col items-end text-xs text-slate-400">
+              <span>{{ item.quantity !== null ? item.quantity : '' }} {{ unitLabel(item.unit) }}</span>
+              <span v-if="itemCost(item) !== null">{{ formatAmount(itemCost(item)) }}</span>
+            </div>
+            <button
+              v-if="canEdit"
+              type="button"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
+              :aria-label="`${t('common.delete')}: ${item.name}`"
+              @click="remove(item.id)"
+            >
+              ✕
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <div v-if="canEdit" class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <p class="text-xs text-slate-400">{{ t('shoppingList.addedToStockHint') }}</p>
+        <button type="button" class="text-sm font-medium text-red-600 hover:underline" @click="removeAll">
+          {{ t('shoppingList.deleteAll') }}
+        </button>
       </div>
-    </div>
+
+      <!-- Sticky summary: stays in reach of the thumb while scrolling. -->
+      <div
+        class="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.15)] backdrop-blur sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border sm:pb-3"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900">
+              💰
+              {{ costSummary.hasChecked
+                ? t('shoppingList.leftToBuy', { amount: formatAmount(costSummary.remaining) })
+                : t('shoppingList.expectedTotal', { amount: formatAmount(costSummary.total) }) }}
+            </p>
+            <p class="truncate text-xs text-slate-500">
+              <template v-if="costSummary.hasChecked">
+                {{ t('shoppingList.expectedTotal', { amount: formatAmount(costSummary.total) }) }}
+              </template>
+              <template v-if="costSummary.hasChecked && costSummary.unpriced > 0"> · </template>
+              <template v-if="costSummary.unpriced > 0">
+                {{ t('shoppingList.unpriced', { count: costSummary.unpriced }) }}
+              </template>
+            </p>
+          </div>
+          <span class="shrink-0 text-sm font-semibold text-emerald-700">{{ inCart.length }}/{{ list.length }}</span>
+        </div>
+        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          <div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${progress}%` }" />
+        </div>
+      </div>
+    </template>
+
+    <!-- Planning: generating from recipes is done at home, not in the shop. -->
+    <details v-if="canEdit" class="card group p-0" :open="list.length === 0">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-slate-900 sm:px-5 [&::-webkit-details-marker]:hidden">
+        {{ t('shoppingList.generateFrom') }}
+        <span class="text-slate-400 transition group-open:rotate-180" aria-hidden="true">▾</span>
+      </summary>
+      <div class="space-y-3 border-t border-slate-100 px-4 py-4 sm:px-5">
+        <p class="text-sm text-slate-500 sm:hidden">{{ t('shoppingList.subtitle') }}</p>
+        <p v-if="recipes.length === 0" class="text-sm text-slate-500">{{ t('shoppingList.addRecipesFirst') }}</p>
+        <div v-else class="flex flex-wrap gap-2">
+          <button
+            v-for="r in recipes"
+            :key="r.id"
+            type="button"
+            class="rounded-full px-3 py-2 text-sm font-medium transition"
+            :class="selected.includes(r.id)
+              ? 'bg-emerald-600 text-white'
+              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+            :aria-pressed="selected.includes(r.id)"
+            @click="toggleSelect(r.id)"
+          >
+            {{ r.title }}
+            <span v-if="recipesOnList.has(r.id)" class="ml-0.5 whitespace-nowrap text-xs opacity-70">· {{ t('shoppingList.onList') }}</span>
+          </button>
+        </div>
+        <template v-if="hasRecipeItems">
+          <fieldset class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid">
+            <legend class="sr-only">{{ t('shoppingList.modeLabel') }}</legend>
+            <label
+              v-for="opt in (['append', 'replace'] as const)"
+              :key="opt"
+              class="flex cursor-pointer items-center justify-center rounded-lg px-2 py-2 text-center text-sm font-medium leading-tight transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500"
+              :class="mode === opt ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+            >
+              <input v-model="mode" type="radio" name="generate-mode" :value="opt" class="sr-only" />
+              {{ opt === 'append' ? t('shoppingList.addToList') : t('shoppingList.replaceList') }}
+            </label>
+          </fieldset>
+          <p class="text-xs text-slate-500">
+            {{ mode === 'append' ? t('shoppingList.appendHint') : t('shoppingList.replaceHint') }}
+          </p>
+        </template>
+        <button
+          class="w-full sm:w-auto"
+          :class="hasRecipeItems && mode === 'replace' ? 'btn-danger' : 'btn-primary'"
+          :disabled="generating || selected.length === 0"
+          @click="generate"
+        >
+          <template v-if="generating">{{ t('shoppingList.generating') }}</template>
+          <template v-else-if="!hasRecipeItems">{{ t('shoppingList.generateList') }}</template>
+          <template v-else-if="mode === 'append'">{{ t('shoppingList.addToList') }}</template>
+          <template v-else>{{ t('shoppingList.replaceList') }}</template>
+          <span v-if="selected.length > 0 && !generating" class="opacity-80">({{ selected.length }})</span>
+        </button>
+      </div>
+    </details>
   </div>
 </template>

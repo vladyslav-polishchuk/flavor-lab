@@ -131,6 +131,10 @@ export const mealPlanRangeSchema = z
     message: `Range is limited to ${MAX_MEAL_PLAN_DAYS} days`,
   })
 
+// `mode`: `replace` (default) swaps out the recipe-generated items on the
+// list; `append` adds to them, merging amounts of the same product.
+const generateModeSchema = z.enum(['replace', 'append']).default('replace')
+
 // Either an explicit list of recipes, or a meal-plan date range (every recipe
 // and product entry planned between `from` and `to`, inclusive). A recipe id
 // may appear more than once (e.g. the same dish planned for two dinners); its
@@ -138,8 +142,9 @@ export const mealPlanRangeSchema = z
 export const generateListSchema = z.union([
   z.object({
     recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe').max(500),
+    mode: generateModeSchema,
   }),
-  z.object({ mealPlan: mealPlanRangeSchema }),
+  z.object({ mealPlan: mealPlanRangeSchema, mode: generateModeSchema }),
 ])
 
 // Exactly one of `recipeId` (a saved dish) or `ingredientId` (a single

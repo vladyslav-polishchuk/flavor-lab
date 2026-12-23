@@ -13,7 +13,12 @@ import { convertQuantity } from '../../utils/units'
  *     converting compatible units (e.g. 200 g + 0.5 kg → 700 g)
  *  3. subtract whatever is already in the pantry (converted to the same unit)
  *  4. keep only what is still needed
- * The generated list replaces the current one.
+ * In `replace` mode (default) the result replaces the recipe-generated items on
+ * the list. In `append` mode it is added to the list instead: an amount for a
+ * product already on the list (unchecked, same or convertible unit) is added to
+ * that item rather than listed twice. Pantry stock is then only subtracted for
+ * products not on the list yet, since the existing item was already computed
+ * net of stock.
  *
  * Lines without a unit count as `pieces`. Lines of the same ingredient only
  * stay separate when their units cannot be converted into each other (e.g.
@@ -132,6 +137,31 @@ export default defineEventHandler(async (event) => {
     groupsByIngredient.set(ingredientId, [{ ingredientId, lines: [lines[0]!], recipeIds: recipeIdSet(lines) }])
   }
 
+  // Append mode: unchecked recipe items already on the list, per ingredient.
+  // Checked items are bought (already counted in pantry stock) and manual items
+  // are the user's own, so neither is merged into.
+  type ExistingItem = { id: string; ingredient_id: string; quantity: number | null; unit: string | null; recipe_ids: string[] }
+  const existingByIngredient = new Map<string, ExistingItem[]>()
+  if (body.mode === 'append') {
+    const { data: existing, error: existErr } = await client
+      .from('shopping_list_items')
+      .select('id, ingredient_id, quantity, unit, recipe_ids')
+      .eq('house_id', house.id)
+      .eq('source', 'recipe')
+      .eq('checked', false)
+    if (existErr) throw createError({ statusCode: 500, statusMessage: existErr.message })
+    for (const item of existing ?? []) {
+      const list = existingByIngredient.get(item.ingredient_id) ?? []
+      list.push({ ...item, quantity: item.quantity === null ? null : Number(item.quantity), recipe_ids: item.recipe_ids ?? [] })
+      existingByIngredient.set(item.ingredient_id, list)
+    }
+  }
+  // Pending changes to existing items, keyed by item id.
+  const updates = new Map<string, { quantity: number | null; unit: string | null; recipe_ids: string[] }>()
+  const mergedRecipeIds = (item: ExistingItem, ids: string[]) => [
+    ...new Set([...(updates.get(item.id)?.recipe_ids ?? item.recipe_ids), ...ids]),
+  ]
+
   const stockMap = new Map<string, { quantity: number; unit: string | null }>()
   for (const s of stock ?? []) {
     stockMap.set(s.id, { quantity: Number(s.stock_quantity ?? 0), unit: countUnit(s.stock_unit) })
@@ -150,9 +180,17 @@ export default defineEventHandler(async (event) => {
       const { ingredientId, lines } = group
       const s = stockMap.get(ingredientId)
       const recipe_ids = [...group.recipeIds]
+      const existing = existingByIngredient.get(ingredientId) ?? []
 
       // Unquantified-only group: add only if we have none in stock.
       if (lines.every((l) => l.quantity === null)) {
+        // Already on the list in some form: just credit the recipes there.
+        const onList = existing[0]
+        if (onList) {
+          const current = updates.get(onList.id) ?? onList
+          updates.set(onList.id, { quantity: current.quantity, unit: current.unit, recipe_ids: mergedRecipeIds(onList, recipe_ids) })
+          continue
+        }
         if (!s || s.quantity <= 0)
           rows.push({
             house_id: house.id,
@@ -174,30 +212,60 @@ export default defineEventHandler(async (event) => {
       let needed = 0
       for (const l of lines) needed += convertQuantity(l.quantity, l.unit, unit) ?? 0
 
+      // Same product already on the list with a measured, convertible amount:
+      // stock was subtracted when that item was made, so add the full need.
+      const match = existing.find((e) => e.quantity !== null && compatible(unit, e.unit))
+      if (match) {
+        const current = updates.get(match.id) ?? match
+        const added = convertQuantity(needed, unit, current.unit) ?? 0
+        updates.set(match.id, {
+          quantity: round((current.quantity ?? 0) + added),
+          unit: current.unit,
+          recipe_ids: mergedRecipeIds(match, recipe_ids),
+        })
+        continue
+      }
+
       // Pantry stock in an incompatible unit can't be compared: treat as none.
       const have = s ? convertQuantity(s.quantity, s.unit, unit) ?? 0 : 0
       const remaining = round(needed - have)
       if (remaining > 0) {
+        // An unmeasured item of it ("salt") becomes this measured one.
+        const vague = existing.find((e) => e.quantity === null && !updates.has(e.id))
+        if (vague) {
+          updates.set(vague.id, { quantity: remaining, unit, recipe_ids: mergedRecipeIds(vague, recipe_ids) })
+          continue
+        }
         rows.push({ house_id: house.id, ingredient_id: ingredientId, quantity: remaining, unit, source: 'recipe', recipe_ids })
       }
     }
   }
 
-  // Replace only the recipe-generated items; manually-added items (and their
-  // checked/stock state) are preserved across regeneration.
-  const { error: clearErr } = await client
-    .from('shopping_list_items')
-    .delete()
-    .eq('house_id', house.id)
-    .eq('source', 'recipe')
-  if (clearErr) throw createError({ statusCode: 500, statusMessage: clearErr.message })
+  if (body.mode === 'replace') {
+    // Replace only the recipe-generated items; manually-added items (and their
+    // checked/stock state) are preserved across regeneration.
+    const { error: clearErr } = await client
+      .from('shopping_list_items')
+      .delete()
+      .eq('house_id', house.id)
+      .eq('source', 'recipe')
+    if (clearErr) throw createError({ statusCode: 500, statusMessage: clearErr.message })
+  }
+
+  const results = await Promise.all(
+    [...updates].map(([id, patch]) =>
+      client.from('shopping_list_items').update(patch).eq('id', id).eq('house_id', house.id),
+    ),
+  )
+  const updateErr = results.find((r) => r.error)?.error
+  if (updateErr) throw createError({ statusCode: 500, statusMessage: updateErr.message })
 
   if (rows.length > 0) {
     const { error: insErr } = await client.from('shopping_list_items').insert(rows)
     if (insErr) throw createError({ statusCode: 500, statusMessage: insErr.message })
   }
 
-  return { count: rows.length }
+  return { count: rows.length, updated: updates.size }
 })
 
 /**

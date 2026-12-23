@@ -144,7 +144,6 @@
     "addRecipesFirst": "Add some recipes first.",
     "generating": "Generating…",
     "generateList": "Generate list",
-    "replaces": "Replaces your current list.",
     "couldNotGenerate": "Could not generate list.",
     "empty": "Nothing to buy. Generate a list from your recipes.",
     "deleteAll": "Delete all",
@@ -159,7 +158,16 @@
     "expectedTotal": "Expected total: {amount}",
     "leftToBuy": "Left to buy: {amount}",
     "unpriced": "{count} item without a price | {count} items without a price",
-    "noPrice": "No price set for this ingredient or unit"
+    "noPrice": "No price set for this ingredient or unit",
+    "toBuy": "To buy",
+    "inCart": "In the cart",
+    "progress": "{done} of {total} bought",
+    "allBought": "Everything's in the cart! 🎉",
+    "modeLabel": "What to do with the current list",
+    "replaceList": "Replace list",
+    "appendHint": "Adds what these recipes need to the current list; amounts of the same product are combined.",
+    "replaceHint": "Recipe items on the current list are replaced; items you added by hand stay.",
+    "onList": "on the list"
   },
   "mealPlan": {
     "title": "Meal plan",
