@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { convertibleCost } from './units'
 import { INGREDIENT_CATEGORIES } from './schemas'
+import { cleanTranslations } from './translations'
 
 /**
  * Find (or create) the canonical, house-scoped ingredient for a given name and
@@ -68,6 +69,42 @@ export async function resolveIngredients(
   return map
 }
 
+/**
+ * Resolve recipe lines to catalog ids, in line order. A line that names an
+ * existing ingredient by `ingredientId` is used as is, after checking that the
+ * id belongs to this house (the `recipe_ingredients` RLS policies only look at
+ * the recipe's house, not the ingredient's). A line without an id is a new
+ * ingredient: it is resolved by name, creating the catalog row if needed.
+ *
+ * Validates every id before creating anything, so a bad id is rejected
+ * without leaving new catalog rows behind.
+ */
+export async function resolveIngredientLines(
+  client: SupabaseClient,
+  houseId: string,
+  lines: { ingredientId?: string | null; name: string }[],
+): Promise<string[]> {
+  const givenIds = [...new Set(lines.map((l) => l.ingredientId).filter((id): id is string => !!id))]
+  if (givenIds.length > 0) {
+    const { data, error } = await client
+      .from('ingredients')
+      .select('id')
+      .eq('house_id', houseId)
+      .in('id', givenIds)
+    if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+    if ((data ?? []).length !== givenIds.length) {
+      throw createError({ statusCode: 400, statusMessage: 'Unknown ingredient' })
+    }
+  }
+
+  const byName = await resolveIngredients(
+    client,
+    houseId,
+    lines.filter((l) => !l.ingredientId).map((l) => l.name),
+  )
+  return lines.map((l) => l.ingredientId || byName.get(l.name.trim().toLowerCase())!)
+}
+
 async function findIngredientId(
   client: SupabaseClient,
   houseId: string,
@@ -88,15 +125,17 @@ function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
-/** Columns to select when returning a combined ingredient (stock, price, pack, shelf life, category, snack facets). */
+/** Columns to select when returning a combined ingredient (names, stock, price, pack, shelf life, category, snack facets). */
 export const INGREDIENT_COLUMNS =
-  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, pack_quantity, pack_unit, shelf_life_days, category, snack_kind, serving_quantity, serving_unit, icon, created_at'
+  'id, name, translations, stock_quantity, stock_unit, price, price_quantity, price_unit, pack_quantity, pack_unit, shelf_life_days, category, snack_kind, serving_quantity, serving_unit, icon, created_at'
 
 /** Flatten a DB ingredient row to the camelCase shape the client expects. */
 export function shapeIngredient(row: any) {
   return {
     id: row.id,
+    // The name as first typed, and per language (see `useIngredientName`).
     name: row.name,
+    translations: cleanTranslations(row.translations),
     stockQuantity: Number(row.stock_quantity ?? 0),
     stockUnit: row.stock_unit ?? null,
     price: row.price ?? null,

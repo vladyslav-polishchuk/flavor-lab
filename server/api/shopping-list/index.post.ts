@@ -1,15 +1,17 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
-import { resolveIngredient } from '../../utils/ingredients'
+import { resolveIngredientLines } from '../../utils/ingredients'
+import { cleanTranslations, translateInBackground } from '../../utils/translations'
 import { shoppingItemCreateSchema } from '../../utils/schemas'
 import { packOf } from '../../utils/purchase'
 
 /**
  * Manually add an item to the shopping list.
  *
- * The name is resolved to (or creates) a house-scoped ingredient row so that
- * checking the item off later can update pantry stock uniformly — whether it's
- * a cooking ingredient (milk) or a non-cooking staple (napkins).
+ * The item is an existing ingredient (`ingredientId`, checked against the
+ * house) or a new one created from `name`, so that checking the item off later
+ * can update pantry stock uniformly — whether it's a cooking ingredient (milk)
+ * or a non-cooking staple (napkins).
  *
  * Manual items are tagged `source = 'manual'` so they survive list regeneration
  * (which only replaces `source = 'recipe'` rows).
@@ -23,7 +25,7 @@ export default defineEventHandler(async (event) => {
   // Input is validated/sanitized via zod before any use (see schemas.ts).
   const body = shoppingItemCreateSchema.parse(await readBody(event))
 
-  const ingredientId = await resolveIngredient(client, house.id, body.name)
+  const ingredientId = (await resolveIngredientLines(client, house.id, [body]))[0]!
 
   let amount: { quantity: number | null; unit: string | null } = { quantity: body.quantity ?? null, unit: body.unit ?? null }
   if (amount.quantity === null) {
@@ -48,14 +50,16 @@ export default defineEventHandler(async (event) => {
       checked: false,
       source: 'manual',
     })
-    .select('id, quantity, unit, checked, source, ingredients(name)')
+    .select('id, quantity, unit, checked, source, ingredients(name, translations)')
     .single()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  if (!body.ingredientId) translateInBackground(event, client, house.id)
 
   return {
     id: data.id,
     name: (data as any).ingredients?.name ?? '',
+    translations: cleanTranslations((data as any).ingredients?.translations),
     quantity: data.quantity,
     unit: data.unit,
     checked: data.checked,

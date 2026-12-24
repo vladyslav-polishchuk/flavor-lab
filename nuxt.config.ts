@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { LOCALES } from './shared/utils/locales'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-08-01',
   devtools: { enabled: true },
@@ -17,12 +19,7 @@ export default defineNuxtConfig({
       cookieKey: 'flavor-lab-locale',
       redirectOn: 'root',
     },
-    locales: [
-      { code: 'en', name: 'English', language: 'en-US', file: 'en.json' },
-      { code: 'uk', name: 'Українська', language: 'uk-UA', file: 'uk.json' },
-      { code: 'ru', name: 'Русский', language: 'ru-RU', file: 'ru.json' },
-      { code: 'pl', name: 'Polski', language: 'pl-PL', file: 'pl.json' },
-    ],
+    locales: LOCALES.map((l) => ({ ...l, file: `${l.code}.json` })),
   },
 
   // This app is a client-rendered SPA. We only use Nitro server routes for the
@@ -42,9 +39,11 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // Server-only secrets. Populated from NUXT_GEMINI_API_KEY / NUXT_GEMINI_IMAGE_MODEL.
-    // Never exposed to the client because they live outside `public`.
+    // Server-only secrets. Populated from NUXT_GEMINI_API_KEY / NUXT_GEMINI_MODEL /
+    // NUXT_GEMINI_IMAGE_MODEL. Never exposed to the client because they live
+    // outside `public`. The text model translates ingredient names.
     geminiApiKey: '',
+    geminiModel: 'gemini-2.5-flash',
     geminiImageModel: 'gemini-2.5-flash-image',
   },
 

@@ -2,7 +2,8 @@ import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { recipeInputSchema } from '../../utils/schemas'
 import { upsertIngredientPrice } from '../../utils/prices'
-import { resolveIngredients } from '../../utils/ingredients'
+import { resolveIngredientLines } from '../../utils/ingredients'
+import { translateInBackground } from '../../utils/translations'
 
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -10,6 +11,11 @@ export default defineEventHandler(async (event) => {
 
   // Validate all external input before touching the database.
   const body = recipeInputSchema.parse(await readBody(event))
+
+  // Each line's catalog id: picked ingredients are checked against the house,
+  // new names get a catalog row. Done first so an unknown id rejects the
+  // request before the recipe exists.
+  const ingredientIds = await resolveIngredientLines(client, house.id, body.ingredients)
 
   const { data: recipe, error } = await client
     .from('recipes')
@@ -27,18 +33,10 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  // Resolve each ingredient name to a canonical catalog id (creating rows as
-  // needed) so recipe lines reference `ingredient_id` instead of free text.
-  const ingredientIds = await resolveIngredients(
-    client,
-    house.id,
-    body.ingredients.map((ing) => ing.name),
-  )
-
   if (body.ingredients.length > 0) {
-    const rows = body.ingredients.map((ing) => ({
+    const rows = body.ingredients.map((ing, i) => ({
       recipe_id: recipe.id,
-      ingredient_id: ingredientIds.get(ing.name.trim().toLowerCase())!,
+      ingredient_id: ingredientIds[i]!,
       quantity: ing.quantity ?? null,
       unit: ing.unit ?? null,
     }))
@@ -46,20 +44,22 @@ export default defineEventHandler(async (event) => {
     if (ingError) throw createError({ statusCode: 500, statusMessage: ingError.message })
   }
 
-  // Reusable prices: any ingredient with a price becomes/updates a house-scoped
-  // catalog entry, so the same price applies to every recipe using that
-  // ingredient. Pass the already-resolved id to avoid re-resolving.
-  for (const ing of body.ingredients) {
+  // Reusable prices: a price entered on a line is stored on that ingredient,
+  // so the same price applies to every recipe using it.
+  for (const [i, ing] of body.ingredients.entries()) {
     if (ing.price !== null && ing.price !== undefined) {
       await upsertIngredientPrice(client, house.id, {
         name: ing.name,
-        ingredientId: ingredientIds.get(ing.name.trim().toLowerCase()),
+        ingredientId: ingredientIds[i]!,
         price: ing.price,
         quantity: ing.priceQuantity ?? 1,
         unit: ing.priceUnit ?? ing.unit ?? null,
       })
     }
   }
+
+  // Lines naming new ingredients created them: translate those names.
+  if (body.ingredients.some((ing) => !ing.ingredientId)) translateInBackground(event, client, house.id)
 
   return { id: recipe.id }
 })

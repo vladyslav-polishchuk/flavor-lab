@@ -2,6 +2,7 @@
 import { SNACK_KIND_ICONS } from '~/utils/pantry'
 
 const { t } = useI18n()
+const { ingredientName } = useIngredientName()
 const { unitLabel } = useUnits()
 
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
@@ -98,7 +99,7 @@ const stats = computed(() => [
                 </span>
               </span>
               <span v-else-if="d.ingredient" class="line-clamp-2 text-slate-800">
-                {{ d.ingredient.name }}
+                {{ ingredientName(d.ingredient) }}
                 <span v-if="d.quantity !== null" class="text-xs text-slate-400">
                   · {{ d.quantity }} {{ unitLabel(d.unit) }}
                 </span>

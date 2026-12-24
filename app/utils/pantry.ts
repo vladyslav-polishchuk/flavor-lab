@@ -1,10 +1,15 @@
 // Shared pantry types and shelf-life helpers (pure, no i18n; see
 // `useShelfLife` for the translated labels).
 
+import type { NameTranslations } from '#shared/utils/locales'
+
 /** One house ingredient as returned by `/api/ingredients`. */
 export interface PantryIngredient {
   id: string
+  /** The name as first typed; show `useIngredientName().ingredientName(item)`. */
   name: string
+  /** The name per language (missing = the name as typed). */
+  translations: NameTranslations
   stockQuantity: number
   stockUnit: string | null
   price: number | null

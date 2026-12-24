@@ -12,8 +12,10 @@ import {
   type PantryIngredient,
   type ShelfLifeBucket,
 } from '~/utils/pantry'
+import { LOCALE_CODES } from '#shared/utils/locales'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { nameIncludes, byIngredientName } = useIngredientName()
 const { canEdit } = useHouse()
 const { unitOptions } = useUnits()
 // `deep: true` is required: cards edit stock in place and we intentionally
@@ -25,6 +27,25 @@ const { data: items, pending } = await useFetch<PantryIngredient[]>('/api/ingred
 })
 
 const errorMsg = ref('')
+
+// Ingredients are translated when created; names that missed it (made before
+// translations existed, or while the AI was unavailable) are caught up when
+// someone who can edit opens this page. New translations are merged in place,
+// not refetched, so cards keep their focus; a failure just leaves the names
+// as typed until the next visit.
+onMounted(async () => {
+  if (!canEdit.value) return
+  if (!items.value.some((i) => LOCALE_CODES.some((code) => !i.translations?.[code]))) return
+  try {
+    const { translated } = await $fetch<{ translated: number }>('/api/ingredients/translate', { method: 'POST' })
+    if (translated === 0) return
+    const fresh = await $fetch<PantryIngredient[]>('/api/ingredients')
+    const byId = new Map(fresh.map((i) => [i.id, i.translations]))
+    for (const item of items.value) item.translations = byId.get(item.id) ?? item.translations
+  } catch {
+    // Retried on the next visit.
+  }
+})
 
 // --- Stock edits from cards (debounced, saved silently) ---
 
@@ -178,7 +199,7 @@ function resetFilters() {
 const baseFiltered = computed(() => {
   const q = search.value.trim().toLowerCase()
   return items.value.filter((it) => {
-    if (q && !it.name.toLowerCase().includes(q)) return false
+    if (q && !nameIncludes(it, q)) return false
     if (categoryFilter.value === 'none' && it.category) return false
     if (categoryFilter.value && categoryFilter.value !== 'none' && it.category !== categoryFilter.value) return false
     if (shelfFilter.value !== 'all' && shelfLifeBucket(it.shelfLifeDays) !== shelfFilter.value) return false
@@ -205,8 +226,7 @@ const visibleItems = computed(() => {
   const list = baseFiltered.value.filter((it) =>
     stockFilter.value === 'in' ? it.stockQuantity > 0 : stockFilter.value === 'out' ? it.stockQuantity <= 0 : true,
   )
-  const collator = new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true })
-  const byName = (a: PantryIngredient, b: PantryIngredient) => collator.compare(a.name, b.name)
+  const byName = byIngredientName
   // Items without a shelf life always go last, whichever direction.
   const byShelf = (a: PantryIngredient, b: PantryIngredient, dir: 1 | -1) => {
     if (a.shelfLifeDays === null || b.shelfLifeDays === null) {

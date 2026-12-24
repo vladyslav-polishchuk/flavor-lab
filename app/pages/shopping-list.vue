@@ -2,12 +2,14 @@
 import { CATEGORY_ICONS, categoryRank } from '~/utils/pantry'
 
 const { t, locale } = useI18n()
+const { ingredientName, findByName, byIngredientName } = useIngredientName()
 const { canEdit } = useHouse()
 const { unitLabel } = useUnits()
 const { formatAmount } = useCurrency()
 const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
-// Existing house ingredients power the manual-add autocomplete; picking an
-// existing name reuses that catalog row, while free text creates a new one.
+// Existing house ingredients power the manual-add autocomplete; a name that
+// matches one (in any language) adds that ingredient, while free text creates
+// a new one.
 const { data: ingredients, refresh: refreshIngredients } = await useFetch('/api/ingredients', {
   default: () => [],
 })
@@ -18,12 +20,11 @@ const { data: list, pending, refresh } = await useFetch('/api/shopping-list', {
   deep: true,
 })
 
-// Sorted, de-duplicated ingredient names for the autocomplete datalist.
-const ingredientNames = computed(() =>
-  [...new Set((ingredients.value as any[]).map((i) => i.name).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b),
-  ),
-)
+// Sorted, de-duplicated ingredient names (in the current language) for the
+// autocomplete datalist.
+const ingredientNames = computed(() => [
+  ...new Set([...(ingredients.value as any[])].sort(byIngredientName).map(ingredientName).filter(Boolean)),
+])
 
 // Expected price of an item: its quantity at the ingredient's catalog price.
 // Computed here (not on the server) so it follows inline quantity edits.
@@ -63,9 +64,8 @@ const costSummary = computed(() => {
 // Every section is in shop order: by store category (things that sit together
 // in the shop are listed together; uncategorized last), then alphabetically.
 const shopOrder = computed(() => {
-  const collator = new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true })
   return [...(list.value as any[])].sort(
-    (a, b) => categoryRank(a.category) - categoryRank(b.category) || collator.compare(a.name, b.name),
+    (a, b) => categoryRank(a.category) - categoryRank(b.category) || byIngredientName(a, b),
   )
 })
 const toBuy = computed(() => shopOrder.value.filter((i) => !i.checked && !i.covered))
@@ -192,6 +192,7 @@ async function addItem() {
     await $fetch('/api/shopping-list', {
       method: 'POST',
       body: {
+        ingredientId: findByName(ingredients.value as any[], newItem.name)?.id ?? null,
         name: newItem.name.trim(),
         quantity: typeof newItem.quantity === 'number' && !Number.isNaN(newItem.quantity) ? newItem.quantity : null,
         unit: newItem.unit.trim() || null,
@@ -421,7 +422,7 @@ async function removeAll() {
                   />
                   <span class="flex min-w-0 flex-col">
                     <span class="break-words text-base font-medium leading-snug text-slate-900">
-                      {{ item.name }}
+                      {{ ingredientName(item) }}
                       <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500">
                         {{ t('shoppingList.manualTag') }}
                       </span>
@@ -448,7 +449,7 @@ async function removeAll() {
                     <button
                       type="button"
                       class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
-                      :aria-label="`${t('shoppingList.onePackLess')}: ${item.name}`"
+                      :aria-label="`${t('shoppingList.onePackLess')}: ${ingredientName(item)}`"
                       :disabled="packCount(item)! <= 1"
                       @click="stepPacks(item, -1)"
                     >
@@ -460,7 +461,7 @@ async function removeAll() {
                     <button
                       type="button"
                       class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
-                      :aria-label="`${t('shoppingList.onePackMore')}: ${item.name}`"
+                      :aria-label="`${t('shoppingList.onePackMore')}: ${ingredientName(item)}`"
                       @click="stepPacks(item, 1)"
                     >
                       +
@@ -474,7 +475,7 @@ async function removeAll() {
                       step="any"
                       min="0"
                       class="input w-16 px-2 py-1.5 text-right"
-                      :aria-label="`${t('common.qty')}: ${item.name}`"
+                      :aria-label="`${t('common.qty')}: ${ingredientName(item)}`"
                       :placeholder="t('common.qty')"
                       @change="updateQuantity(item)"
                     />
@@ -494,7 +495,7 @@ async function removeAll() {
                   v-if="canEdit"
                   type="button"
                   class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
-                  :aria-label="`${t('common.delete')}: ${item.name}`"
+                  :aria-label="`${t('common.delete')}: ${ingredientName(item)}`"
                   @click="remove(item.id)"
                 >
                   ✕
@@ -536,7 +537,7 @@ async function removeAll() {
                 class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
                 aria-hidden="true"
               >✓</span>
-              <span class="min-w-0 break-words text-slate-400 line-through">{{ item.name }}</span>
+              <span class="min-w-0 break-words text-slate-400 line-through">{{ ingredientName(item) }}</span>
             </label>
             <div class="flex shrink-0 flex-col items-end text-xs text-slate-400">
               <span>{{ buyText(item) }}</span>
@@ -546,7 +547,7 @@ async function removeAll() {
               v-if="canEdit"
               type="button"
               class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
-              :aria-label="`${t('common.delete')}: ${item.name}`"
+              :aria-label="`${t('common.delete')}: ${ingredientName(item)}`"
               @click="remove(item.id)"
             >
               ✕
@@ -570,7 +571,7 @@ async function removeAll() {
             v-for="item in runningLow"
             :key="item.id"
             tone="low"
-            :name="item.name"
+            :name="ingredientName(item)"
             :detail="needLine(item)"
             :buy-label="coveredBuyLabel(item)"
             :can-edit="canEdit"
@@ -601,7 +602,7 @@ async function removeAll() {
             v-for="item in atHome"
             :key="item.id"
             tone="home"
-            :name="item.name"
+            :name="ingredientName(item)"
             :detail="needLine(item)"
             :buy-label="coveredBuyLabel(item)"
             :can-edit="canEdit"

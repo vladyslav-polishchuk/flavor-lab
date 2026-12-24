@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { ingredientName } = useIngredientName()
 const { canEdit } = useHouse()
 const { formatAmount } = useCurrency()
 const { unitLabel } = useUnits()
@@ -39,7 +40,8 @@ const initial = computed(() => ({
   servings: recipe.value?.servings ?? null,
   cookingTimeMinutes: recipe.value?.cookingTimeMinutes ?? null,
   ingredients: (recipe.value?.ingredients ?? []).map((i: any) => ({
-    name: i.name,
+    ingredientId: i.ingredientId,
+    name: ingredientName(i),
     quantity: i.quantity,
     unit: i.unit,
     price: i.priceValue ?? null,
@@ -136,7 +138,7 @@ async function save(payload: any) {
           <ul class="divide-y divide-slate-100">
             <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex items-center justify-between gap-3 py-2">
               <span class="flex items-center gap-2 text-slate-700">
-                {{ ing.name }}
+                {{ ingredientName(ing) }}
                 <span
                   v-if="!ing.inStock"
                   class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600"

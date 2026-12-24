@@ -19,6 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { ingredientName } = useIngredientName()
 const { format } = useCurrency()
 const { unitLabel } = useUnits()
 const { formatShelfLife } = useShelfLife()
@@ -58,7 +59,7 @@ function onQuantityChange(event: Event) {
         class="min-w-0 flex-1 break-words font-semibold leading-snug"
         :class="inStock ? 'text-slate-900' : 'text-slate-500'"
       >
-        {{ item.name }}
+        {{ ingredientName(item) }}
       </h3>
       <span
         class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
@@ -70,7 +71,7 @@ function onQuantityChange(event: Event) {
         v-if="canEdit"
         type="button"
         class="-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-        :aria-label="t('pantry.editIngredient', { name: item.name })"
+        :aria-label="t('pantry.editIngredient', { name: ingredientName(item) })"
         :title="t('common.edit')"
         @click="emit('edit')"
       >
@@ -96,7 +97,7 @@ function onQuantityChange(event: Event) {
         step="any"
         min="0"
         class="input w-16 px-1 text-center tabular-nums"
-        :aria-label="t('pantry.quantityLabel', { name: item.name })"
+        :aria-label="t('pantry.quantityLabel', { name: ingredientName(item) })"
         @change="onQuantityChange"
       />
       <button
@@ -111,7 +112,7 @@ function onQuantityChange(event: Event) {
         <UnitInput
           :model-value="item.stockUnit ?? ''"
           :input-id="`stock-unit-${item.id}`"
-          :aria-label="t('pantry.unitLabelFor', { name: item.name })"
+          :aria-label="t('pantry.unitLabelFor', { name: ingredientName(item) })"
           @update:model-value="emit('setUnit', $event || null)"
         />
       </div>

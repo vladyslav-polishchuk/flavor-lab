@@ -857,7 +857,7 @@ begin
   insert into public.meal_plan_entries (house_id, date, meal, recipe_id) values
     -- Week 1
     -- Mon
-    (hid, wk + 0, 'breakfast', r_oats),
+    (hid, wk + 0, 'breakfast', r_tvorog),
     (hid, wk + 0, 'lunch',     r_rice),
     (hid, wk + 0, 'dinner',    r_grechka),
     -- Tue
@@ -874,7 +874,7 @@ begin
     (hid, wk + 4, 'lunch',     r_pelmeni),
     (hid, wk + 4, 'dinner',    r_shrimp),
     -- Sat
-    (hid, wk + 5, 'breakfast', r_draniki),
+    (hid, wk + 5, 'breakfast', r_oats),
     (hid, wk + 5, 'lunch',     r_kebab),
     (hid, wk + 5, 'dinner',    r_rabbit),
     -- Sun
@@ -884,7 +884,7 @@ begin
 
     -- Week 2
     -- Mon
-    (hid, wk + 7,  'breakfast', r_oats),
+    (hid, wk + 7,  'breakfast', r_tvorog),
     (hid, wk + 7,  'dinner',    r_chilli),
     -- Tue
     (hid, wk + 8,  'breakfast', r_zabka),
@@ -900,10 +900,11 @@ begin
     (hid, wk + 11, 'lunch',     r_pelmeni),
     (hid, wk + 11, 'dinner',    r_tacos),
     -- Sat
-    (hid, wk + 12, 'breakfast', r_draniki),
+    (hid, wk + 12, 'breakfast', r_oats),
     (hid, wk + 12, 'lunch',     r_kebab),
     -- Sun
     (hid, wk + 13, 'breakfast', r_sandwich),
+    (hid, wk + 13, 'lunch',     r_draniki),
     (hid, wk + 13, 'dinner',    r_restaurant);
 
   -- Sunday's chili is one batch: Monday's dinner and Tuesday's lunch are its
@@ -932,6 +933,104 @@ begin
       (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Протеїновий батончик'), 2,  'pieces', 0),
       (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Будь-який смаколик'),  2,   'pieces', 1);
   end loop;
+
+  -- Every sample ingredient's name in the app's languages (names above are
+  -- Ukrainian, as typed), so the samples read right in any language without
+  -- waiting for the automatic translation.
+  update public.ingredients as i
+  set translations = jsonb_build_object('en', v.en, 'uk', v.uk, 'ru', v.ru, 'pl', v.pl)
+  from (values
+    ('Авокадо', 'Avocado', 'Авокадо', 'Awokado'),
+    ('Бальзамічний оцет', 'Balsamic vinegar', 'Бальзамический уксус', 'Ocet balsamiczny'),
+    ('Банани', 'Bananas', 'Бананы', 'Banany'),
+    ('Бекон', 'Bacon', 'Бекон', 'Boczek'),
+    ('Болгарський перець', 'Bell pepper', 'Болгарский перец', 'Papryka'),
+    ('Борошно', 'Flour', 'Мука', 'Mąka'),
+    ('Будь-який смаколик', 'Any treat', 'Любое лакомство', 'Dowolny smakołyk'),
+    ('Вершкове масло', 'Butter', 'Сливочное масло', 'Masło'),
+    ('Вівсяні пластівці', 'Rolled oats', 'Овсяные хлопья', 'Płatki owsiane'),
+    ('Гель для душу', 'Shower gel', 'Гель для душа', 'Żel pod prysznic'),
+    ('Горіхи (мікс)', 'Nuts (mix)', 'Орехи (микс)', 'Orzechy (mix)'),
+    ('Грецький йогурт', 'Greek yogurt', 'Греческий йогурт', 'Jogurt grecki'),
+    ('Гречка', 'Buckwheat', 'Гречка', 'Kasza gryczana'),
+    ('Гуанчіале', 'Guanciale', 'Гуанчиале', 'Guanciale'),
+    ('Дезодорант жіночий', 'Women''s deodorant', 'Женский дезодорант', 'Dezodorant damski'),
+    ('Дезодорант чоловічий', 'Men''s deodorant', 'Мужской дезодорант', 'Dezodorant męski'),
+    ('Зелена цибуля', 'Green onions', 'Зелёный лук', 'Zielona cebulka'),
+    ('Йогурт', 'Yogurt', 'Йогурт', 'Jogurt'),
+    ('Картопля', 'Potatoes', 'Картофель', 'Ziemniaki'),
+    ('Квасоля в томатному соусі', 'Beans in tomato sauce', 'Фасоль в томатном соусе', 'Fasola w sosie pomidorowym'),
+    ('Кебаб Jamra (порція)', 'Jamra kebab (portion)', 'Кебаб Jamra (порция)', 'Kebab Jamra (porcja)'),
+    ('Консервовані томати', 'Canned tomatoes', 'Консервированные томаты', 'Pomidory z puszki'),
+    ('Копчена паприка', 'Smoked paprika', 'Копчёная паприка', 'Papryka wędzona'),
+    ('Креветки', 'Shrimp', 'Креветки', 'Krewetki'),
+    ('Крем-сир', 'Cream cheese', 'Сливочный сыр', 'Serek śmietankowy'),
+    ('Кролячі ніжки', 'Rabbit legs', 'Кроличьи ножки', 'Udka królika'),
+    ('Кумин', 'Cumin', 'Кумин', 'Kumin'),
+    ('Кунжут', 'Sesame seeds', 'Кунжут', 'Sezam'),
+    ('Кунжутна олія', 'Sesame oil', 'Кунжутное масло', 'Olej sezamowy'),
+    ('Курячі ніжки', 'Chicken legs', 'Куриные ножки', 'Udka kurczaka'),
+    ('Курячі серця', 'Chicken hearts', 'Куриные сердечки', 'Serca kurczaka'),
+    ('Кінза', 'Cilantro', 'Кинза', 'Kolendra'),
+    ('Лайм', 'Lime', 'Лайм', 'Limonka'),
+    ('Лимон', 'Lemon', 'Лимон', 'Cytryna'),
+    ('Мандарини', 'Tangerines', 'Мандарины', 'Mandarynki'),
+    ('Мед', 'Honey', 'Мёд', 'Miód'),
+    ('Молоко', 'Milk', 'Молоко', 'Mleko'),
+    ('Морозиво', 'Ice cream', 'Мороженое', 'Lody'),
+    ('Моцарела', 'Mozzarella', 'Моцарелла', 'Mozzarella'),
+    ('Насіння чіа', 'Chia seeds', 'Семена чиа', 'Nasiona chia'),
+    ('Норі', 'Nori', 'Нори', 'Nori'),
+    ('Оливкова олія', 'Olive oil', 'Оливковое масло', 'Oliwa z oliwek'),
+    ('Олія', 'Vegetable oil', 'Растительное масло', 'Olej'),
+    ('Орегано', 'Oregano', 'Орегано', 'Oregano'),
+    ('Оселедець', 'Herring', 'Сельдь', 'Śledź'),
+    ('Оцет', 'Vinegar', 'Уксус', 'Ocet'),
+    ('Пармезан', 'Parmesan', 'Пармезан', 'Parmezan'),
+    ('Пельмені', 'Pelmeni', 'Пельмени', 'Pielmieni'),
+    ('Печиво', 'Cookies', 'Печенье', 'Ciastka'),
+    ('Пиво «Корона»', 'Corona beer', 'Пиво «Корона»', 'Piwo Corona'),
+    ('Пластівці чилі', 'Chili flakes', 'Хлопья чили', 'Płatki chili'),
+    ('Помідори черрі', 'Cherry tomatoes', 'Помидоры черри', 'Pomidorki koktajlowe'),
+    ('Попкорн', 'Popcorn', 'Попкорн', 'Popcorn'),
+    ('Прованські трави', 'Herbes de Provence', 'Прованские травы', 'Zioła prowansalskie'),
+    ('Протеїновий батончик', 'Protein bar', 'Протеиновый батончик', 'Baton proteinowy'),
+    ('Ресторан (на 1 особу)', 'Restaurant (per person)', 'Ресторан (на 1 человека)', 'Restauracja (na osobę)'),
+    ('Рис', 'Rice', 'Рис', 'Ryż'),
+    ('Рукола', 'Arugula', 'Руккола', 'Rukola'),
+    ('Салат Żabka', 'Żabka salad', 'Салат Żabka', 'Sałatka Żabka'),
+    ('Свіжий базилік', 'Fresh basil', 'Свежий базилик', 'Świeża bazylia'),
+    ('Скір з ягодами', 'Skyr with berries', 'Скир с ягодами', 'Skyr z owocami'),
+    ('Слабосолений лосось', 'Lightly salted salmon', 'Слабосолёный лосось', 'Łosoś lekko solony'),
+    ('Сметана', 'Sour cream', 'Сметана', 'Śmietana'),
+    ('Соєвий соус', 'Soy sauce', 'Соевый соус', 'Sos sojowy'),
+    ('Спагеті', 'Spaghetti', 'Спагетти', 'Spaghetti'),
+    ('Сіль', 'Salt', 'Соль', 'Sól'),
+    ('Творог', 'Cottage cheese', 'Творог', 'Twaróg'),
+    ('Томати', 'Tomatoes', 'Томаты', 'Pomidory'),
+    ('Томатна пасата', 'Tomato passata', 'Томатная пассата', 'Passata pomidorowa'),
+    ('Томатна паста', 'Tomato paste', 'Томатная паста', 'Koncentrat pomidorowy'),
+    ('Тортильї', 'Tortillas', 'Тортильи', 'Tortille'),
+    ('Тісто для піци', 'Pizza dough', 'Тесто для пиццы', 'Ciasto na pizzę'),
+    ('Філе лосося', 'Salmon fillet', 'Филе лосося', 'Filet z łososia'),
+    ('Фільтр для води', 'Water filter', 'Фильтр для воды', 'Filtr do wody'),
+    ('Хліб', 'Bread', 'Хлеб', 'Chleb'),
+    ('Хумус', 'Hummus', 'Хумус', 'Hummus'),
+    ('Цибуля', 'Onions', 'Лук', 'Cebula'),
+    ('Цукор', 'Sugar', 'Сахар', 'Cukier'),
+    ('Часник', 'Garlic', 'Чеснок', 'Czosnek'),
+    ('Червона квасоля консервована', 'Canned red kidney beans', 'Красная фасоль консервированная', 'Czerwona fasola z puszki'),
+    ('Червона цибуля', 'Red onion', 'Красный лук', 'Czerwona cebula'),
+    ('Чипси', 'Chips', 'Чипсы', 'Chipsy'),
+    ('Чорний перець', 'Black pepper', 'Чёрный перец', 'Czarny pieprz'),
+    ('Чорниця', 'Blueberries', 'Черника', 'Borówki'),
+    ('Шампунь', 'Shampoo', 'Шампунь', 'Szampon'),
+    ('Шоколад «Кіндер»', 'Kinder chocolate', 'Шоколад «Киндер»', 'Czekolada Kinder'),
+    ('Яблука', 'Apples', 'Яблоки', 'Jabłka'),
+    ('Яйця', 'Eggs', 'Яйца', 'Jajka'),
+    ('Яловичий фарш', 'Ground beef', 'Говяжий фарш', 'Mielona wołowina')
+  ) as v (uk, en, ru, pl)
+  where i.house_id = hid and i.name = v.uk;
 
 end $$;
 

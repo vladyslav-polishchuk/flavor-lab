@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SNACK_KIND_ICONS, type SnackKind } from '~/utils/pantry'
+import type { NameTranslations } from '#shared/utils/locales'
 
 // "Snacks & treats" tab of the shopping list's planning card: puts what the
 // meal plan's Snack & treat slot holds for one week onto the list in one go.
@@ -19,7 +20,7 @@ interface PlanEntry {
   date: string
   meal: string
   recipe: { id: string; title: string } | null
-  ingredient: { id: string; name: string; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
+  ingredient: { id: string; name: string; translations?: NameTranslations; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
   quantity: number | null
   unit: string | null
   estimatedCost: number | null
@@ -48,6 +49,7 @@ const props = defineProps<{ list: ListItem[] }>()
 const emit = defineEmits<{ added: [] }>()
 
 const { t, locale } = useI18n()
+const { ingredientName } = useIngredientName()
 const { format } = useCurrency()
 const { unitLabel } = useUnits()
 
@@ -119,7 +121,7 @@ const rows = computed<Row[]>(() => {
         key,
         kind,
         id,
-        name: e.ingredient?.name ?? e.recipe!.title,
+        name: e.ingredient ? ingredientName(e.ingredient) : e.recipe!.title,
         icon: e.ingredient ? e.ingredient.icon || SNACK_KIND_ICONS[tone as SnackKind] : '🍰',
         tone,
         servings: 0,

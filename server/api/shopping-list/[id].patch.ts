@@ -3,6 +3,7 @@ import { requireOwnerHouse } from '../../utils/house'
 import { shoppingItemPatchSchema } from '../../utils/schemas'
 import { convertQuantity } from '../../utils/units'
 import { countUnit, packOf, planPurchase, roundUpToPacks, stockOf } from '../../utils/purchase'
+import { cleanTranslations } from '../../utils/translations'
 
 /**
  * Update a shopping list item.
@@ -57,13 +58,14 @@ export default defineEventHandler(async (event) => {
     .update(patch)
     .eq('id', id)
     .eq('house_id', house.id)
-    .select('id, quantity, unit, checked, covered, source, ingredients(name)')
+    .select('id, quantity, unit, checked, covered, source, ingredients(name, translations)')
     .single()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   return {
     id: data.id,
     name: (data as any).ingredients?.name ?? '',
+    translations: cleanTranslations((data as any).ingredients?.translations),
     quantity: data.quantity,
     unit: data.unit,
     checked: data.checked,

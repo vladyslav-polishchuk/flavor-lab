@@ -11,14 +11,16 @@ import {
   type ShelfLifePeriod,
   type SnackKind,
 } from '~/utils/pantry'
+import { LOCALES, LOCALE_CODES, type LocaleCode } from '#shared/utils/locales'
 
 // Create a new ingredient, or edit an existing one's store category (which
 // groups it on the shopping list), stock, price, pack size
 // (how it's sold, so the shopping list buys whole packs), shelf life
 // and Snack & Treat facets (whether the meal plan offers it as a snack or a
-// treat, one serving's size and its emoji). `ingredient` null = create mode. Ingredients are matched by name
-// (case-insensitive) server-side, so in create mode we warn about an existing
-// name up front and offer to edit that one instead of silently merging.
+// treat, one serving's size and its emoji), and its name in each language.
+// `ingredient` null = create mode. In create mode a name that an existing
+// ingredient already goes by (in any language) is flagged up front, offering
+// to edit that one instead of making a duplicate.
 const props = defineProps<{
   open: boolean
   ingredient: PantryIngredient | null
@@ -32,14 +34,19 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { ingredientName, findByName } = useIngredientName()
 const { currency } = useCurrency()
 const { formatShelfLife, periodOptions } = useShelfLife()
 const { unitLabel } = useUnits()
 
 const isEdit = computed(() => props.ingredient !== null)
 
+const emptyTranslations = () => Object.fromEntries(LOCALE_CODES.map((code) => [code, ''])) as Record<LocaleCode, string>
+
 const form = reactive({
   name: '',
+  // Empty = not set: shows the original name and gets translated automatically.
+  translations: emptyTranslations(),
   category: null as IngredientCategory | null,
   stockQuantity: 0 as number | null,
   stockUnit: '',
@@ -70,6 +77,7 @@ function reset() {
   const shelf = ing?.shelfLifeDays ? splitShelfLife(ing.shelfLifeDays) : null
   Object.assign(form, {
     name: ing?.name ?? '',
+    translations: { ...emptyTranslations(), ...ing?.translations },
     category: ing?.category ?? null,
     stockQuantity: ing?.stockQuantity ?? 0,
     stockUnit: ing?.stockUnit ?? '',
@@ -99,13 +107,8 @@ watch(
   { immediate: true },
 )
 
-// Existing ingredient with the same name (create mode only).
-const duplicate = computed(() => {
-  if (isEdit.value) return null
-  const name = form.name.trim().toLowerCase()
-  if (!name) return null
-  return props.existing.find((i) => i.name.toLowerCase() === name) ?? null
-})
+// Existing ingredient going by the same name in any language (create mode only).
+const duplicate = computed(() => (isEdit.value ? null : findByName(props.existing, form.name) ?? null))
 
 // Shelf life in days, or null when left empty. NaN = invalid input.
 const shelfLifeDays = computed<number | null>(() => {
@@ -166,6 +169,8 @@ async function submit() {
   errorMsg.value = ''
   saving.value = true
   const body = {
+    // Every language is sent: an emptied one is cleared and translated again.
+    translations: Object.fromEntries(LOCALE_CODES.map((code) => [code, form.translations[code].trim() || null])),
     stockQuantity: Math.max(0, num(form.stockQuantity) ?? 0),
     stockUnit: form.stockUnit || null,
     price: num(form.price),
@@ -203,7 +208,7 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
-const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantry.newIngredient')))
+const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) : t('pantry.newIngredient')))
 </script>
 
 <template>
@@ -251,7 +256,7 @@ const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantr
               :placeholder="t('pantry.itemPlaceholder')"
             />
             <p v-if="duplicate" class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-amber-700">
-              {{ t('pantry.alreadyExists', { name: duplicate.name }) }}
+              {{ t('pantry.alreadyExists', { name: ingredientName(duplicate) }) }}
               <button
                 type="button"
                 class="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
@@ -261,6 +266,28 @@ const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantr
               </button>
             </p>
           </div>
+
+          <!-- Name in each language: everyone sees the one for the language they use -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionNames') }}</legend>
+            <p v-if="isEdit" class="mb-2 text-xs text-slate-500">
+              {{ t('pantry.originalName', { name: ingredient!.name }) }}
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <div v-for="l in LOCALES" :key="l.code">
+                <label class="label text-xs" :for="`ing-name-${l.code}`">{{ l.name }}</label>
+                <input
+                  :id="`ing-name-${l.code}`"
+                  v-model="form.translations[l.code]"
+                  class="input"
+                  maxlength="200"
+                  autocomplete="off"
+                  :placeholder="isEdit ? ingredient!.name : form.name"
+                />
+              </div>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.namesHint') }}</p>
+          </fieldset>
 
           <!-- Store category: groups the shopping list by where things sit in the shop -->
           <fieldset>

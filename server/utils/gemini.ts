@@ -62,3 +62,51 @@ plated on a clean surface, no text, no watermarks, no people.`
     mimeType: imagePart.inlineData.mimeType || 'image/png',
   }
 }
+
+/** Whether a Gemini API key is configured (AI features are skipped without one). */
+export function geminiConfigured(): boolean {
+  return !!useRuntimeConfig().geminiApiKey
+}
+
+/**
+ * Ask the text model for JSON matching `responseSchema` (Gemini's OpenAPI
+ * subset) and return it parsed. The caller still validates the shape: the
+ * schema guides the model, it doesn't guarantee the answer.
+ */
+export async function generateJson(prompt: string, responseSchema: Record<string, unknown>): Promise<unknown> {
+  const config = useRuntimeConfig()
+  if (!config.geminiApiKey) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Gemini API key is not configured (set NUXT_GEMINI_API_KEY).',
+    })
+  }
+  const model = config.geminiModel || 'gemini-2.5-flash'
+  const url = `${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`
+
+  const response = await $fetch<{
+    candidates?: Array<{ content?: { parts?: GeminiPart[] } }>
+  }>(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': config.geminiApiKey,
+    },
+    body: {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema,
+        temperature: 0,
+      },
+    },
+    timeout: 30_000,
+  })
+
+  const text = (response.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw createError({ statusCode: 502, statusMessage: 'AI returned invalid JSON.' })
+  }
+}

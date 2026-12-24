@@ -2,8 +2,9 @@ import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { ingredientPatchSchema } from '../../utils/schemas'
 import { INGREDIENT_COLUMNS, packPatch, shapeIngredient, snackPatch } from '../../utils/ingredients'
+import { translateInBackground } from '../../utils/translations'
 
-// Update an ingredient's stock, price, pack size, shelf-life, category and/or snack facets (owner only).
+// Update an ingredient's name translations, stock, price, pack size, shelf-life, category and/or snack facets (owner only).
 // Used by the Pantry page for quantity +/- on cards and the edit dialog.
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -12,6 +13,7 @@ export default defineEventHandler(async (event) => {
   const body = ingredientPatchSchema.parse(await readBody(event))
 
   const patch: Record<string, unknown> = {}
+  if (body.translations !== undefined) patch.translations = body.translations
   if (body.stockQuantity !== undefined) patch.stock_quantity = body.stockQuantity
   if (body.stockUnit !== undefined) patch.stock_unit = body.stockUnit ?? null
   if (body.price !== undefined) patch.price = body.price // null clears the price
@@ -30,5 +32,7 @@ export default defineEventHandler(async (event) => {
     .single()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  // A language cleared in the edit is translated again.
+  if (body.translations !== undefined) translateInBackground(event, client, house.id)
   return shapeIngredient(data)
 })

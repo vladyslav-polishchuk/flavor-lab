@@ -8,6 +8,7 @@ import {
 } from '../../utils/prices'
 import { canCookRecipe, cookCounts, stockIndex } from '../../utils/cooking'
 import { convertQuantity } from '../../utils/units'
+import { cleanTranslations } from '../../utils/translations'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, instructions, servings, cooking_time_minutes, created_at, image_paths, recipe_ingredients(id, ingredient_id, quantity, unit, ingredients(name))')
+    .select('id, title, description, instructions, servings, cooking_time_minutes, created_at, image_paths, recipe_ingredients(id, ingredient_id, quantity, unit, ingredients(name, translations))')
     .eq('id', id)
     .single()
 
@@ -85,7 +86,9 @@ export default defineEventHandler(async (event) => {
     }
     return {
       id: ri.id,
+      ingredientId: ri.ingredient_id,
       name: ri.ingredients?.name ?? null,
+      translations: cleanTranslations(ri.ingredients?.translations),
       quantity: ri.quantity,
       unit: ri.unit,
       // Catalog price reference for inline auto-fill in the form and for

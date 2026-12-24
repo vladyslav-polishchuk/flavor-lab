@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { UNIT_CODES } from './units'
 import { MAX_PORTIONS } from '#shared/utils/mealPortions'
+import { LOCALE_CODES, type NameTranslations } from '#shared/utils/locales'
 
 // Reusable primitives -------------------------------------------------------
 
@@ -8,6 +9,9 @@ import { MAX_PORTIONS } from '#shared/utils/mealPortions'
 export const unitSchema = z.enum(UNIT_CODES).nullable().optional()
 
 export const ingredientSchema = z.object({
+  // The house ingredient this line uses. Unset = a new ingredient, created
+  // from `name`; when set, `name` is only the label the user saw.
+  ingredientId: z.string().uuid().nullable().optional(),
   name: z.string().trim().min(1, 'Ingredient name is required').max(200),
   quantity: z.number().nonnegative().nullable().optional(),
   unit: unitSchema,
@@ -73,10 +77,23 @@ export const ingredientIconSchema = z
   .optional()
   .transform((v) => (v === '' ? null : v))
 
+// An ingredient's name per language, as edited on the Stock page. Replaces the
+// stored set; a language left empty is dropped, to be translated again
+// automatically.
+export const nameTranslationsSchema = z
+  .partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(200).nullable())
+  .transform((t) => {
+    const out: NameTranslations = {}
+    for (const code of LOCALE_CODES) if (t[code]) out[code] = t[code]!
+    return out
+  })
+  .optional()
+
 // Combined ingredient catalog (stock + price live on the ingredient row).
 // Create/resolve by name and optionally set stock, price and shelf-life facets.
 export const ingredientCreateSchema = z.object({
   name: z.string().trim().min(1, 'Ingredient name is required').max(200),
+  translations: nameTranslationsSchema,
   stockQuantity: z.number().nonnegative().nullable().optional(),
   stockUnit: unitSchema,
   price: z.number().nonnegative().nullable().optional(),
@@ -95,6 +112,7 @@ export const ingredientCreateSchema = z.object({
 // Partial update of an existing ingredient's stock, price and/or shelf life.
 export const ingredientPatchSchema = z
   .object({
+    translations: nameTranslationsSchema,
     stockQuantity: z.number().nonnegative().optional(),
     stockUnit: unitSchema,
     price: z.number().nonnegative().nullable().optional(),
@@ -111,9 +129,10 @@ export const ingredientPatchSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
 
-// Manually add a shopping list item by name. The name is resolved to (or
-// creates) a house-scoped ingredient so buying it can update pantry stock.
+// Manually add a shopping list item: an existing ingredient by id, or a new
+// one by name (created, so buying it can update pantry stock).
 export const shoppingItemCreateSchema = z.object({
+  ingredientId: z.string().uuid().nullable().optional(),
   name: z.string().trim().min(1, 'Item name is required').max(200),
   quantity: z.number().nonnegative().nullable().optional(),
   unit: unitSchema,

@@ -31,14 +31,19 @@ smart shopping lists, plan your meals and track your home pantry.
   sorted A–Z within each, so things that sit together in the shop are listed
   together
 - AI recipe images generated with Gemini
+- English, Ukrainian, Russian and Polish. Ingredient names are translated too:
+  each person sees them in their own language, new names are translated
+  automatically with Gemini, and every translation can be corrected on the
+  Stock page
 
 ## Tech stack
 
 - **Nuxt 4** (Vue 3) as a client-rendered SPA (`ssr: false`) with Nitro server
   routes used only for authenticated data access and the AI proxy
 - **Supabase** for Postgres, Auth and Storage (all on the free tier)
-- **Gemini** (image generation) for recipe photos, called server-side so the
-  API key is never exposed to the browser
+- **Gemini** for recipe photos (image generation) and ingredient name
+  translation, called server-side so the API key is never exposed to the
+  browser
 - **Tailwind CSS** for styling, **Zod** for input validation
 
 ## Architecture
@@ -79,8 +84,10 @@ npm install
 ### 3. Get a Gemini API key
 
 Create a free key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
-It is used to generate recipe images; the default model is
-`gemini-2.5-flash-image`.
+It is used to generate recipe images (default model `gemini-2.5-flash-image`)
+and to translate ingredient names (default model `gemini-2.5-flash`). Without
+a key the app still works: ingredient names show as typed until someone adds
+their translations on the Stock page.
 
 ### 4. Configure environment variables
 
@@ -96,6 +103,7 @@ cp .env.example .env
 | `SUPABASE_KEY`          | Supabase -> Project Settings -> API -> anon key    |
 | `SUPABASE_SERVICE_KEY`  | Supabase -> Project Settings -> API -> service_role |
 | `NUXT_GEMINI_API_KEY`   | Google AI Studio                                  |
+| `NUXT_GEMINI_MODEL`     | (optional) defaults to `gemini-2.5-flash`         |
 | `NUXT_GEMINI_IMAGE_MODEL` | (optional) defaults to `gemini-2.5-flash-image` |
 
 > `SUPABASE_SERVICE_KEY` and `NUXT_GEMINI_API_KEY` are **server-only secrets**.

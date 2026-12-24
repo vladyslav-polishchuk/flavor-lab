@@ -2,6 +2,7 @@ import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { ingredientCreateSchema } from '../../utils/schemas'
 import { INGREDIENT_COLUMNS, packPatch, resolveIngredient, shapeIngredient, snackPatch } from '../../utils/ingredients'
+import { translateInBackground } from '../../utils/translations'
 
 // Add/resolve an ingredient by name (owner only) and optionally set its stock,
 // price and shelf-life facets. Creating a recipe reference already
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
   const ingredientId = await resolveIngredient(client, house.id, body.name)
 
   const patch: Record<string, unknown> = {}
+  if (body.translations !== undefined) patch.translations = body.translations
   if (body.stockQuantity !== undefined && body.stockQuantity !== null) {
     patch.stock_quantity = body.stockQuantity
   }
@@ -43,5 +45,6 @@ export default defineEventHandler(async (event) => {
     .eq('id', ingredientId)
     .single()
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  translateInBackground(event, client, house.id)
   return shapeIngredient(data)
 })

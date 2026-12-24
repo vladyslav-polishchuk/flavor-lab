@@ -2,6 +2,7 @@ import { getClient } from '../../utils/db'
 import { getActiveHouse } from '../../utils/house'
 import { convertibleCost } from '../../utils/units'
 import { categoryRank } from '../../utils/ingredients'
+import { cleanTranslations } from '../../utils/translations'
 import { countUnit, isRunningLow, packOf, stockOf, type Amount } from '../../utils/purchase'
 
 export default defineEventHandler(async (event) => {
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
     .from('shopping_list_items')
     .select(
       'id, ingredient_id, quantity, unit, checked, source, recipe_ids, snack_weeks, covered, need_quantity, need_unit, created_at, ' +
-        'ingredients(name, category, price, price_quantity, price_unit, stock_quantity, stock_unit, pack_quantity, pack_unit)',
+        'ingredients(name, translations, category, price, price_quantity, price_unit, stock_quantity, stock_unit, pack_quantity, pack_unit)',
     )
     .eq('house_id', house.id)
     .order('checked', { ascending: true })
@@ -40,6 +41,7 @@ export default defineEventHandler(async (event) => {
       id: item.id,
       ingredientId: item.ingredient_id,
       name: item.ingredients?.name ?? '',
+      translations: cleanTranslations(item.ingredients?.translations),
       category: (item.ingredients?.category ?? null) as string | null,
       quantity: item.quantity === null ? null : Number(item.quantity),
       unit: item.unit,

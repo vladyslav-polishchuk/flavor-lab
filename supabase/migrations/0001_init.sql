@@ -168,6 +168,52 @@ alter table public.ingredients
   add constraint ingredients_category_check
   check (category in ('produce', 'meat', 'dairy', 'grains', 'cooking', 'snacks', 'household', 'frozen'));
 
+-- The ingredient's name in the app's languages, e.g. {"en": "Eggs", "uk":
+-- "Яйця"}. `name` stays the name as first typed; a language missing here
+-- shows it. Missing languages are filled in automatically (an AI translation
+-- that never replaces one already set) and all of them can be edited on the
+-- Stock page. Keys are the app's locales: keep the list in the check below
+-- in sync with `shared/utils/locales.ts`.
+alter table public.ingredients
+  add column if not exists translations jsonb not null default '{}'::jsonb;
+
+create or replace function public.valid_name_translations(t jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(t) = 'object' and not exists (
+    select 1 from jsonb_each(t) as e (key, value)
+    where e.key not in ('en', 'uk', 'ru', 'pl')
+       or jsonb_typeof(e.value) <> 'string'
+       or char_length(btrim(e.value #>> '{}')) not between 1 and 200
+  );
+$$;
+
+alter table public.ingredients
+  drop constraint if exists ingredients_translations_check;
+alter table public.ingredients
+  add constraint ingredients_translations_check
+  check (public.valid_name_translations(translations));
+
+-- Add translations without replacing any already set: `p_translations` maps
+-- ingredient ids to {locale: name}, and an ingredient only takes the locales
+-- it doesn't have yet. Runs with the caller's rights, so RLS keeps it to
+-- houses the caller owns.
+create or replace function public.fill_ingredient_translations(p_house_id uuid, p_translations jsonb)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  update public.ingredients as i
+  set translations = t.value || i.translations
+  from jsonb_each(p_translations) as t (key, value)
+  where i.house_id = p_house_id
+    and i.id::text = t.key;
+$$;
+
 -- Pack size, added explicitly for databases created before it existed. Only
 -- when the column is new, existing priced ingredients start out sold in packs
 -- of their price reference amount (the pack most prices are entered for);

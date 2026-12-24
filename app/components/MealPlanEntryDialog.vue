@@ -38,8 +38,6 @@ const props = defineProps<{
   portionsLeft: number | null
   /** Empty slots after the cooking that could take leftovers. */
   suggestions: SlotOption[]
-  /** Open straight on the "remove with or without leftovers" question. */
-  askRemove?: boolean
   busy?: boolean
 }>()
 
@@ -77,7 +75,7 @@ watch(
   () => props.open,
   (open) => {
     if (!open) return
-    confirmingRemove.value = !!props.askRemove
+    confirmingRemove.value = false
     pickedCook.value = props.cookOptions[0]?.id ?? ''
     presetSuggestions()
   },

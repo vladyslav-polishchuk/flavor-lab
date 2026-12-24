@@ -1,5 +1,10 @@
 <script setup lang="ts">
+import type { NamedIngredient } from '~/composables/useIngredientName'
+
 interface IngredientInput {
+  // The house ingredient this line uses; null = a new ingredient, which the
+  // server creates from `name` on save.
+  ingredientId: string | null
   name: string
   quantity: number | null
   unit: string | null
@@ -29,6 +34,7 @@ interface RecipePayload {
 }
 
 const { t } = useI18n()
+const { ingredientName, findByName, byIngredientName } = useIngredientName()
 const { currency } = useCurrency()
 const { unitOptions } = useUnits()
 
@@ -48,6 +54,7 @@ let uidCounter = 0
 function makeRow(partial?: Partial<IngredientInput>): IngredientRow {
   return {
     uid: `row-${uidCounter++}`,
+    ingredientId: partial?.ingredientId ?? null,
     name: partial?.name ?? '',
     quantity: partial?.quantity ?? null,
     unit: partial?.unit ?? '',
@@ -68,40 +75,53 @@ const ingredients = ref<IngredientRow[]>(
     : [makeRow()],
 )
 
-// House-scoped ingredient catalog, used to auto-fill an ingredient's price by
-// name so a price set once ("eggs = 10") is reused across recipes. Price now
-// lives on the ingredient row (single source of truth); only priced entries
-// are useful here.
-interface CatalogIngredient {
+// House-scoped ingredient catalog. A row is linked to the catalog ingredient
+// whose name it shows (in any language), so the recipe saves that
+// ingredient's id instead of leaving the server to match names; the same
+// entry auto-fills the price, so a price set once ("eggs = 10") is reused
+// across recipes.
+interface CatalogIngredient extends NamedIngredient {
   id: string
-  name: string
   price: number | null
   priceQuantity: number | null
   priceUnit: string | null
 }
 const { data: catalog } = useFetch<CatalogIngredient[]>('/api/ingredients', { default: () => [] })
-const priceByName = computed(() => {
-  const map = new Map<string, CatalogIngredient>()
-  for (const p of catalog.value ?? []) {
-    if (p.price !== null && p.price !== undefined) map.set(p.name.trim().toLowerCase(), p)
-  }
-  return map
-})
+const catalogById = computed(() => new Map((catalog.value ?? []).map((c) => [c.id, c])))
+// The autocomplete list on the name inputs, in the current language.
+const catalogOptions = computed(() =>
+  [...(catalog.value ?? [])].sort(byIngredientName).map((c) => ({ id: c.id, label: ingredientName(c) })),
+)
 
-// Fill a row's price (value + reference quantity + unit) from the catalog when
-// the name matches and no price has been entered yet. Called on name input and
-// once the catalog loads.
+// Link a row to the catalog ingredient named as typed (in any language, case
+// ignored), or unlink it when the text names none: a new ingredient.
+function linkIngredient(row: IngredientRow) {
+  row.ingredientId = findByName(catalog.value ?? [], row.name)?.id ?? null
+}
+
+// Fill a row's price (value + reference quantity + unit) from its linked
+// ingredient when no price has been entered yet.
 function autofillPrice(row: IngredientRow) {
   if (row.price !== null && row.price !== undefined) return
-  const entry = priceByName.value.get(row.name.trim().toLowerCase())
-  if (!entry || entry.price === null) return
+  const entry = row.ingredientId ? catalogById.value.get(row.ingredientId) : undefined
+  if (!entry || entry.price === null || entry.price === undefined) return
   row.price = entry.price
   row.priceQuantity = entry.priceQuantity && entry.priceQuantity > 0 ? entry.priceQuantity : 1
   row.priceUnit = entry.priceUnit ?? ''
 }
 
-watch(priceByName, () => {
-  for (const row of ingredients.value) autofillPrice(row)
+function onNameInput(row: IngredientRow) {
+  linkIngredient(row)
+  autofillPrice(row)
+}
+
+// Once the catalog loads, link rows typed before it arrived. Rows that came
+// linked (an edited recipe's lines) keep their ingredient.
+watch(catalog, () => {
+  for (const row of ingredients.value) {
+    if (!row.ingredientId) linkIngredient(row)
+    autofillPrice(row)
+  }
 })
 
 const images = ref<RecipeImage[]>(props.initial?.images ? props.initial.images.map((i) => ({ ...i })) : [])
@@ -224,6 +244,7 @@ function onSubmit() {
         const price =
           i.price === null || i.price === undefined || Number.isNaN(i.price) ? null : Number(i.price)
         return {
+          ingredientId: i.ingredientId,
           name: i.name.trim(),
           quantity: i.quantity === null || Number.isNaN(i.quantity) ? null : Number(i.quantity),
           unit: i.unit?.trim() ? i.unit.trim() : null,
@@ -349,6 +370,10 @@ function onSubmit() {
         <button type="button" class="btn-secondary" @click="addRow">{{ t('recipeForm.addRow') }}</button>
       </div>
 
+      <datalist id="recipe-ingredient-names">
+        <option v-for="option in catalogOptions" :key="option.id" :value="option.label" />
+      </datalist>
+
       <div
         v-for="(row, index) in ingredients"
         :key="row.uid"
@@ -373,8 +398,10 @@ function onSubmit() {
             :id="`ing-name-${index}`"
             v-model="row.name"
             class="input"
+            list="recipe-ingredient-names"
+            autocomplete="off"
             :placeholder="t('recipeForm.namePlaceholder')"
-            @input="autofillPrice(row)"
+            @input="onNameInput(row)"
           />
         </div>
         <div class="w-20">

@@ -2,12 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { compareSlots, defaultPortions } from '#shared/utils/mealPortions'
 import type { ActiveHouse } from './house'
 import { convertibleCost } from './units'
+import { cleanTranslations } from './translations'
+import type { NameTranslations } from '#shared/utils/locales'
 
 /** Columns (with the joined recipe or product) every meal-plan route returns. */
 export const MEAL_PLAN_SELECT =
   'id, date, meal, position, recipe_id, ingredient_id, quantity, unit, leftover_of, portions, ' +
   'recipes(id, title, image_paths, cooking_time_minutes, servings), ' +
-  'ingredients(id, name, icon, snack_kind, stock_quantity, price, price_quantity, price_unit)'
+  'ingredients(id, name, translations, icon, snack_kind, stock_quantity, price, price_quantity, price_unit)'
 
 type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -28,6 +30,7 @@ export interface MealPlanEntry {
   ingredient: {
     id: string
     name: string
+    translations: NameTranslations
     icon: string | null
     snackKind: 'snack' | 'treat' | null
     inStock: boolean
@@ -149,6 +152,7 @@ function toMealPlanEntry(client: SupabaseClient, house: ActiveHouse, row: any, c
       ? {
           id: ing.id,
           name: ing.name,
+          translations: cleanTranslations(ing.translations),
           icon: ing.icon ?? null,
           snackKind: ing.snack_kind ?? null,
           inStock: Number(ing.stock_quantity ?? 0) > 0,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { LEFTOVER_DAYS, compareSlots, defaultPortions } from '#shared/utils/mealPortions'
 import { SNACK_KIND_ICONS, servingOf, type PantryIngredient, type SnackKind } from '~/utils/pantry'
+import type { NameTranslations } from '#shared/utils/locales'
 
 // Two-week meal plan: 14 days × breakfast / lunch / dinner / snack & treat.
 // Each slot holds any number of dishes: saved recipes or single products (an
@@ -31,7 +32,7 @@ interface MealPlanEntry {
     cookingTimeMinutes: number | null
     servings: number | null
   } | null
-  ingredient: { id: string; name: string; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
+  ingredient: { id: string; name: string; translations?: NameTranslations; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
   quantity: number | null
   unit: string | null
   estimatedCost: number | null
@@ -52,6 +53,7 @@ const MEALS: Array<{ key: Meal; icon: string }> = [
 ]
 
 const { t, locale } = useI18n()
+const { ingredientName, byIngredientName } = useIngredientName()
 const { canEdit, mealPortions } = useHouse()
 const { format, formatAmountCeil } = useCurrency()
 const { unitLabel } = useUnits()
@@ -270,7 +272,7 @@ function entryIcon(e: MealPlanEntry) {
 function entryTitle(e: MealPlanEntry) {
   const ing = e.ingredient!
   return [
-    ing.name,
+    ingredientName(ing),
     e.quantity !== null ? formatQuantity(e.quantity, e.unit) : '',
     ing.inStock ? t('mealPlan.productInStock') : '',
   ]
@@ -329,17 +331,10 @@ async function addFromPicker(dish: NewDish) {
 }
 
 async function removeEntry(entry: MealPlanEntry) {
-  // A cooking with leftover meals: ask what happens to them first.
-  if (entry.recipe && !entry.leftoverOf && (entry.batch?.meals ?? 1) > 1) {
-    openEntry(entry, true)
-    return
-  }
   errorMsg.value = ''
   entries.value = entries.value.filter((e) => e.id !== entry.id)
   try {
     await $fetch(`/api/meal-plan/${entry.id}`, { method: 'DELETE' })
-    // Its batch has one meal less.
-    if (entry.leftoverOf) await refresh()
   } catch (err) {
     fail(err)
     await refresh()
@@ -434,19 +429,20 @@ function openPromptedEntry() {
 }
 
 // The dish dialog: who eats, cooked here vs leftovers, the batch.
-const dialog = reactive({ open: false, entryId: '', askRemove: false })
+const dialog = reactive({ open: false, entryId: '' })
 const dialogBusy = ref(false)
 const dialogEntry = computed(() => (dialog.open ? (entries.value.find((e) => e.id === dialog.entryId) ?? null) : null))
 watch(dialogEntry, (e) => {
   if (dialog.open && !e && !pending.value) dialog.open = false
 })
 
-function openEntry(entry: MealPlanEntry, askRemove = false) {
-  if (!canEdit.value || !entry.recipe) return
+function openEntry(entry: MealPlanEntry) {
+  if (!entry.recipe) return
+  // Nothing to change without edit rights: the card leads to the recipe instead.
+  if (!canEdit.value) return navigateTo(`/recipes/${entry.recipe.id}`)
   errorMsg.value = ''
   leftoverPrompt.value = null
   dialog.entryId = entry.id
-  dialog.askRemove = askRemove
   dialog.open = true
 }
 
@@ -544,7 +540,7 @@ function onDragStart(event: DragEvent, entry: MealPlanEntry) {
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copyMove'
     // Firefox only starts a drag when some data is set.
-    event.dataTransfer.setData('text/plain', entry.recipe?.title ?? entry.ingredient?.name ?? '')
+    event.dataTransfer.setData('text/plain', entry.recipe?.title ?? ingredientName(entry.ingredient))
   }
 }
 
@@ -658,7 +654,7 @@ const pickerProducts = computed(() => {
   const group = (kind: SnackKind) =>
     ingredients.value
       .filter((i) => i.snackKind === kind)
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort(byIngredientName)
       .map((i) => {
         const serving = servingOf(i)
         const hint = [
@@ -669,7 +665,7 @@ const pickerProducts = computed(() => {
           .join(' · ')
         return {
           id: i.id,
-          name: i.name,
+          name: ingredientName(i),
           icon: i.icon || SNACK_KIND_ICONS[kind],
           hint,
           inStock: i.stockQuantity > 0,
@@ -852,17 +848,22 @@ const pickerProducts = computed(() => {
                 v-for="entry in slot(day, m.key)"
                 :key="entry.id"
                 :draggable="canEdit"
-                class="flex items-center gap-2 rounded-lg p-1.5 text-sm"
+                class="group flex items-center gap-2 rounded-lg p-1.5 text-sm"
                 :class="[
                   entry.leftoverOf
                     ? 'border border-dashed border-orange-300 bg-orange-50/50'
                     : 'bg-white ring-1 ring-inset ring-slate-200',
-                  canEdit ? 'cursor-grab active:cursor-grabbing' : '',
+                  canEdit ? 'cursor-grab active:cursor-grabbing' : entry.recipe ? 'cursor-pointer' : '',
+                  entry.recipe ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500' : '',
                   dragging?.id === entry.id ? 'opacity-40' : '',
                 ]"
                 @dragstart="onDragStart($event, entry)"
                 @dragend="onDragEnd"
+                :tabindex="entry.recipe ? 0 : undefined"
+                :role="entry.recipe ? 'button' : undefined"
                 @click="openEntry(entry)"
+                @keydown.enter.self="openEntry(entry)"
+                @keydown.space.self.prevent="openEntry(entry)"
               >
                 <template v-if="entry.recipe">
                   <img
@@ -870,21 +871,18 @@ const pickerProducts = computed(() => {
                     :src="entry.recipe.imageUrl"
                     alt=""
                     draggable="false"
-                    class="h-8 w-8 shrink-0 rounded-md object-cover"
+                    class="h-10 w-10 shrink-0 rounded-md object-cover"
                     :class="{ 'opacity-60 saturate-50': entry.leftoverOf }"
                   />
-                  <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100">🍽</span>
+                  <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-100">🍽</span>
                   <span class="min-w-0 flex-1 leading-tight">
-                    <NuxtLink
-                      :to="`/recipes/${entry.recipe.id}`"
-                      draggable="false"
-                      class="line-clamp-2 hover:text-emerald-700"
+                    <span
+                      class="line-clamp-3 transition group-hover:text-emerald-700"
                       :class="entry.leftoverOf ? 'text-slate-600' : 'text-slate-800'"
                       :title="entry.recipe.title"
-                      @click.stop
                     >
                       {{ entry.recipe.title }}
-                    </NuxtLink>
+                    </span>
                     <span class="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-slate-400">
                       <span
                         v-if="batchColor(entry)"
@@ -916,22 +914,23 @@ const pickerProducts = computed(() => {
                 </template>
                 <template v-else-if="entry.ingredient">
                   <span
-                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-base"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-base"
                     :class="entry.ingredient.snackKind === 'treat' ? 'bg-rose-100' : 'bg-lime-100'"
                     aria-hidden="true"
                   >
                     {{ entryIcon(entry) }}
                   </span>
                   <span class="min-w-0 flex-1 leading-tight" :title="entryTitle(entry)">
-                    <span class="line-clamp-2 text-slate-800">{{ entry.ingredient.name }}</span>
+                    <span class="line-clamp-3 text-slate-800">{{ ingredientName(entry.ingredient) }}</span>
                     <span v-if="entry.quantity !== null" class="block text-xs text-slate-400">
                       {{ formatQuantity(entry.quantity, entry.unit) }}
                       <template v-if="entry.estimatedCost !== null">· {{ format(entry.estimatedCost) }}</template>
                     </span>
                   </span>
                 </template>
+                <!-- Dishes open a dialog with its own remove button; only direct items need one here. -->
                 <button
-                  v-if="canEdit"
+                  v-if="canEdit && !entry.recipe"
                   type="button"
                   class="shrink-0 rounded p-1 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                   :aria-label="t('mealPlan.remove')"
@@ -986,7 +985,6 @@ const pickerProducts = computed(() => {
       v-if="dialogProps"
       :open="dialog.open"
       v-bind="dialogProps"
-      :ask-remove="dialog.askRemove"
       :busy="dialogBusy"
       @portions="setPortions"
       @cook-here="cookHere"
