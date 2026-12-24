@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LEFTOVER_DAYS, compareSlots, defaultPortions } from '#shared/utils/mealPortions'
 import { SNACK_KIND_ICONS, servingOf, type PantryIngredient, type SnackKind } from '~/utils/pantry'
 
 // Two-week meal plan: 14 days × breakfast / lunch / dinner / snack & treat.
@@ -9,6 +10,12 @@ import { SNACK_KIND_ICONS, servingOf, type PantryIngredient, type SnackKind } fr
 // priced and land on the shopping list like recipe ingredients. The visible period
 // always starts on a Monday and lives in `?start=YYYY-MM-DD`, so it can be
 // bookmarked and the browser back button walks through periods.
+//
+// A dish is either cooked in its slot (🔥) or leftovers of a batch cooked
+// earlier (♨️, e.g. Sunday's chili on Monday): only the cooking puts
+// ingredients on the shopping list and counts the dish's cost; leftovers are
+// free. Every dish is for a number of people (house defaults per meal and
+// weekday/weekend), so the plan can tell how many portions of a batch are left.
 
 type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -17,11 +24,23 @@ interface MealPlanEntry {
   date: string
   meal: Meal
   position: number
-  recipe: { id: string; title: string; imageUrl: string | null; cookingTimeMinutes: number | null } | null
+  recipe: {
+    id: string
+    title: string
+    imageUrl: string | null
+    cookingTimeMinutes: number | null
+    servings: number | null
+  } | null
   ingredient: { id: string; name: string; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
   quantity: number | null
   unit: string | null
   estimatedCost: number | null
+  /** How many people eat the dish (recipe entries). */
+  portions: number | null
+  /** Leftovers: where the dish is cooked. Null when cooked here. */
+  leftoverOf: { id: string; date: string; meal: Meal } | null
+  /** Cooked here: meals and portions of the whole batch, leftovers included. */
+  batch: { meals: number; portions: number } | null
 }
 
 const DAYS = 14
@@ -33,7 +52,7 @@ const MEALS: Array<{ key: Meal; icon: string }> = [
 ]
 
 const { t, locale } = useI18n()
-const { canEdit } = useHouse()
+const { canEdit, mealPortions } = useHouse()
 const { format, formatAmountCeil } = useCurrency()
 const { unitLabel } = useUnits()
 const route = useRoute()
@@ -48,6 +67,10 @@ const start = computed(() => {
   return requested ? mondayOf(requested) : currentMonday
 })
 const end = computed(() => addDaysIso(start.value, DAYS - 1))
+// Also load a few days around the period: dishes cooked just before it can be
+// eaten as leftovers in it, and leftovers of its last days land just after it.
+const fetchFrom = computed(() => addDaysIso(start.value, -LEFTOVER_DAYS))
+const fetchTo = computed(() => addDaysIso(end.value, LEFTOVER_DAYS))
 
 const {
   data: entries,
@@ -55,7 +78,7 @@ const {
   refresh,
   error: loadError,
 } = await useFetch<MealPlanEntry[]>('/api/meal-plan', {
-  query: { from: start, to: end },
+  query: { from: fetchFrom, to: fetchTo },
   default: () => [],
   // Deep so optimistic moves (changing an entry's date/meal) re-render.
   deep: true,
@@ -117,7 +140,10 @@ const bySlot = computed(() => {
 
 const slot = (day: string, meal: Meal) => bySlot.value.get(slotKey(day, meal)) ?? []
 
-const plannedSlots = computed(() => bySlot.value.size)
+// The entries of the visible two weeks (without the days loaded around them).
+const periodEntries = computed(() => entries.value.filter((e) => e.date >= start.value && e.date <= end.value))
+
+const plannedSlots = computed(() => new Set(periodEntries.value.map((e) => slotKey(e.date, e.meal))).size)
 const totalSlots = DAYS * MEALS.length
 
 // What the shopping list is built from: the rest of the visible period
@@ -127,16 +153,17 @@ const upcomingRange = computed(() => {
   return from <= end.value ? { from, to: end.value } : null
 })
 
-// Recipes and products still ahead of us, once per planned occurrence.
+// Dishes to cook and products still ahead of us, once per planned
+// occurrence (leftovers need no shopping).
 const upcomingCount = computed(
-  () => entries.value.filter((e) => (e.recipe || e.ingredient) && e.date >= today).length,
+  () => periodEntries.value.filter((e) => (e.recipe || e.ingredient) && !e.leftoverOf && e.date >= today).length,
 )
 
-// How often each recipe already appears in the visible two weeks (shown in the picker).
+// How often each recipe is cooked in the visible two weeks (shown in the picker).
 const plannedCounts = computed(() => {
   const counts: Record<string, number> = {}
-  for (const e of entries.value) {
-    if (e.recipe) counts[e.recipe.id] = (counts[e.recipe.id] ?? 0) + 1
+  for (const e of periodEntries.value) {
+    if (e.recipe && !e.leftoverOf) counts[e.recipe.id] = (counts[e.recipe.id] ?? 0) + 1
   }
   return counts
 })
@@ -146,10 +173,12 @@ const plannedCounts = computed(() => {
 // Average month length, to scale the two-week total to a monthly figure.
 const DAYS_PER_MONTH = 365.25 / 12
 
-// Flat estimate for a main-meal slot nothing in it can price (empty, or
-// recipes without ingredient prices): one meal for two people, in PLN.
-// The Snack & Treat slot has no fallback: an unplanned snack costs nothing.
-const FALLBACK_MEAL_COST = 60
+// Flat estimate for one person's main meal when nothing in the slot can price
+// it (empty, or recipes without ingredient prices), in PLN. An empty slot
+// counts its usual number of people; an unpriced dish cooked there counts
+// everyone its batch feeds. The Snack & Treat slot has no fallback: an
+// unplanned snack costs nothing.
+const FALLBACK_PORTION_COST = 30
 
 /** Estimated cost of one entry, or null when it can't be priced. */
 function entryCost(e: MealPlanEntry, recipeCosts: Map<string, number | null>): number | null {
@@ -158,32 +187,55 @@ function entryCost(e: MealPlanEntry, recipeCosts: Map<string, number | null>): n
 
 // Estimated cost of the visible two weeks, slot by slot: a slot with priced
 // recipes / products costs the sum of their estimates (from pantry ingredient
-// prices); every other main-meal slot costs FALLBACK_MEAL_COST.
+// prices), a dish's full cost counting on the day it is cooked; a slot of
+// leftovers only costs nothing; every other main-meal slot gets the fallback.
 const costSummary = computed(() => {
   const costById = new Map(recipes.value.map((r) => [r.id, r.estimatedCost]))
   let pricedTotal = 0
   let pricedSlots = 0
+  let leftoverSlots = 0
+  let fallbackTotal = 0
   let fallbackSlots = 0
   for (const day of weeks.value.flat()) {
     for (const m of MEALS) {
       let slotCost = 0
       let priced = false
+      let leftovers = false
+      let unpricedPortions = 0
       for (const e of slot(day, m.key)) {
+        if (e.leftoverOf) {
+          leftovers = true
+          continue
+        }
         const cost = entryCost(e, costById)
-        if (cost === null || cost === undefined) continue
+        if (cost === null || cost === undefined) {
+          unpricedPortions = Math.max(unpricedPortions, e.batch?.portions ?? 0)
+          continue
+        }
         slotCost += cost
         priced = true
       }
       if (priced) {
         pricedTotal += slotCost
         pricedSlots += 1
+      } else if (leftovers) {
+        leftoverSlots += 1
       } else if (m.key !== 'snack') {
         fallbackSlots += 1
+        fallbackTotal += FALLBACK_PORTION_COST * (unpricedPortions || defaultPortions(mealPortions.value, day, m.key))
       }
     }
   }
-  const total = pricedTotal + fallbackSlots * FALLBACK_MEAL_COST
-  return { total, monthly: (total / DAYS) * DAYS_PER_MONTH, pricedTotal, pricedSlots, fallbackSlots }
+  const total = pricedTotal + fallbackTotal
+  return {
+    total,
+    monthly: (total / DAYS) * DAYS_PER_MONTH,
+    pricedTotal,
+    pricedSlots,
+    leftoverSlots,
+    fallbackTotal,
+    fallbackSlots,
+  }
 })
 
 const costTitle = computed(() =>
@@ -192,9 +244,11 @@ const costTitle = computed(() =>
       count: costSummary.value.pricedSlots,
       amount: formatAmountCeil(costSummary.value.pricedTotal),
     }),
+    t('mealPlan.costLeftovers', { count: costSummary.value.leftoverSlots }),
     t('mealPlan.costFallback', {
       count: costSummary.value.fallbackSlots,
-      amount: formatAmountCeil(FALLBACK_MEAL_COST),
+      amount: formatAmountCeil(costSummary.value.fallbackTotal),
+      perPerson: formatAmountCeil(FALLBACK_PORTION_COST),
     }),
     t('mealPlan.costHint'),
   ].join('\n'),
@@ -226,6 +280,8 @@ function entryTitle(e: MealPlanEntry) {
 
 /** The payload that re-creates an entry's dish elsewhere (Alt-drag copy). */
 function sameDish(e: MealPlanEntry): NewDish {
+  // A copied leftover is one more meal of the same batch.
+  if (e.leftoverOf) return { leftoverOf: e.leftoverOf.id }
   if (e.recipe) return { recipeId: e.recipe.id }
   return { ingredientId: e.ingredient!.id, quantity: e.quantity, unit: e.unit }
 }
@@ -236,25 +292,36 @@ const picker = reactive({ open: false, date: today, meal: 'breakfast' as Meal })
 
 function openPicker(date: string, meal: Meal) {
   errorMsg.value = ''
+  leftoverPrompt.value = null
   picker.date = date
   picker.meal = meal
   picker.open = true
 }
 
-type NewDish = { recipeId?: string; ingredientId?: string; quantity?: number | null; unit?: string | null }
+type NewDish = {
+  recipeId?: string
+  ingredientId?: string
+  leftoverOf?: string
+  quantity?: number | null
+  unit?: string | null
+}
 
 async function createEntry(date: string, meal: Meal, dish: NewDish) {
   const created = await $fetch<MealPlanEntry>('/api/meal-plan', {
     method: 'POST',
     body: { date, meal, ...dish },
   })
-  entries.value = [...entries.value, created]
+  // Leftovers change their batch (and may take over its cooking): reload.
+  if (dish.leftoverOf) await refresh()
+  else entries.value = [...entries.value, created]
+  return created
 }
 
 async function addFromPicker(dish: NewDish) {
   try {
-    await createEntry(picker.date, picker.meal, dish)
+    const created = await createEntry(picker.date, picker.meal, dish)
     picker.open = false
+    if (!dish.leftoverOf) offerLeftovers(created)
   } catch (err) {
     fail(err)
     picker.open = false
@@ -262,15 +329,208 @@ async function addFromPicker(dish: NewDish) {
 }
 
 async function removeEntry(entry: MealPlanEntry) {
+  // A cooking with leftover meals: ask what happens to them first.
+  if (entry.recipe && !entry.leftoverOf && (entry.batch?.meals ?? 1) > 1) {
+    openEntry(entry, true)
+    return
+  }
   errorMsg.value = ''
   entries.value = entries.value.filter((e) => e.id !== entry.id)
   try {
     await $fetch(`/api/meal-plan/${entry.id}`, { method: 'DELETE' })
+    // Its batch has one meal less.
+    if (entry.leftoverOf) await refresh()
   } catch (err) {
     fail(err)
     await refresh()
   }
 }
+
+// --- Cooking & leftovers ------------------------------------------------------
+
+/** Capitalize the first letter only ("пн 8 бер." → "Пн 8 бер."). */
+const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase(locale.value) + text.slice(1)
+
+/** "Mon 15 Dec · Dinner" */
+const slotLabel = (date: string, meal: Meal) =>
+  upperFirst(`${weekday(date)} ${dayMonth(date)} · ${t(`mealPlan.meals.${meal}`)}`)
+
+/** Where a leftover comes from, short: the weekday, or the meal on the same day. */
+function cookedWhen(entry: MealPlanEntry) {
+  const src = entry.leftoverOf!
+  return src.date === entry.date ? t(`mealPlan.meals.${src.meal}`).toLowerCase() : weekday(src.date)
+}
+
+/** Portions of a batch cooked here that nobody is planned to eat yet; null when unknown. */
+function portionsLeft(e: MealPlanEntry): number | null {
+  if (!e.recipe?.servings || !e.batch) return null
+  return e.recipe.servings - e.batch.portions
+}
+
+// Meals of one batch get the same colour dot, so Sunday's chili can be traced
+// to Monday's and Tuesday's leftovers.
+const BATCH_COLORS = ['bg-orange-400', 'bg-sky-400', 'bg-violet-400', 'bg-teal-400', 'bg-rose-400', 'bg-amber-400']
+function batchColor(e: MealPlanEntry): string | null {
+  const cookId = e.leftoverOf?.id ?? (e.batch && e.batch.meals > 1 ? e.id : null)
+  if (!cookId) return null
+  let hash = 0
+  for (const ch of cookId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return BATCH_COLORS[hash % BATCH_COLORS.length]!
+}
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((parseIsoDate(to)!.getTime() - parseIsoDate(from)!.getTime()) / 86_400_000)
+
+/** The loaded meals of the batch cooked in `cook`, cooking first. */
+function batchMeals(cook: MealPlanEntry) {
+  return entries.value
+    .filter((e) => e.id === cook.id || e.leftoverOf?.id === cook.id)
+    .sort(compareSlots)
+}
+
+/** Empty lunch and dinner slots in the days after a cooking (from today on). */
+function leftoverSlots(cook: MealPlanEntry) {
+  const out: Array<{ date: string; meal: Meal; label: string; portions: number }> = []
+  for (let i = 0; i <= LEFTOVER_DAYS; i++) {
+    const date = addDaysIso(cook.date, i)
+    if (date < today) continue
+    for (const meal of ['lunch', 'dinner'] as const) {
+      if (compareSlots({ date, meal }, cook) <= 0 || slot(date, meal).length) continue
+      out.push({ date, meal, label: slotLabel(date, meal), portions: defaultPortions(mealPortions.value, date, meal) })
+    }
+  }
+  return out
+}
+
+/** Earlier cookings of the same dish an entry could be leftovers of, latest first. */
+function cookOptions(entry: MealPlanEntry) {
+  return entries.value
+    .filter(
+      (e) =>
+        e.id !== entry.id &&
+        e.recipe?.id === entry.recipe?.id &&
+        !e.leftoverOf &&
+        compareSlots(e, entry) < 0 &&
+        daysBetween(e.date, entry.date) <= LEFTOVER_DAYS,
+    )
+    .sort((a, b) => compareSlots(b, a))
+    .map((e) => ({ id: e.id, label: slotLabel(e.date, e.meal) }))
+}
+
+// After planning a dish that makes more than this meal needs: offer to plan
+// the rest as leftovers.
+const leftoverPrompt = ref<{ entryId: string; title: string; servings: number; left: number } | null>(null)
+
+function offerLeftovers(created: MealPlanEntry) {
+  const left = portionsLeft(created)
+  if (!created.recipe || left === null || left <= 0 || !leftoverSlots(created).length) return
+  leftoverPrompt.value = { entryId: created.id, title: created.recipe.title, servings: created.recipe.servings!, left }
+}
+
+function openPromptedEntry() {
+  const entry = entries.value.find((e) => e.id === leftoverPrompt.value?.entryId)
+  leftoverPrompt.value = null
+  if (entry) openEntry(entry)
+}
+
+// The dish dialog: who eats, cooked here vs leftovers, the batch.
+const dialog = reactive({ open: false, entryId: '', askRemove: false })
+const dialogBusy = ref(false)
+const dialogEntry = computed(() => (dialog.open ? (entries.value.find((e) => e.id === dialog.entryId) ?? null) : null))
+watch(dialogEntry, (e) => {
+  if (dialog.open && !e && !pending.value) dialog.open = false
+})
+
+function openEntry(entry: MealPlanEntry, askRemove = false) {
+  if (!canEdit.value || !entry.recipe) return
+  errorMsg.value = ''
+  leftoverPrompt.value = null
+  dialog.entryId = entry.id
+  dialog.askRemove = askRemove
+  dialog.open = true
+}
+
+const dialogProps = computed(() => {
+  const e = dialogEntry.value
+  if (!e?.recipe) return null
+  const cooking = !e.leftoverOf
+  return {
+    title: e.recipe.title,
+    subheading: upperFirst(`${longFmt.value.format(parseIsoDate(e.date)!)} · ${t(`mealPlan.meals.${e.meal}`)}`),
+    imageUrl: e.recipe.imageUrl,
+    recipeId: e.recipe.id,
+    portions: e.portions ?? 1,
+    cooking,
+    cookLabel: e.leftoverOf ? slotLabel(e.leftoverOf.date, e.leftoverOf.meal) : undefined,
+    cookOptions: cooking ? cookOptions(e) : [],
+    servings: e.recipe.servings,
+    batchMeals: cooking
+      ? batchMeals(e).map((m) => ({
+          id: m.id,
+          label: slotLabel(m.date, m.meal),
+          portions: m.portions ?? 1,
+          cooking: !m.leftoverOf,
+        }))
+      : [],
+    portionsLeft: cooking ? portionsLeft(e) : null,
+    suggestions: cooking ? leftoverSlots(e) : [],
+  }
+})
+
+/** Run a dish-dialog change, then reload (batches may have changed). */
+async function dialogAction(action: () => Promise<unknown>, close = false) {
+  dialogBusy.value = true
+  errorMsg.value = ''
+  try {
+    await action()
+    if (close) dialog.open = false
+  } catch (err) {
+    fail(err)
+  } finally {
+    await refresh()
+    dialogBusy.value = false
+  }
+}
+
+const patchEntry = (id: string, body: Record<string, unknown>) =>
+  $fetch(`/api/meal-plan/${id}`, { method: 'PATCH', body })
+
+const setPortions = (n: number) => dialogAction(() => patchEntry(dialog.entryId, { portions: n }))
+const cookHere = () => dialogAction(() => patchEntry(dialog.entryId, { leftoverOf: null }))
+const makeLeftoverOf = (cookId: string) => dialogAction(() => patchEntry(dialog.entryId, { leftoverOf: cookId }))
+const addLeftovers = (slots: Array<{ date: string; meal: string }>) =>
+  dialogAction(async () => {
+    for (const s of slots) {
+      await $fetch('/api/meal-plan', { method: 'POST', body: { ...s, leftoverOf: dialog.entryId } })
+    }
+  })
+const removeFromDialog = (leftovers: 'keep' | 'delete') =>
+  dialogAction(() => $fetch(`/api/meal-plan/${dialog.entryId}`, { method: 'DELETE', query: { leftovers } }), true)
+
+// The picker's "In the fridge": dishes cooked in the days before the slot
+// with portions left (or unknown servings).
+const pickerFridge = computed(() => {
+  if (!picker.open || picker.meal === 'snack') return undefined
+  const target = { date: picker.date, meal: picker.meal }
+  return entries.value
+    .filter(
+      (e) =>
+        e.recipe &&
+        !e.leftoverOf &&
+        compareSlots(e, target) < 0 &&
+        !(e.date === target.date && e.meal === target.meal) &&
+        daysBetween(e.date, target.date) <= LEFTOVER_DAYS,
+    )
+    .sort((a, b) => compareSlots(b, a))
+    .map((e) => ({
+      id: e.id,
+      title: e.recipe!.title,
+      imageUrl: e.recipe!.imageUrl,
+      label: slotLabel(e.date, e.meal),
+      left: portionsLeft(e),
+    }))
+    .filter((f) => f.left === null || f.left > 0)
+})
 
 // --- Drag & drop (native HTML5): drop moves, Alt/Ctrl/⌘ + drop copies --------
 
@@ -327,6 +587,8 @@ async function onDrop(event: DragEvent, day: string, meal: Meal) {
     entry.meal = meal
     entry.position = (last?.position ?? -1) + 1
     await $fetch(`/api/meal-plan/${entry.id}`, { method: 'PATCH', body: { date: day, meal } })
+    // Portions follow the new slot, and the batch's cooking may change hands.
+    if (entry.recipe) await refresh()
   } catch (err) {
     fail(err)
     await refresh()
@@ -352,7 +614,7 @@ async function buildShoppingList() {
 }
 
 async function copyPrevious() {
-  if (entries.value.length > 0 && !confirm(t('mealPlan.confirmCopy'))) return
+  if (periodEntries.value.length > 0 && !confirm(t('mealPlan.confirmCopy'))) return
   busy.value = true
   errorMsg.value = ''
   infoMsg.value = ''
@@ -377,7 +639,8 @@ async function clearPeriod() {
   infoMsg.value = ''
   try {
     await $fetch('/api/meal-plan', { method: 'DELETE', query: { from: start.value, to: end.value } })
-    entries.value = []
+    // Leftovers after the period of dishes cooked in it are now cooked there.
+    await refresh()
   } catch (err) {
     fail(err)
     await refresh()
@@ -488,7 +751,7 @@ const pickerProducts = computed(() => {
         <button type="button" class="btn-secondary" :disabled="busy" @click="copyPrevious">
           {{ t('mealPlan.copyPrevious') }}
         </button>
-        <button type="button" class="btn-danger" :disabled="busy || entries.length === 0" @click="clearPeriod">
+        <button type="button" class="btn-danger" :disabled="busy || periodEntries.length === 0" @click="clearPeriod">
           {{ t('mealPlan.clear') }}
         </button>
       </div>
@@ -499,6 +762,31 @@ const pickerProducts = computed(() => {
     </p>
     <p v-if="errorMsg || loadError" class="text-sm text-red-600">{{ errorMsg || t('common.somethingWrong') }}</p>
     <p v-if="infoMsg" class="text-sm text-emerald-700">{{ infoMsg }}</p>
+
+    <div
+      v-if="leftoverPrompt && canEdit"
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-orange-50 px-4 py-3 text-sm text-orange-900 ring-1 ring-inset ring-orange-200"
+    >
+      <span class="flex-1">
+        ♨️
+        {{ t('mealPlan.leftoverPrompt', { title: leftoverPrompt.title, servings: leftoverPrompt.servings, left: leftoverPrompt.left }) }}
+      </span>
+      <button
+        type="button"
+        class="btn-primary"
+        @click="openPromptedEntry"
+      >
+        {{ t('mealPlan.planLeftovers') }}
+      </button>
+      <button
+        type="button"
+        class="rounded p-1 text-orange-700/70 hover:bg-orange-100"
+        :aria-label="t('common.cancel')"
+        @click="leftoverPrompt = null"
+      >
+        ✕
+      </button>
+    </div>
 
     <section
       v-for="(week, w) in weeks"
@@ -564,14 +852,17 @@ const pickerProducts = computed(() => {
                 v-for="entry in slot(day, m.key)"
                 :key="entry.id"
                 :draggable="canEdit"
-                class="flex items-center gap-2 rounded-lg p-1.5 text-sm ring-1 ring-inset"
+                class="flex items-center gap-2 rounded-lg p-1.5 text-sm"
                 :class="[
-                  'bg-white ring-slate-200',
+                  entry.leftoverOf
+                    ? 'border border-dashed border-orange-300 bg-orange-50/50'
+                    : 'bg-white ring-1 ring-inset ring-slate-200',
                   canEdit ? 'cursor-grab active:cursor-grabbing' : '',
                   dragging?.id === entry.id ? 'opacity-40' : '',
                 ]"
                 @dragstart="onDragStart($event, entry)"
                 @dragend="onDragEnd"
+                @click="openEntry(entry)"
               >
                 <template v-if="entry.recipe">
                   <img
@@ -580,16 +871,48 @@ const pickerProducts = computed(() => {
                     alt=""
                     draggable="false"
                     class="h-8 w-8 shrink-0 rounded-md object-cover"
+                    :class="{ 'opacity-60 saturate-50': entry.leftoverOf }"
                   />
                   <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100">🍽</span>
-                  <NuxtLink
-                    :to="`/recipes/${entry.recipe.id}`"
-                    draggable="false"
-                    class="line-clamp-2 min-w-0 flex-1 leading-tight text-slate-800 hover:text-emerald-700"
-                    :title="entry.recipe.title"
-                  >
-                    {{ entry.recipe.title }}
-                  </NuxtLink>
+                  <span class="min-w-0 flex-1 leading-tight">
+                    <NuxtLink
+                      :to="`/recipes/${entry.recipe.id}`"
+                      draggable="false"
+                      class="line-clamp-2 hover:text-emerald-700"
+                      :class="entry.leftoverOf ? 'text-slate-600' : 'text-slate-800'"
+                      :title="entry.recipe.title"
+                      @click.stop
+                    >
+                      {{ entry.recipe.title }}
+                    </NuxtLink>
+                    <span class="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-slate-400">
+                      <span
+                        v-if="batchColor(entry)"
+                        class="h-2 w-2 shrink-0 rounded-full"
+                        :class="batchColor(entry)!"
+                        aria-hidden="true"
+                      />
+                      <span v-if="entry.leftoverOf" class="text-orange-700/80" :title="t('mealPlan.leftovers')">
+                        ♨️ {{ t('mealPlan.fromWhen', { when: cookedWhen(entry) }) }}
+                      </span>
+                      <span v-else :title="t('mealPlan.cookHere')">
+                        🔥{{
+                          entry.recipe.cookingTimeMinutes
+                            ? ` ${t('recipes.cookingTime', { count: entry.recipe.cookingTimeMinutes })}`
+                            : ''
+                        }}
+                      </span>
+                      <span :title="t('mealPlan.whoEats')">· 👤{{ entry.portions }}</span>
+                      <template v-if="!entry.leftoverOf && portionsLeft(entry) !== null && portionsLeft(entry) !== 0">
+                        <span v-if="portionsLeft(entry)! > 0" class="text-emerald-600">
+                          · {{ t('mealPlan.leftShort', { count: portionsLeft(entry) }) }}
+                        </span>
+                        <span v-else class="text-amber-600">
+                          · {{ t('mealPlan.shortShort', { count: -portionsLeft(entry)! }) }}
+                        </span>
+                      </template>
+                    </span>
+                  </span>
                 </template>
                 <template v-else-if="entry.ingredient">
                   <span
@@ -613,7 +936,7 @@ const pickerProducts = computed(() => {
                   class="shrink-0 rounded p-1 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                   :aria-label="t('mealPlan.remove')"
                   :title="t('mealPlan.remove')"
-                  @click="removeEntry(entry)"
+                  @click.stop="removeEntry(entry)"
                 >
                   ✕
                 </button>
@@ -652,9 +975,25 @@ const pickerProducts = computed(() => {
       :planned-counts="plannedCounts"
       :products="pickerProducts"
       :products-empty-hint="t('mealPlan.noSnackProducts')"
+      :fridge="pickerFridge"
       @pick="addFromPicker({ recipeId: $event })"
       @product="addFromPicker({ ingredientId: $event })"
+      @leftover="addFromPicker({ leftoverOf: $event })"
       @close="picker.open = false"
+    />
+
+    <MealPlanEntryDialog
+      v-if="dialogProps"
+      :open="dialog.open"
+      v-bind="dialogProps"
+      :ask-remove="dialog.askRemove"
+      :busy="dialogBusy"
+      @portions="setPortions"
+      @cook-here="cookHere"
+      @leftover-of="makeLeftoverOf"
+      @add-leftovers="addLeftovers"
+      @remove="removeFromDialog"
+      @close="dialog.open = false"
     />
   </div>
 </template>

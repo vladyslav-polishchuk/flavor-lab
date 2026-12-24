@@ -86,13 +86,17 @@ const stats = computed(() => [
               <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white">
                 {{ d.recipe ? '🍽' : productIcon(d.ingredient) }}
               </span>
-              <NuxtLink
-                v-if="d.recipe"
-                :to="`/recipes/${d.recipe.id}`"
-                class="line-clamp-2 font-medium text-slate-800 hover:text-emerald-700"
-              >
-                {{ d.recipe.title }}
-              </NuxtLink>
+              <span v-if="d.recipe" class="min-w-0 leading-tight">
+                <NuxtLink
+                  :to="`/recipes/${d.recipe.id}`"
+                  class="line-clamp-2 font-medium text-slate-800 hover:text-emerald-700"
+                >
+                  {{ d.recipe.title }}
+                </NuxtLink>
+                <span class="block text-xs text-slate-400">
+                  {{ d.leftoverOf ? `♨️ ${t('mealPlan.leftoversWarmUp')}` : `🔥 ${t('mealPlan.cookHere')}` }}
+                </span>
+              </span>
               <span v-else-if="d.ingredient" class="line-clamp-2 text-slate-800">
                 {{ d.ingredient.name }}
                 <span v-if="d.quantity !== null" class="text-xs text-slate-400">

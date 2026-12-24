@@ -14,7 +14,13 @@ smart shopping lists, plan your meals and track your home pantry.
   its store section
 - Two-week meal plan: breakfast / lunch / dinner for each day, filled with
   saved recipes or free-text dishes, drag & drop to move (Alt to copy), copy
-  the previous two weeks forward, and turn the plan into a shopping list
+  the previous two weeks forward, and turn the plan into a shopping list.
+  A dish is either cooked in its meal (🔥) or leftovers of a batch cooked a
+  few days earlier (♨️): leftovers need no shopping and cost nothing, so
+  Sunday's chili eaten again on Monday and Tuesday is bought and priced once.
+  Each meal is for a number of people (household defaults per meal, weekdays
+  vs. the weekend, e.g. lunch alone on weekdays), so the plan shows how many
+  portions of a batch are left and suggests where to eat them
 - Shopping list generator: pick recipes -> aggregate ingredients -> subtract
   what's already in your pantry -> get a clean checklist. Amounts are rounded
   up to whole packs (15 ml of oil -> one 500 ml bottle), and what the pantry

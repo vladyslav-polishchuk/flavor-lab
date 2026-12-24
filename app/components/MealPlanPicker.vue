@@ -1,6 +1,8 @@
 <script setup lang="ts">
-// Modal for filling one meal slot: pick a saved recipe (searchable). Optional
-// product groups (the Snack & Treat slot's snacks and treats, from pantry
+// Modal for filling one meal slot: pick a saved recipe (searchable) to cook
+// it here. Dishes cooked shortly before the slot are offered first ("In the
+// fridge"): picking one plans warmed-up leftovers instead. Optional product
+// groups (the Snack & Treat slot's snacks and treats, from pantry
 // ingredients) add one serving of a product in one click.
 
 interface PickerProduct {
@@ -11,6 +13,17 @@ interface PickerProduct {
   hint?: string
   inStock?: boolean
   tone?: 'snack' | 'treat'
+}
+
+interface FridgeDish {
+  /** The entry where the dish is cooked. */
+  id: string
+  title: string
+  imageUrl: string | null
+  /** When it is cooked, e.g. "Sun · Dinner". */
+  label: string
+  /** Portions nobody is planned to eat yet; null when unknown. */
+  left: number | null
 }
 
 interface PickerRecipe {
@@ -32,11 +45,14 @@ const props = defineProps<{
   products?: Array<{ title: string; items: PickerProduct[] }>
   /** Shown instead of the product groups when they are all empty. */
   productsEmptyHint?: string
+  /** Dishes cooked shortly before this slot, offered as leftovers. */
+  fridge?: FridgeDish[]
 }>()
 
 const emit = defineEmits<{
   pick: [recipeId: string]
   product: [ingredientId: string]
+  leftover: [cookEntryId: string]
   close: []
 }>()
 
@@ -134,6 +150,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               {{ t('mealPlan.openPantry') }}
             </NuxtLink>
           </p>
+        </div>
+
+        <div v-if="fridge?.length" class="space-y-1.5 border-b border-slate-100 px-5 py-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">♨️ {{ t('mealPlan.inTheFridge') }}</p>
+          <button
+            v-for="f in fridge"
+            :key="f.id"
+            type="button"
+            class="flex w-full items-center gap-3 rounded-xl border border-dashed border-orange-200 bg-orange-50/60 px-2 py-1.5 text-left transition hover:bg-orange-100/70 focus:bg-orange-100/70 focus:outline-none"
+            @click="emit('leftover', f.id)"
+          >
+            <img v-if="f.imageUrl" :src="f.imageUrl" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" />
+            <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">🍽</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium text-slate-900">{{ f.title }}</span>
+              <span class="block text-xs text-slate-500">{{ t('mealPlan.cookedOn', { when: f.label }) }}</span>
+            </span>
+            <span
+              v-if="f.left !== null"
+              class="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-orange-700 ring-1 ring-inset ring-orange-200"
+            >
+              {{ t('mealPlan.leftShort', { count: f.left }) }}
+            </span>
+          </button>
         </div>
 
         <div class="px-5 pt-4">

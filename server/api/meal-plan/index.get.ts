@@ -1,6 +1,6 @@
 import { getClient } from '../../utils/db'
 import { getActiveHouse } from '../../utils/house'
-import { MEAL_PLAN_SELECT, toMealPlanEntry } from '../../utils/mealPlan'
+import { MEAL_PLAN_SELECT, toMealPlanEntries } from '../../utils/mealPlan'
 import { mealPlanRangeSchema } from '../../utils/schemas'
 
 /** Meal-plan entries of the active house for `?from=YYYY-MM-DD&to=YYYY-MM-DD` (inclusive). */
@@ -20,5 +20,5 @@ export default defineEventHandler(async (event) => {
     .order('created_at', { ascending: true })
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  return (data ?? []).map((row) => toMealPlanEntry(client, row))
+  return toMealPlanEntries(client, house, data ?? [])
 })

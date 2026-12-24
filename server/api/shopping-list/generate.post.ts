@@ -10,8 +10,9 @@ import { countUnit, packOf, planPurchase, round, stockOf, type Amount } from '..
  * in a meal-plan date range (recipes plus single products such as snacks), or
  * from the picked snacks & treats of a range (its Snack & treat slot only):
  *  1. gather all ingredients of the chosen recipes (once per occurrence of a
- *     recipe id, so a dish planned twice is bought for twice), plus the
- *     planned products as lines of their own
+ *     recipe id, so a dish planned twice is bought for twice; leftover meals
+ *     of a dish cooked earlier don't count), plus the planned products as
+ *     lines of their own
  *  2. merge them per canonical `ingredient_id`, summing quantities after
  *     converting compatible units (e.g. 200 g + 0.5 kg → 700 g): the *need*
  *  3. compare the need with pantry stock (see `planPurchase`): stock that
@@ -53,6 +54,8 @@ export default defineEventHandler(async (event) => {
       .eq('house_id', house.id)
       .gte('date', range.from)
       .lte('date', range.to)
+      // Leftovers are bought for once, where the dish is cooked.
+      .is('leftover_of', null)
     if ('snacks' in body) query = query.eq('meal', 'snack')
     const { data, error: planErr } = await query
     if (planErr) throw createError({ statusCode: 500, statusMessage: planErr.message })

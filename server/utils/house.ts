@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { getClient, requireUser } from './db'
+import { normalizeMealPortions, type MealPortions } from '#shared/utils/mealPortions'
 
 export const HOUSE_COOKIE = 'flavor-lab-house'
 
@@ -9,6 +10,8 @@ export interface ActiveHouse {
   id: string
   role: HouseRole
   currency: string
+  /** Who usually eats which meal (defaults for new meal-plan entries). */
+  mealPortions: MealPortions
 }
 
 /**
@@ -26,7 +29,7 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
 
   const { data: memberships, error } = await client
     .from('house_members')
-    .select('house_id, role, created_at, houses(created_by, currency)')
+    .select('house_id, role, created_at, houses(created_by, currency, meal_portions)')
     .order('created_at', { ascending: true })
 
   if (error) {
@@ -62,6 +65,7 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
     id: chosen.house_id,
     role: chosen.role as HouseRole,
     currency: (chosen as any).houses?.currency ?? 'USD',
+    mealPortions: normalizeMealPortions((chosen as any).houses?.meal_portions),
   }
 }
 

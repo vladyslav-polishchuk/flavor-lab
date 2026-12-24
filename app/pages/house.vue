@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MAX_PORTIONS, PORTION_MEALS, type MealPortions } from '#shared/utils/mealPortions'
+
 interface HouseSummary {
   id: string
   name: string
@@ -24,6 +26,7 @@ interface HouseDetail {
   id: string
   name: string
   currency: string
+  mealPortions: MealPortions
   isOwnHouse: boolean
   myRole: 'owner' | 'viewer'
   members: Member[]
@@ -118,6 +121,32 @@ async function changeCurrency(currency: string) {
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
     busy.value = false
+  }
+}
+
+// --- Who eats when ---------------------------------------------------------
+// Defaults for new meal-plan dishes, e.g. weekday lunch alone, dinner for two.
+const { refresh: refreshHouseSummary } = useHouse()
+const DAY_KINDS = ['weekday', 'weekend'] as const
+const savedPortions = ref(false)
+
+async function changePortions(kind: (typeof DAY_KINDS)[number], meal: (typeof PORTION_MEALS)[number], raw: string) {
+  const current = detail.value?.mealPortions
+  const value = Math.round(Number(raw))
+  if (!current || !Number.isFinite(value) || value < 1 || value > MAX_PORTIONS || current[kind][meal] === value) return
+  const mealPortions: MealPortions = {
+    weekday: { ...current.weekday },
+    weekend: { ...current.weekend },
+  }
+  mealPortions[kind][meal] = value
+  errorMsg.value = ''
+  savedPortions.value = false
+  try {
+    await $fetch(`/api/houses/${activeId.value}`, { method: 'PATCH', body: { mealPortions } })
+    await Promise.all([refreshDetail(), refreshHouseSummary()])
+    savedPortions.value = true
+  } catch (err: any) {
+    fail(err, t('common.somethingWrong'))
   }
 }
 
@@ -308,6 +337,47 @@ function roleLabel(role: 'owner' | 'viewer') {
             </option>
           </select>
         </div>
+      </div>
+
+      <!-- Who eats when (owners only) -->
+      <div v-if="isOwner" class="card space-y-3">
+        <div>
+          <h3 class="font-semibold text-slate-900">{{ t('house.portionsTitle') }}</h3>
+          <p class="text-sm text-slate-500">{{ t('house.portionsSubtitle') }}</p>
+        </div>
+        <table class="text-sm">
+          <thead>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <th class="py-1 pr-6 font-semibold" />
+              <th v-for="kind in DAY_KINDS" :key="kind" class="px-2 py-1 font-semibold">
+                {{ t(`house.${kind}`) }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="meal in PORTION_MEALS" :key="meal">
+              <td class="py-1 pr-6 text-slate-700">{{ t(`mealPlan.meals.${meal}`) }}</td>
+              <td v-for="kind in DAY_KINDS" :key="kind" class="px-2 py-1">
+                <label class="flex items-center gap-1.5">
+                  <span aria-hidden="true">👤</span>
+                  <input
+                    type="number"
+                    class="input w-20 py-1"
+                    min="1"
+                    :max="MAX_PORTIONS"
+                    :value="detail.mealPortions[kind][meal]"
+                    :aria-label="`${t(`mealPlan.meals.${meal}`)} · ${t(`house.${kind}`)}`"
+                    @change="changePortions(kind, meal, ($event.target as HTMLInputElement).value)"
+                  />
+                </label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-xs text-slate-500">
+          {{ t('house.portionsHint') }}
+          <span v-if="savedPortions" class="text-emerald-700">✓ {{ t('house.portionsSaved') }}</span>
+        </p>
       </div>
 
       <!-- Invite links (owners only) -->

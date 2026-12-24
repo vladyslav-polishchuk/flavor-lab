@@ -22,6 +22,14 @@ create table if not exists public.houses (
   created_at  timestamptz not null default now()
 );
 
+-- How many people usually eat each meal, on weekdays (Mon–Fri) and at the
+-- weekend: new meal-plan entries take their `portions` from here, and an
+-- empty slot's estimated cost scales with it. A recipe planned in the Snack &
+-- treat slot (e.g. a cake) follows the dinner count.
+alter table public.houses
+  add column if not exists meal_portions jsonb not null default
+    '{"weekday": {"breakfast": 2, "lunch": 2, "dinner": 2}, "weekend": {"breakfast": 2, "lunch": 2, "dinner": 2}}';
+
 create table if not exists public.house_members (
   house_id    uuid not null references public.houses (id) on delete cascade,
   user_id     uuid not null references auth.users (id) on delete cascade,
@@ -315,6 +323,33 @@ alter table public.meal_plan_entries
   add constraint meal_plan_entries_meal_check
   check (meal in ('breakfast', 'lunch', 'dinner', 'snack'));
 
+-- Cooking vs. leftovers. A recipe entry with `leftover_of` set is a meal of a
+-- batch cooked earlier (Sunday's chili warmed up on Monday): it points at the
+-- entry where the dish is cooked, which is always the batch's earliest entry.
+-- Only cooking entries put ingredients on the shopping list and carry the
+-- dish's cost; leftovers cost nothing. The API keeps batches tidy (a leftover
+-- never points at another leftover, and deleting or moving the cooking entry
+-- hands the role to the next meal); the cascade is only a safety net.
+--
+-- `portions`: how many people eat this meal (recipe entries only). Set from
+-- the house's `meal_portions` when the entry is created; null on entries made
+-- before it existed, which then follow the house defaults. The recipe's
+-- `servings` minus the portions of a batch's meals is what's left over.
+alter table public.meal_plan_entries
+  add column if not exists leftover_of uuid references public.meal_plan_entries (id) on delete cascade;
+alter table public.meal_plan_entries
+  add column if not exists portions integer;
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_leftover_needs_recipe;
+alter table public.meal_plan_entries
+  add constraint meal_plan_entries_leftover_needs_recipe
+  check (leftover_of is null or (recipe_id is not null and leftover_of <> id));
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_portions_check;
+alter table public.meal_plan_entries
+  add constraint meal_plan_entries_portions_check
+  check (portions is null or (recipe_id is not null and portions between 1 and 50));
+
 create index if not exists ingredients_house_id_idx on public.ingredients (house_id);
 -- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single ingredient.
 create unique index if not exists ingredients_house_name_idx
@@ -332,6 +367,7 @@ create index if not exists cook_logs_cooked_at_idx on public.cook_logs (cooked_a
 create index if not exists meal_plan_entries_house_date_idx on public.meal_plan_entries (house_id, date);
 create index if not exists meal_plan_entries_recipe_id_idx on public.meal_plan_entries (recipe_id);
 create index if not exists meal_plan_entries_ingredient_id_idx on public.meal_plan_entries (ingredient_id);
+create index if not exists meal_plan_entries_leftover_of_idx on public.meal_plan_entries (leftover_of);
 
 -- ---------------------------------------------------------------------------
 -- Membership helper functions
@@ -692,7 +728,9 @@ create policy "cook_logs_delete" on public.cook_logs
   for delete using (public.is_house_owner(house_id));
 
 -- meal_plan_entries: members read, owners write. A recipe entry must point at
--- a recipe of the same house, so a plan never references another house's recipe.
+-- a recipe of the same house, so a plan never references another house's recipe,
+-- and a leftover at an entry of the same house and recipe. (A leftover can't
+-- point at a row inserted by the same statement: insert the cooking first.)
 drop policy if exists "meal_plan_select" on public.meal_plan_entries;
 create policy "meal_plan_select" on public.meal_plan_entries
   for select using (public.is_house_member(house_id));
@@ -708,6 +746,15 @@ create policy "meal_plan_insert" on public.meal_plan_entries
         where r.id = meal_plan_entries.recipe_id and r.house_id = meal_plan_entries.house_id
       )
     )
+    and (
+      leftover_of is null
+      or exists (
+        select 1 from public.meal_plan_entries s
+        where s.id = meal_plan_entries.leftover_of
+          and s.house_id = meal_plan_entries.house_id
+          and s.recipe_id = meal_plan_entries.recipe_id
+      )
+    )
   );
 
 drop policy if exists "meal_plan_update" on public.meal_plan_entries;
@@ -719,6 +766,15 @@ create policy "meal_plan_update" on public.meal_plan_entries
       or exists (
         select 1 from public.recipes r
         where r.id = meal_plan_entries.recipe_id and r.house_id = meal_plan_entries.house_id
+      )
+    )
+    and (
+      leftover_of is null
+      or exists (
+        select 1 from public.meal_plan_entries s
+        where s.id = meal_plan_entries.leftover_of
+          and s.house_id = meal_plan_entries.house_id
+          and s.recipe_id = meal_plan_entries.recipe_id
       )
     )
   );

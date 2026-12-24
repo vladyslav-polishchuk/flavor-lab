@@ -23,6 +23,7 @@ interface PlanEntry {
   quantity: number | null
   unit: string | null
   estimatedCost: number | null
+  leftoverOf: { id: string } | null
 }
 
 type Status = 'onList' | 'bought' | null
@@ -71,7 +72,10 @@ const { data: entries, pending, error: loadError } = useFetch<PlanEntry[]>('/api
   lazy: true,
 })
 
-const snackEntries = computed(() => entries.value.filter((e) => e.meal === 'snack' && (e.ingredient || e.recipe)))
+// Leftovers of a dish cooked earlier need no shopping.
+const snackEntries = computed(() =>
+  entries.value.filter((e) => e.meal === 'snack' && !e.leftoverOf && (e.ingredient || e.recipe)),
+)
 const inWeek = (w: (typeof weeks)[number]) => snackEntries.value.filter((e) => e.date >= w.from && e.date <= w.to)
 const weekCounts = computed(() => Object.fromEntries(weeks.map((w) => [w.key, inWeek(w).length])))
 

@@ -1,4 +1,5 @@
 import { getClient, requireUser } from '../../../utils/db'
+import { normalizeMealPortions } from '#shared/utils/mealPortions'
 
 // House detail: name, the caller's role, the member list and (owners only) the
 // active invite links.
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: house, error: houseErr } = await client
     .from('houses')
-    .select('id, name, created_by, currency')
+    .select('id, name, created_by, currency, meal_portions')
     .eq('id', houseId)
     .maybeSingle()
   if (houseErr) throw createError({ statusCode: 500, statusMessage: houseErr.message })
@@ -50,6 +51,7 @@ export default defineEventHandler(async (event) => {
     id: house.id,
     name: house.name,
     currency: house.currency ?? 'USD',
+    mealPortions: normalizeMealPortions(house.meal_portions),
     isOwnHouse: house.created_by === user.id,
     myRole,
     members: (members ?? []).map((m) => ({

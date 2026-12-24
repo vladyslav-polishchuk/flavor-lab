@@ -1,18 +1,23 @@
+import { defaultPortions } from '#shared/utils/mealPortions'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { defaultServing } from '../../utils/ingredients'
-import { MEAL_PLAN_SELECT, nextPosition, toMealPlanEntry } from '../../utils/mealPlan'
+import { cookingEntryOf, nextPosition, normalizeBatch, readMealPlanEntry } from '../../utils/mealPlan'
 import { mealPlanEntryCreateSchema } from '../../utils/schemas'
 
 /**
- * Add a dish to the end of a day's meal slot: a saved recipe or a single
- * product (e.g. a snack; its serving size is used unless a quantity is given).
+ * Add a dish to the end of a day's meal slot: a saved recipe (cooked here),
+ * leftovers of a dish cooked earlier, or a single product (e.g. a snack; its
+ * serving size is used unless a quantity is given). A dish is for the house's
+ * usual number of people for the slot unless `portions` says otherwise.
  */
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
   const body = mealPlanEntryCreateSchema.parse(await readBody(event))
 
+  let recipeId = body.recipeId ?? null
+  let leftoverOf: string | null = null
   if (body.recipeId) {
     // Friendly 404 for a recipe outside this house (RLS rejects it anyway).
     const { data: recipe } = await client
@@ -22,6 +27,13 @@ export default defineEventHandler(async (event) => {
       .eq('house_id', house.id)
       .maybeSingle()
     if (!recipe) throw createError({ statusCode: 404, statusMessage: 'Recipe not found' })
+  }
+  if (body.leftoverOf) {
+    // Leftovers always point at the cooking, never at another leftover.
+    const cook = await cookingEntryOf(client, house.id, body.leftoverOf)
+    if (!cook?.recipe_id) throw createError({ statusCode: 404, statusMessage: 'Cooked dish not found' })
+    recipeId = cook.recipe_id
+    leftoverOf = cook.id
   }
 
   let amount: { quantity: number | null; unit: string | null } = { quantity: null, unit: null }
@@ -42,15 +54,20 @@ export default defineEventHandler(async (event) => {
       house_id: house.id,
       date: body.date,
       meal: body.meal,
-      recipe_id: body.recipeId ?? null,
+      recipe_id: recipeId,
       ingredient_id: body.ingredientId ?? null,
+      leftover_of: leftoverOf,
+      portions: recipeId ? (body.portions ?? defaultPortions(house.mealPortions, body.date, body.meal)) : null,
       quantity: amount.quantity,
       unit: amount.unit,
       position: await nextPosition(client, house.id, body.date, body.meal),
     })
-    .select(MEAL_PLAN_SELECT)
+    .select('id')
     .single()
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  return toMealPlanEntry(client, data)
+  // Leftovers planned before the cooking take over the cooking.
+  if (leftoverOf) await normalizeBatch(client, house.id, leftoverOf)
+
+  return readMealPlanEntry(client, house, data.id)
 })

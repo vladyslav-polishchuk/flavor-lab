@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { UNIT_CODES } from './units'
+import { MAX_PORTIONS } from '#shared/utils/mealPortions'
 
 // Reusable primitives -------------------------------------------------------
 
@@ -190,29 +191,51 @@ export const generateListSchema = z.union([
   }),
 ])
 
-// Exactly one of `recipeId` (a saved dish) or `ingredientId` (a single
-// product, e.g. a snack). `quantity`/`unit` only go with a product; left out,
-// the ingredient's serving size is used.
+// Exactly one of `recipeId` (a saved dish), `ingredientId` (a single
+// product, e.g. a snack) or `leftoverOf` (leftovers of a dish cooked earlier:
+// the entry where it is cooked). `quantity`/`unit` only go with a product;
+// left out, the ingredient's serving size is used. `portions` (how many people
+// eat it) only goes with a dish; left out, the house default for the slot is
+// used.
 export const mealPlanEntryCreateSchema = z
   .object({
     date: isoDateSchema,
     meal: mealSchema,
     recipeId: z.string().uuid().optional(),
     ingredientId: z.string().uuid().optional(),
+    leftoverOf: z.string().uuid().optional(),
     quantity: z.number().positive().max(100000).nullable().optional(),
     unit: unitSchema,
+    portions: z.number().int().min(1).max(MAX_PORTIONS).optional(),
   })
-  .refine((v) => (v.recipeId === undefined) !== (v.ingredientId === undefined), {
-    message: 'Pick a recipe or a product',
-  })
+  .refine(
+    (v) => [v.recipeId, v.ingredientId, v.leftoverOf].filter((x) => x !== undefined).length === 1,
+    { message: 'Pick a recipe, a product or leftovers' },
+  )
   .refine((v) => v.ingredientId !== undefined || (v.quantity == null && v.unit == null), {
     message: 'Only a product entry has a quantity',
   })
+  .refine((v) => v.ingredientId === undefined || v.portions === undefined, {
+    message: 'Only a dish has portions',
+  })
 
-// Move an entry to another day / meal slot.
+// Change an entry: move it to another day / meal slot, set how many people
+// eat it, or turn it into leftovers of an earlier cooking (`leftoverOf`: that
+// entry) or back into cooking (`leftoverOf: null`).
 export const mealPlanEntryPatchSchema = z
-  .object({ date: isoDateSchema.optional(), meal: mealSchema.optional() })
-  .refine((v) => v.date !== undefined || v.meal !== undefined, { message: 'Nothing to update' })
+  .object({
+    date: isoDateSchema.optional(),
+    meal: mealSchema.optional(),
+    portions: z.number().int().min(1).max(MAX_PORTIONS).optional(),
+    leftoverOf: z.string().uuid().nullable().optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' })
+
+// Deleting the entry where a dish is cooked: `keep` its leftover meals (the
+// earliest becomes the cooking) or `delete` them too.
+export const mealPlanEntryDeleteSchema = z.object({
+  leftovers: z.enum(['keep', 'delete']).default('keep'),
+})
 
 // Copy `days` days starting at `sourceFrom` onto the days starting at
 // `targetFrom`, replacing whatever the target days held.
@@ -237,6 +260,15 @@ export const currencySchema = z.enum(SUPPORTED_CURRENCIES)
 
 // House / sharing --------------------------------------------------------
 
+const portionCountSchema = z.number().int().min(1).max(MAX_PORTIONS)
+const dayPortionsSchema = z.object({
+  breakfast: portionCountSchema,
+  lunch: portionCountSchema,
+  dinner: portionCountSchema,
+})
+// Who usually eats which meal, Mon–Fri and at the weekend.
+export const mealPortionsSchema = z.object({ weekday: dayPortionsSchema, weekend: dayPortionsSchema })
+
 export const houseRoleSchema = z.enum(['owner', 'viewer'])
 
 export const houseNameSchema = z.object({
@@ -248,8 +280,9 @@ export const housePatchSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(100).optional(),
     currency: currencySchema.optional(),
+    mealPortions: mealPortionsSchema.optional(),
   })
-  .refine((v) => v.name !== undefined || v.currency !== undefined, {
+  .refine((v) => v.name !== undefined || v.currency !== undefined || v.mealPortions !== undefined, {
     message: 'Nothing to update',
   })
 

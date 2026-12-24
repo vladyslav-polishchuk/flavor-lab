@@ -99,6 +99,10 @@ begin
   end if;
 
   update public.houses set currency = 'PLN' where id = hid;
+  -- Who usually eats: lunch alone on weekdays, everything else for two.
+  update public.houses
+  set meal_portions = '{"weekday": {"breakfast": 2, "lunch": 1, "dinner": 2}, "weekend": {"breakfast": 2, "lunch": 2, "dinner": 2}}'
+  where id = hid;
 
   -- Clean slate for this house. Deleting recipes cascades to their lines;
   -- deleting catalog ingredients cascades to recipe lines and shopping list
@@ -866,7 +870,8 @@ begin
     (hid, wk + 3, 'breakfast', r_eggs_bacon),
     (hid, wk + 3, 'dinner',    r_carbonara),
     -- Fri
-    (hid, wk + 4, 'breakfast', r_pelmeni),
+    (hid, wk + 4, 'breakfast', r_tvorog),
+    (hid, wk + 4, 'lunch',     r_pelmeni),
     (hid, wk + 4, 'dinner',    r_shrimp),
     -- Sat
     (hid, wk + 5, 'breakfast', r_draniki),
@@ -880,17 +885,19 @@ begin
     -- Week 2
     -- Mon
     (hid, wk + 7,  'breakfast', r_oats),
-    (hid, wk + 7,  'dinner',    r_puree),
+    (hid, wk + 7,  'dinner',    r_chilli),
     -- Tue
     (hid, wk + 8,  'breakfast', r_zabka),
+    (hid, wk + 8,  'lunch',     r_chilli),
     -- Wed
     (hid, wk + 9,  'breakfast', r_tvorog),
-    (hid, wk + 9,  'dinner',    r_chilli),
+    (hid, wk + 9,  'dinner',    r_puree),
     -- Thu
     (hid, wk + 10, 'breakfast', r_eggs_bacon),
     (hid, wk + 10, 'dinner',    r_caprese),
     -- Fri
-    (hid, wk + 11, 'breakfast', r_pelmeni),
+    (hid, wk + 11, 'breakfast', r_tvorog),
+    (hid, wk + 11, 'lunch',     r_pelmeni),
     (hid, wk + 11, 'dinner',    r_tacos),
     -- Sat
     (hid, wk + 12, 'breakfast', r_draniki),
@@ -898,6 +905,15 @@ begin
     -- Sun
     (hid, wk + 13, 'breakfast', r_sandwich),
     (hid, wk + 13, 'dinner',    r_restaurant);
+
+  -- Sunday's chili is one batch: Monday's dinner and Tuesday's lunch are its
+  -- leftovers (warmed up, no shopping, no cost).
+  update public.meal_plan_entries
+  set leftover_of = (
+    select id from public.meal_plan_entries
+    where house_id = hid and date = wk + 6 and meal = 'dinner' and recipe_id = r_chilli
+  )
+  where house_id = hid and recipe_id = r_chilli and date in (wk + 7, wk + 8);
 
   -- Snack & Treat: the same routine every week. Quantities are for two people
   -- (one serving each), so they are priced and end up on the shopping list.
