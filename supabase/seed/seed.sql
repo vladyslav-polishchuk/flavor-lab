@@ -54,6 +54,7 @@ declare
   r_shrimp uuid;
   r_grechka uuid;
   r_draniki uuid;
+  r_blini uuid;
   r_puree uuid;
   r_rice uuid;
   r_sandwich uuid;
@@ -223,11 +224,35 @@ begin
     (r_draniki, public.seed_ingredient(hid, 'Картопля'), 800, 'g'),
     (r_draniki, public.seed_ingredient(hid, 'Цибуля'), 1, 'pieces'),
     (r_draniki, public.seed_ingredient(hid, 'Яйця'), 1, 'pieces'),
-    (r_draniki, public.seed_ingredient(hid, 'Борошно'), 3, 'tbsp'),
+    (r_draniki, public.seed_ingredient(hid, 'Борошно'), 60, 'g'),
     (r_draniki, public.seed_ingredient(hid, 'Сіль'), 1, 'tsp'),
     (r_draniki, public.seed_ingredient(hid, 'Чорний перець'), 0.25, 'tsp'),
     (r_draniki, public.seed_ingredient(hid, 'Олія'), 80, 'ml'),
     (r_draniki, public.seed_ingredient(hid, 'Сметана'), 200, 'g');
+
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  values (
+    hid,
+    'Млинці з м''ясом',
+    'Тонкі млинці з начинкою з яловичого фаршу й цибулі, підсмажені на вершковому маслі. Подаються зі сметаною.',
+    E'1. Тісто: збийте яйця з цукром і ½ ч. л. солі, влийте половину молока й поступово всипте борошно, вимішуючи без грудочок. Додайте решту молока й 2 ст. л. олії; дайте тісту постояти 15 хв.\n2. Начинка: дрібно наріжте цибулю й обсмажте на 1 ст. л. олії 5 хв до м''якості. Додайте фарш, 1 ч. л. солі й перець і смажте 10–12 хв, розбиваючи грудочки, до готовності. Для ніжнішої начинки подрібніть її блендером.\n3. Розігрійте сковороду, змастіть олією й спечіть тонкі млинці, по 1 хв з кожного боку (вийде близько 12 шт.).\n4. На кожен млинець викладіть 1–2 ст. л. начинки й загорніть конвертиком.\n5. Обсмажте конвертики на вершковому маслі по 2 хв з кожного боку до золотистої скоринки. Подавайте гарячими зі сметаною.',
+    4,
+    60
+  )
+  returning id into r_blini;
+
+  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
+    (r_blini, public.seed_ingredient(hid, 'Молоко'), 500, 'ml'),
+    (r_blini, public.seed_ingredient(hid, 'Яйця'), 3, 'pieces'),
+    (r_blini, public.seed_ingredient(hid, 'Борошно'), 200, 'g'),
+    (r_blini, public.seed_ingredient(hid, 'Цукор'), 2, 'tsp'),
+    (r_blini, public.seed_ingredient(hid, 'Олія'), 50, 'ml'),
+    (r_blini, public.seed_ingredient(hid, 'Яловичий фарш'), 500, 'g'),
+    (r_blini, public.seed_ingredient(hid, 'Цибуля'), 2, 'pieces'),
+    (r_blini, public.seed_ingredient(hid, 'Сіль'), 1.5, 'tsp'),
+    (r_blini, public.seed_ingredient(hid, 'Чорний перець'), 0.25, 'tsp'),
+    (r_blini, public.seed_ingredient(hid, 'Вершкове масло'), 30, 'g'),
+    (r_blini, public.seed_ingredient(hid, 'Сметана'), 200, 'g');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -314,7 +339,7 @@ begin
     (r_pizza, public.seed_ingredient(hid, 'Моцарела'), 250, 'g'),
     (r_pizza, public.seed_ingredient(hid, 'Свіжий базилік'), 1, 'pieces'),
     (r_pizza, public.seed_ingredient(hid, 'Оливкова олія'), 2, 'tbsp'),
-    (r_pizza, public.seed_ingredient(hid, 'Борошно'), 1, 'tbsp'),
+    (r_pizza, public.seed_ingredient(hid, 'Борошно'), 20, 'g'),
     (r_pizza, public.seed_ingredient(hid, 'Сіль'), 0.5, 'tsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
@@ -602,7 +627,7 @@ begin
 
   -- Vegetables, fruit & herbs
   update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3.5,  price_quantity = 1,    price_unit = 'kg',     shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Картопля');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Цибуля');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.75, price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Цибуля');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Червона цибуля');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.3,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   60 where id = public.seed_ingredient(hid, 'Часник');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Томати');
@@ -615,7 +640,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Зелена цибуля');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6,    price_quantity = 250,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Помідори черрі');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 250,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Чорниця');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Болгарський перець');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Болгарський перець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   21 where id = public.seed_ingredient(hid, 'Яблука');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.9,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    5 where id = public.seed_ingredient(hid, 'Банани');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.7,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Мандарини');
@@ -631,7 +656,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 56.9, price_quantity = 1000, price_unit = 'g',      shelf_life_days =   90 where id = public.seed_ingredient(hid, 'Креветки');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Оселедець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 150,  price_unit = 'g',      shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Бекон');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 17,   price_quantity = 500,  price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Яловичий фарш');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 18.5, price_quantity = 500,  price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Яловичий фарш');
 
   -- Grains, pasta, bread & dough
   update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 3,    price_quantity = 1,    price_unit = 'kg',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Борошно');
@@ -645,8 +670,8 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces', shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Норі');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 500,  price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Вівсяні пластівці');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5,    price_quantity = 400,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Квасоля в томатному соусі');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 400,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Червона квасоля консервована');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 400,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Консервовані томати');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 400,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Червона квасоля консервована');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 400,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Консервовані томати');
 
   -- Oils, vinegars & sauces
   update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 29,   price_quantity = 500,  price_unit = 'ml',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Оливкова олія');
@@ -656,7 +681,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 9,    price_quantity = 250,  price_unit = 'ml',     shelf_life_days = null where id = public.seed_ingredient(hid, 'Бальзамічний оцет');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 28,   price_quantity = 1000, price_unit = 'ml',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Соєвий соус');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'ml',     price = 4.5,  price_quantity = 500,  price_unit = 'ml',     shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Томатна пасата');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 200,  price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Томатна паста');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 100,  price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Томатна паста');
 
   -- Salt, sugar & spices
   update public.ingredients set stock_quantity = 0.5,  stock_unit = 'kg',     price = 2,    price_quantity = 1,    price_unit = 'kg',     shelf_life_days = null where id = public.seed_ingredient(hid, 'Сіль');
@@ -664,7 +689,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3,    price_quantity = 20,   price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Чорний перець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 20,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Копчена паприка');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 2.5,  price_quantity = 10,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Прованські трави');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3,    price_quantity = 20,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Кумин');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 2,    price_quantity = 20,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Кумин');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 2.5,  price_quantity = 10,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Орегано');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 20,   price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Пластівці чилі');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 3.5,  price_quantity = 100,  price_unit = 'g',      shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Кунжут');
