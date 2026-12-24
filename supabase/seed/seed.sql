@@ -230,14 +230,15 @@ begin
     (r_draniki, public.seed_ingredient(hid, 'Олія'), 80, 'ml'),
     (r_draniki, public.seed_ingredient(hid, 'Сметана'), 200, 'g');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Млинці з м''ясом',
     'Тонкі млинці з начинкою з яловичого фаршу й цибулі, підсмажені на вершковому маслі. Подаються зі сметаною.',
     E'1. Тісто: збийте яйця з цукром і ½ ч. л. солі, влийте половину молока й поступово всипте борошно, вимішуючи без грудочок. Додайте решту молока й 2 ст. л. олії; дайте тісту постояти 15 хв.\n2. Начинка: дрібно наріжте цибулю й обсмажте на 1 ст. л. олії 5 хв до м''якості. Додайте фарш, 1 ч. л. солі й перець і смажте 10–12 хв, розбиваючи грудочки, до готовності. Для ніжнішої начинки подрібніть її блендером.\n3. Розігрійте сковороду, змастіть олією й спечіть тонкі млинці, по 1 хв з кожного боку (вийде близько 12 шт.).\n4. На кожен млинець викладіть 1–2 ст. л. начинки й загорніть конвертиком.\n5. Обсмажте конвертики на вершковому маслі по 2 хв з кожного боку до золотистої скоринки. Подавайте гарячими зі сметаною.',
     4,
-    60
+    60,
+    array['56b10742-db56-490f-bda8-931a741575f8/4d0c2db3-d0f8-49e2-94cb-f562dd7f8d6a.jpg']
   )
   returning id into r_blini;
 
@@ -583,14 +584,15 @@ begin
   insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
     (r_restaurant, public.seed_ingredient(hid, 'Ресторан (на 1 особу)'), 2, 'pieces');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
     hid,
     'Салат із Żabka',
     'Готовий салат із магазину Żabka — 12 PLN за порцію, 24 PLN на двох.',
     E'1. Купіть два готові салати в Żabka.\n2. Перекладіть у миски або їжте з упаковки.',
     2,
-    5
+    5,
+    array['56b10742-db56-490f-bda8-931a741575f8/3dd6b8f1-d4b1-4369-86fb-413932547abc.jpg']
   )
   returning id into r_zabka;
 
