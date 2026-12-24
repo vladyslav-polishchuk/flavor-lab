@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { youtubeVideoId } from '#shared/utils/video'
+
 const { t } = useI18n()
 const { ingredientName } = useIngredientName()
 const { canEdit } = useHouse()
@@ -8,6 +10,9 @@ const route = useRoute()
 const id = route.params.id as string
 
 const { data: recipe, pending, error, refresh } = await useFetch(`/api/recipes/${id}`)
+
+// YouTube links play right on the page; any other video link is a plain link.
+const youtubeId = computed(() => youtubeVideoId(recipe.value?.videoUrl))
 
 const editing = ref(false)
 const saving = ref(false)
@@ -39,6 +44,7 @@ const initial = computed(() => ({
   instructions: recipe.value?.instructions ?? '',
   servings: recipe.value?.servings ?? null,
   cookingTimeMinutes: recipe.value?.cookingTimeMinutes ?? null,
+  videoUrl: recipe.value?.videoUrl ?? '',
   ingredients: (recipe.value?.ingredients ?? []).map((i: any) => ({
     ingredientId: i.ingredientId,
     name: ingredientName(i),
@@ -131,6 +137,29 @@ async function save(payload: any) {
             <h2 class="mb-1 font-semibold text-slate-900">{{ t('recipeDetail.instructions') }}</h2>
             <p class="whitespace-pre-line text-slate-600">{{ recipe.instructions }}</p>
           </div>
+        </div>
+
+        <div v-if="recipe.videoUrl" class="card space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="font-semibold text-slate-900">{{ t('recipeDetail.video') }}</h2>
+            <a
+              :href="recipe.videoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm font-medium text-emerald-700 hover:underline"
+            >
+              {{ t('recipeDetail.openVideo') }} ↗
+            </a>
+          </div>
+          <iframe
+            v-if="youtubeId"
+            :src="`https://www.youtube-nocookie.com/embed/${youtubeId}`"
+            :title="t('recipeDetail.video')"
+            class="aspect-video w-full rounded-xl"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          />
         </div>
 
         <div class="card">

@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
       servings: body.servings ?? null,
       cooking_time_minutes: body.cookingTimeMinutes ?? null,
       image_paths: body.imagePaths,
+      video_url: body.videoUrl ?? null,
     })
     .select('id')
     .single()

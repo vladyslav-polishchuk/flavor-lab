@@ -438,7 +438,7 @@ begin
     (r_rabbit, public.seed_ingredient(hid, 'Сіль'), 1.5, 'tsp'),
     (r_rabbit, public.seed_ingredient(hid, 'Чорний перець'), 0.5, 'tsp');
 
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
+  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths, video_url)
   values (
     hid,
     'Чилі кон карне',
@@ -446,7 +446,8 @@ begin
     E'1. Дрібно наріжте цибулю, болгарський перець і перець чилі, подрібніть часник.\n2. Розігрійте олію в каструлі з товстим дном і обсмажте цибулю з перцем 5–6 хв до м''якості; додайте часник і смажте ще 1 хв.\n3. Додайте фарш і смажте на сильному вогні 6–8 хв, розбиваючи лопаткою, доки не підрум''яниться.\n4. Всипте кумин і копчену паприку, додайте томатну пасту й прогрійте 1–2 хв, помішуючи.\n5. Додайте консервовані томати й 200 мл води, посоліть. Доведіть до кипіння й тушкуйте під кришкою на слабкому вогні 40 хв, час від часу помішуючи.\n6. Додайте промиту квасолю й тушкуйте без кришки ще 15 хв до загустіння. Тим часом промийте рис, залийте 450 мл води, посоліть і варіть під кришкою на мінімальному вогні 12 хв; дайте настоятися 10 хв.\n7. Подавайте чилі з рисом і ложкою сметани.',
     4,
     90,
-    array['56b10742-db56-490f-bda8-931a741575f8/923506c0-acc8-4b9b-b338-6ddd87fa47c0.jpg']
+    array['56b10742-db56-490f-bda8-931a741575f8/923506c0-acc8-4b9b-b338-6ddd87fa47c0.jpg'],
+    'https://www.youtube.com/watch?v=acpviCT9oE4'
   )
   returning id into r_chilli;
 

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { UNIT_CODES } from './units'
 import { MAX_PORTIONS } from '#shared/utils/mealPortions'
+import { MAX_VIDEO_URL_LENGTH, isHttpUrl } from '#shared/utils/video'
 import { LOCALE_CODES, type NameTranslations } from '#shared/utils/locales'
 
 // Reusable primitives -------------------------------------------------------
@@ -42,6 +43,15 @@ export const recipeInputSchema = z.object({
   cookingTimeMinutes: z.number().int().positive().max(10000).nullable().optional(),
   ingredients: z.array(ingredientSchema).max(200).default([]),
   imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
+  // Link to a video of the recipe (e.g. YouTube); http(s) only, empty = none.
+  videoUrl: z
+    .string()
+    .trim()
+    .max(MAX_VIDEO_URL_LENGTH)
+    .refine((v) => v === '' || isHttpUrl(v), 'Video link must be an http(s) URL')
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
 })
 
 // Roughly how many days a product stays fresh after buying (null = keeps

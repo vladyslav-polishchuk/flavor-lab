@@ -87,8 +87,16 @@ create table if not exists public.recipes (
   servings      integer,
   cooking_time_minutes integer,
   image_paths   text[] not null default '{}',
+  video_url     text check (video_url is null or video_url ~ '^https?://'),
   created_at    timestamptz not null default now()
 );
+
+-- Optional link to a video of the recipe (usually YouTube, which the recipe
+-- page embeds; other links show as a plain link). Added explicitly for
+-- databases created before it existed.
+alter table public.recipes
+  add column if not exists video_url text
+  check (video_url is null or video_url ~ '^https?://');
 
 -- Canonical, house-scoped ingredient catalog and single source of truth for
 -- each ingredient a house uses. Every ingredient referenced anywhere (recipes,

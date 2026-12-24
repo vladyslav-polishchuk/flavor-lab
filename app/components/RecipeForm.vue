@@ -29,6 +29,7 @@ interface RecipePayload {
   instructions: string
   servings: number | null
   cookingTimeMinutes: number | null
+  videoUrl: string
   ingredients: IngredientInput[]
   images: RecipeImage[]
 }
@@ -69,6 +70,7 @@ const description = ref(props.initial?.description ?? '')
 const instructions = ref(props.initial?.instructions ?? '')
 const servings = ref<number | null>(props.initial?.servings ?? null)
 const cookingTimeMinutes = ref<number | null>(props.initial?.cookingTimeMinutes ?? null)
+const videoUrl = ref(props.initial?.videoUrl ?? '')
 const ingredients = ref<IngredientRow[]>(
   props.initial?.ingredients?.length
     ? props.initial.ingredients.map((i) => makeRow(i))
@@ -203,6 +205,7 @@ function onSubmit() {
     instructions: instructions.value.trim(),
     servings: parsedServings,
     cookingTimeMinutes: parsedCookingTime,
+    videoUrl: videoUrl.value.trim(),
     ingredients: ingredients.value
       .filter((i) => i.name.trim().length > 0)
       .map((i) => {
@@ -265,6 +268,18 @@ function onSubmit() {
       <div>
         <label class="label" for="instructions">{{ t('recipeForm.instructionsLabel') }}</label>
         <textarea id="instructions" v-model="instructions" rows="5" class="input" :placeholder="t('recipeForm.instructionsPlaceholder')" />
+      </div>
+      <div>
+        <label class="label" for="videoUrl">{{ t('recipeForm.videoLabel') }}</label>
+        <input
+          id="videoUrl"
+          v-model="videoUrl"
+          type="url"
+          maxlength="500"
+          class="input"
+          :placeholder="t('recipeForm.videoPlaceholder')"
+        />
+        <p class="mt-1 text-xs text-slate-400">{{ t('recipeForm.videoHint') }}</p>
       </div>
     </div>
 
