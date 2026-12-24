@@ -120,6 +120,18 @@ function stepPacks(item: any, delta: 1 | -1) {
   updateQuantity(item)
 }
 
+// The planning card fills the list from saved recipes or from the snacks &
+// treats planned in the meal plan for a week.
+const planSource = ref<'recipes' | 'snacks'>('recipes')
+
+// "22 – 28 Dec" for the meal-plan weeks (their Mondays) an item buys snacks for.
+const weekFmt = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }))
+function snackWeeksText(item: any): string {
+  return ((item.snackWeeks ?? []) as string[])
+    .map((monday) => weekFmt.value.formatRange(parseIsoDate(monday)!, parseIsoDate(addDaysIso(monday, 6))!))
+    .join(', ')
+}
+
 const selected = ref<string[]>([])
 const generating = ref(false)
 // Generating either adds to the current list or replaces its recipe items.
@@ -128,6 +140,9 @@ const mode = ref<'append' | 'replace'>('append')
 // Manual items survive both modes, so the choice only matters (and is only
 // shown) once the list has recipe-generated items.
 const hasRecipeItems = computed(() => (list.value as any[]).some((i) => i.source === 'recipe'))
+// Replacing also drops snacks added from the meal plan (they're generated
+// items too), so the hint says so when there are any.
+const hasSnackItems = computed(() => (list.value as any[]).some((i) => i.snackWeeks?.length))
 // Recipes whose ingredients are still on the list (unchecked), flagged on the
 // picker so adding the same recipe twice is a conscious choice.
 const recipesOnList = computed(
@@ -378,11 +393,17 @@ async function removeAll() {
                   </span>
                 </span>
                 <span v-if="needLine(item)" class="mt-0.5 text-xs text-slate-500">{{ needLine(item) }}</span>
-                <span v-if="item.recipes?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
+                <span v-if="item.recipes?.length || item.snackWeeks?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
                   {{ t('shoppingList.forRecipes') }}
                   <template v-for="(r, i) in item.recipes" :key="r.id">
-                    <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1">, </template>
+                    <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1 || item.snackWeeks?.length">, </template>
                   </template>
+                  <NuxtLink
+                    v-if="item.snackWeeks?.length"
+                    :to="{ path: '/meal-plan', query: { start: item.snackWeeks[0] } }"
+                    class="hover:text-emerald-600 hover:underline"
+                    @click.stop
+                  >🍎 {{ t('shoppingList.forSnacks', { weeks: snackWeeksText(item) }) }}</NuxtLink>
                 </span>
               </span>
             </label>
@@ -592,13 +613,47 @@ async function removeAll() {
       </div>
     </template>
 
-    <!-- Planning: generating from recipes is done at home, not in the shop. -->
+    <!-- Planning: filling the list is done at home, not in the shop. Two
+         sources: saved recipes, or a week's snacks & treats from the meal plan. -->
     <details v-if="canEdit" class="card group p-0" :open="list.length === 0">
       <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-slate-900 sm:px-5 [&::-webkit-details-marker]:hidden">
         {{ t('shoppingList.generateFrom') }}
         <span class="text-slate-400 transition group-open:rotate-180" aria-hidden="true">▾</span>
       </summary>
-      <div class="space-y-3 border-t border-slate-100 px-4 py-4 sm:px-5">
+      <div class="border-t border-slate-100 px-4 pt-3 sm:px-5">
+        <div role="tablist" :aria-label="t('shoppingList.generateFrom')" class="flex gap-1 border-b border-slate-100">
+          <button
+            v-for="tab in (['recipes', 'snacks'] as const)"
+            :id="`plan-tab-${tab}`"
+            :key="tab"
+            type="button"
+            role="tab"
+            class="-mb-px flex-1 border-b-2 px-3 py-2 text-sm font-medium transition sm:flex-none"
+            :class="planSource === tab ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            :aria-selected="planSource === tab"
+            :aria-controls="`plan-panel-${tab}`"
+            @click="planSource = tab"
+          >
+            {{ tab === 'recipes' ? `🍲 ${t('shoppingList.tabRecipes')}` : `🍎 ${t('shoppingList.tabSnacks')}` }}
+          </button>
+        </div>
+      </div>
+      <div
+        v-if="planSource === 'snacks'"
+        id="plan-panel-snacks"
+        role="tabpanel"
+        aria-labelledby="plan-tab-snacks"
+        class="px-4 py-4 sm:px-5"
+      >
+        <ShoppingSnacksPanel :list="list" @added="refresh" />
+      </div>
+      <div
+        v-else
+        id="plan-panel-recipes"
+        role="tabpanel"
+        aria-labelledby="plan-tab-recipes"
+        class="space-y-3 px-4 py-4 sm:px-5"
+      >
         <p class="text-sm text-slate-500 sm:hidden">{{ t('shoppingList.subtitle') }}</p>
         <p v-if="recipes.length === 0" class="text-sm text-slate-500">{{ t('shoppingList.addRecipesFirst') }}</p>
         <div v-else class="flex flex-wrap gap-2">
@@ -631,7 +686,9 @@ async function removeAll() {
             </label>
           </fieldset>
           <p class="text-xs text-slate-500">
-            {{ mode === 'append' ? t('shoppingList.appendHint') : t('shoppingList.replaceHint') }}
+            {{ mode === 'append'
+              ? t('shoppingList.appendHint')
+              : hasSnackItems ? t('shoppingList.replaceHintSnacks') : t('shoppingList.replaceHint') }}
           </p>
         </template>
         <button

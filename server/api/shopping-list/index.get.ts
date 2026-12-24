@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await client
     .from('shopping_list_items')
     .select(
-      'id, quantity, unit, checked, source, recipe_ids, covered, need_quantity, need_unit, created_at, ' +
+      'id, ingredient_id, quantity, unit, checked, source, recipe_ids, snack_weeks, covered, need_quantity, need_unit, created_at, ' +
         'ingredients(name, price, price_quantity, price_unit, stock_quantity, stock_unit, pack_quantity, pack_unit)',
     )
     .eq('house_id', house.id)
@@ -36,6 +36,7 @@ export default defineEventHandler(async (event) => {
   return (data ?? [])
     .map((item: any) => ({
       id: item.id,
+      ingredientId: item.ingredient_id,
       name: item.ingredients?.name ?? '',
       quantity: item.quantity === null ? null : Number(item.quantity),
       unit: item.unit,
@@ -45,6 +46,8 @@ export default defineEventHandler(async (event) => {
       recipes: ((item.recipe_ids ?? []) as string[])
         .filter((id) => titles.has(id))
         .map((id) => ({ id, title: titles.get(id)! })),
+      // Mondays of the meal-plan weeks whose snacks & treats this buys for.
+      snackWeeks: (item.snack_weeks ?? []) as string[],
       unitPrice: unitPrice(item.unit, item.ingredients),
       created_at: item.created_at,
     }))

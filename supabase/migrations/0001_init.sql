@@ -208,6 +208,11 @@ alter table public.shopping_list_items
   add column if not exists need_unit text references public.units (code);
 alter table public.shopping_list_items
   add column if not exists covered boolean not null default false;
+-- Meal-plan weeks (their Mondays) whose planned snacks & treats this item
+-- buys for. Lets the list say "for: snacks & treats, 28 Dec – 3 Jan" and the
+-- snack picker flag what's already on the list for a week. Empty otherwise.
+alter table public.shopping_list_items
+  add column if not exists snack_weeks date[] not null default '{}';
 
 -- Receipt scanning was dropped: remove its table from databases created
 -- before then (its RLS policies go with it).

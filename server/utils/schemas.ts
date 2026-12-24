@@ -151,12 +151,34 @@ const generateModeSchema = z.enum(['replace', 'append']).default('replace')
 // and product entry planned between `from` and `to`, inclusive). A recipe id
 // may appear more than once (e.g. the same dish planned for two dinners); its
 // ingredients are then counted once per occurrence.
+//
+// Or the snacks & treats of a meal-plan range: the Snack & treat slot entries
+// planned between `from` and `to`, limited to the picked products
+// (`ingredientIds`) and recipes (`recipeIds`, e.g. a homemade cake). These are
+// always added to the list, never replace it.
 export const generateListSchema = z.union([
   z.object({
     recipeIds: z.array(z.string().uuid()).min(1, 'Pick at least one recipe').max(500),
     mode: generateModeSchema,
   }),
   z.object({ mealPlan: mealPlanRangeSchema, mode: generateModeSchema }),
+  z.object({
+    snacks: z
+      .object({
+        from: isoDateSchema,
+        to: isoDateSchema,
+        ingredientIds: z.array(z.string().uuid()).max(500).default([]),
+        recipeIds: z.array(z.string().uuid()).max(500).default([]),
+      })
+      .refine((r) => r.from <= r.to, { message: '`from` must not be after `to`' })
+      .refine((r) => daySpan(r.from, r.to) <= MAX_MEAL_PLAN_DAYS, {
+        message: `Range is limited to ${MAX_MEAL_PLAN_DAYS} days`,
+      })
+      .refine((r) => r.ingredientIds.length + r.recipeIds.length > 0, {
+        message: 'Pick at least one snack or treat',
+      }),
+    mode: z.literal('append').default('append'),
+  }),
 ])
 
 // Exactly one of `recipeId` (a saved dish) or `ingredientId` (a single
