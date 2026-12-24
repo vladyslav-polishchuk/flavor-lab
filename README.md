@@ -30,20 +30,15 @@ smart shopping lists, plan your meals and track your home pantry.
   & spices, snacks & sweets, household & personal care, frozen, other) and
   sorted A–Z within each, so things that sit together in the shop are listed
   together
-- AI recipe images generated with Gemini
-- English, Ukrainian, Russian and Polish. Ingredient names are translated too:
-  each person sees them in their own language, new names are translated
-  automatically with Gemini, and every translation can be corrected on the
-  Stock page
+- English, Ukrainian, Russian and Polish. Ingredient names can be translated
+  too: each person sees them in their own language once a translation is added
+  on the Stock page
 
 ## Tech stack
 
 - **Nuxt 4** (Vue 3) as a client-rendered SPA (`ssr: false`) with Nitro server
-  routes used only for authenticated data access and the AI proxy
+  routes used only for authenticated data access
 - **Supabase** for Postgres, Auth and Storage (all on the free tier)
-- **Gemini** for recipe photos (image generation) and ingredient name
-  translation, called server-side so the API key is never exposed to the
-  browser
 - **Tailwind CSS** for styling, **Zod** for input validation
 
 ## Architecture
@@ -53,10 +48,10 @@ Browser (Vue SPA)
    |  login / CRUD / upload
    v
 Nitro server routes (/server/api/*)
-   |                         \
-   v                          v
-Supabase (DB + Auth +     Gemini API
-Storage, RLS per user)    (key server-side only)
+   |
+   v
+Supabase (DB + Auth +
+Storage, RLS per user)
 ```
 
 ## Getting started
@@ -81,15 +76,7 @@ npm install
    [`supabase/seed.sql`](supabase/seed.sql) in the SQL editor to load a few
    sample recipes, pantry items and a starter shopping list.
 
-### 3. Get a Gemini API key
-
-Create a free key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
-It is used to generate recipe images (default model `gemini-2.5-flash-image`)
-and to translate ingredient names (default model `gemini-2.5-flash`). Without
-a key the app still works: ingredient names show as typed until someone adds
-their translations on the Stock page.
-
-### 4. Configure environment variables
+### 3. Configure environment variables
 
 Copy `.env.example` to `.env` and fill in the values:
 
@@ -102,14 +89,11 @@ cp .env.example .env
 | `SUPABASE_URL`          | Supabase -> Project Settings -> API -> Project URL |
 | `SUPABASE_KEY`          | Supabase -> Project Settings -> API -> anon key    |
 | `SUPABASE_SERVICE_KEY`  | Supabase -> Project Settings -> API -> service_role |
-| `NUXT_GEMINI_API_KEY`   | Google AI Studio                                  |
-| `NUXT_GEMINI_MODEL`     | (optional) defaults to `gemini-2.5-flash`         |
-| `NUXT_GEMINI_IMAGE_MODEL` | (optional) defaults to `gemini-2.5-flash-image` |
 
-> `SUPABASE_SERVICE_KEY` and `NUXT_GEMINI_API_KEY` are **server-only secrets**.
-> They are never bundled into the client.
+> `SUPABASE_SERVICE_KEY` is a **server-only secret**. It is never bundled into
+> the client.
 
-### 5. Run the dev server
+### 4. Run the dev server
 
 ```bash
 npm run dev
@@ -152,7 +136,7 @@ app/                 Vue SPA (pages, components, layouts)
   layouts/           App shell with navigation
 server/
   api/               Nitro endpoints (recipes, ingredients, meal-plan, shopping-list, houses)
-  utils/             Auth helpers, DB helpers, Zod schemas, Gemini client
+  utils/             Auth helpers, DB helpers, Zod schemas
 supabase/
   migrations/        SQL schema + RLS policies
 ```

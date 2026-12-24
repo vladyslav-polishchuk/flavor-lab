@@ -12,7 +12,6 @@ import {
   type PantryIngredient,
   type ShelfLifeBucket,
 } from '~/utils/pantry'
-import { LOCALE_CODES } from '#shared/utils/locales'
 
 const { t } = useI18n()
 const { nameIncludes, byIngredientName } = useIngredientName()
@@ -27,25 +26,6 @@ const { data: items, pending } = await useFetch<PantryIngredient[]>('/api/ingred
 })
 
 const errorMsg = ref('')
-
-// Ingredients are translated when created; names that missed it (made before
-// translations existed, or while the AI was unavailable) are caught up when
-// someone who can edit opens this page. New translations are merged in place,
-// not refetched, so cards keep their focus; a failure just leaves the names
-// as typed until the next visit.
-onMounted(async () => {
-  if (!canEdit.value) return
-  if (!items.value.some((i) => LOCALE_CODES.some((code) => !i.translations?.[code]))) return
-  try {
-    const { translated } = await $fetch<{ translated: number }>('/api/ingredients/translate', { method: 'POST' })
-    if (translated === 0) return
-    const fresh = await $fetch<PantryIngredient[]>('/api/ingredients')
-    const byId = new Map(fresh.map((i) => [i.id, i.translations]))
-    for (const item of items.value) item.translations = byId.get(item.id) ?? item.translations
-  } catch {
-    // Retried on the next visit.
-  }
-})
 
 // --- Stock edits from cards (debounced, saved silently) ---
 

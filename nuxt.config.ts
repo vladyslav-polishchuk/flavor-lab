@@ -22,8 +22,8 @@ export default defineNuxtConfig({
     locales: LOCALES.map((l) => ({ ...l, file: `${l.code}.json` })),
   },
 
-  // This app is a client-rendered SPA. We only use Nitro server routes for the
-  // AI proxy and authenticated data access, never full server-side rendering.
+  // This app is a client-rendered SPA. We only use Nitro server routes for
+  // authenticated data access, never full server-side rendering.
   ssr: false,
 
   supabase: {
@@ -36,15 +36,6 @@ export default defineNuxtConfig({
       // invited to; the page itself prompts them to sign in before joining.
       exclude: ['/login', '/confirm', '/invite/*'],
     },
-  },
-
-  runtimeConfig: {
-    // Server-only secrets. Populated from NUXT_GEMINI_API_KEY / NUXT_GEMINI_MODEL /
-    // NUXT_GEMINI_IMAGE_MODEL. Never exposed to the client because they live
-    // outside `public`. The text model translates ingredient names.
-    geminiApiKey: '',
-    geminiModel: 'gemini-2.5-flash',
-    geminiImageModel: 'gemini-2.5-flash-image',
   },
 
   app: {

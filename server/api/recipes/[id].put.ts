@@ -3,7 +3,6 @@ import { requireOwnerHouse } from '../../utils/house'
 import { recipeInputSchema } from '../../utils/schemas'
 import { upsertIngredientPrice } from '../../utils/prices'
 import { resolveIngredientLines } from '../../utils/ingredients'
-import { translateInBackground } from '../../utils/translations'
 
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -59,9 +58,6 @@ export default defineEventHandler(async (event) => {
       })
     }
   }
-
-  // Lines naming new ingredients created them: translate those names.
-  if (body.ingredients.some((ing) => !ing.ingredientId)) translateInBackground(event, client, house.id)
 
   return { id }
 })

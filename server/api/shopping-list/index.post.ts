@@ -1,7 +1,7 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { resolveIngredientLines } from '../../utils/ingredients'
-import { cleanTranslations, translateInBackground } from '../../utils/translations'
+import { cleanTranslations } from '../../utils/translations'
 import { shoppingItemCreateSchema } from '../../utils/schemas'
 import { packOf } from '../../utils/purchase'
 
@@ -54,7 +54,6 @@ export default defineEventHandler(async (event) => {
     .single()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  if (!body.ingredientId) translateInBackground(event, client, house.id)
 
   return {
     id: data.id,

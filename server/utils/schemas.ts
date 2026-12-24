@@ -44,11 +44,6 @@ export const recipeInputSchema = z.object({
   imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
 })
 
-export const generateImageSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required').max(200),
-  description: z.string().trim().min(1, 'Add a description first').max(2000),
-})
-
 // Roughly how many days a product stays fresh after buying (null = keeps
 // indefinitely / not specified). Capped at 10 years. Mirrors the DB check on
 // `ingredients.shelf_life_days`.
@@ -78,8 +73,7 @@ export const ingredientIconSchema = z
   .transform((v) => (v === '' ? null : v))
 
 // An ingredient's name per language, as edited on the Stock page. Replaces the
-// stored set; a language left empty is dropped, to be translated again
-// automatically.
+// stored set; a language left empty is dropped.
 export const nameTranslationsSchema = z
   .partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(200).nullable())
   .transform((t) => {

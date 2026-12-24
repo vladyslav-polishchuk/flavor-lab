@@ -45,7 +45,7 @@ const emptyTranslations = () => Object.fromEntries(LOCALE_CODES.map((code) => [c
 
 const form = reactive({
   name: '',
-  // Empty = not set: shows the original name and gets translated automatically.
+  // Empty = not set: shows the original name.
   translations: emptyTranslations(),
   category: null as IngredientCategory | null,
   stockQuantity: 0 as number | null,
@@ -169,7 +169,7 @@ async function submit() {
   errorMsg.value = ''
   saving.value = true
   const body = {
-    // Every language is sent: an emptied one is cleared and translated again.
+    // Every language is sent: an emptied one is cleared.
     translations: Object.fromEntries(LOCALE_CODES.map((code) => [code, form.translations[code].trim() || null])),
     stockQuantity: Math.max(0, num(form.stockQuantity) ?? 0),
     stockUnit: form.stockUnit || null,
