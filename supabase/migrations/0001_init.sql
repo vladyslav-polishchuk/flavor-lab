@@ -145,6 +145,21 @@ alter table public.ingredients
   add column if not exists icon text
   check (icon is null or char_length(btrim(icon)) between 1 and 8);
 
+-- Store section the ingredient is found in, so the shopping list can group
+-- what sits together in the shop: 'produce' (vegetables & fruits), 'meat'
+-- (meat & fish), 'dairy' (milk, yogurt, skyr, cottage cheese, eggs…),
+-- 'grains' (groats, rice, pasta, flour), 'cooking' (oils, sauces, spices,
+-- canned goods), 'snacks' (snacks & sweets), 'household' (household &
+-- personal care) and 'frozen'; null = other / not set. The check is
+-- (re)created by name so adding a category later only means editing this list.
+alter table public.ingredients
+  add column if not exists category text;
+alter table public.ingredients
+  drop constraint if exists ingredients_category_check;
+alter table public.ingredients
+  add constraint ingredients_category_check
+  check (category in ('produce', 'meat', 'dairy', 'grains', 'cooking', 'snacks', 'household', 'frozen'));
+
 -- Pack size, added explicitly for databases created before it existed. Only
 -- when the column is new, existing priced ingredients start out sold in packs
 -- of their price reference amount (the pack most prices are entered for);

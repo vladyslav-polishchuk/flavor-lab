@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
   }
   if (body.priceUnit !== undefined) patch.price_unit = body.priceUnit ?? null
   if (body.shelfLifeDays !== undefined) patch.shelf_life_days = body.shelfLifeDays
+  if (body.category !== undefined) patch.category = body.category // null clears it
   Object.assign(patch, snackPatch(body), packPatch(body))
 
   if (Object.keys(patch).length > 0) {

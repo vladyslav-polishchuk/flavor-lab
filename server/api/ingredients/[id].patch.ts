@@ -3,7 +3,7 @@ import { requireOwnerHouse } from '../../utils/house'
 import { ingredientPatchSchema } from '../../utils/schemas'
 import { INGREDIENT_COLUMNS, packPatch, shapeIngredient, snackPatch } from '../../utils/ingredients'
 
-// Update an ingredient's stock, price, pack size, shelf-life and/or snack facets (owner only).
+// Update an ingredient's stock, price, pack size, shelf-life, category and/or snack facets (owner only).
 // Used by the Pantry page for quantity +/- on cards and the edit dialog.
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
   if (body.priceQuantity !== undefined) patch.price_quantity = body.priceQuantity
   if (body.priceUnit !== undefined) patch.price_unit = body.priceUnit ?? null
   if (body.shelfLifeDays !== undefined) patch.shelf_life_days = body.shelfLifeDays // null clears it
+  if (body.category !== undefined) patch.category = body.category // null clears it
   Object.assign(patch, snackPatch(body), packPatch(body))
 
   const { data, error } = await client

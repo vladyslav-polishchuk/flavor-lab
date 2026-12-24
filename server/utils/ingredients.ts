@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { convertibleCost } from './units'
+import { INGREDIENT_CATEGORIES } from './schemas'
 
 /**
  * Find (or create) the canonical, house-scoped ingredient for a given name and
@@ -87,9 +88,9 @@ function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
-/** Columns to select when returning a combined ingredient (stock, price, pack, shelf life, snack facets). */
+/** Columns to select when returning a combined ingredient (stock, price, pack, shelf life, category, snack facets). */
 export const INGREDIENT_COLUMNS =
-  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, pack_quantity, pack_unit, shelf_life_days, snack_kind, serving_quantity, serving_unit, icon, created_at'
+  'id, name, stock_quantity, stock_unit, price, price_quantity, price_unit, pack_quantity, pack_unit, shelf_life_days, category, snack_kind, serving_quantity, serving_unit, icon, created_at'
 
 /** Flatten a DB ingredient row to the camelCase shape the client expects. */
 export function shapeIngredient(row: any) {
@@ -105,6 +106,7 @@ export function shapeIngredient(row: any) {
     packQuantity: row.pack_quantity === null || row.pack_quantity === undefined ? null : Number(row.pack_quantity),
     packUnit: row.pack_quantity === null || row.pack_quantity === undefined ? null : row.pack_unit ?? 'pieces',
     shelfLifeDays: row.shelf_life_days ?? null,
+    category: (row.category ?? null) as string | null,
     snackKind: (row.snack_kind ?? null) as 'snack' | 'treat' | null,
     servingQuantity: row.serving_quantity === null || row.serving_quantity === undefined ? null : Number(row.serving_quantity),
     servingUnit: row.serving_unit ?? null,
@@ -113,6 +115,15 @@ export function shapeIngredient(row: any) {
     servingCost: servingCost(row),
     createdAt: row.created_at,
   }
+}
+
+/**
+ * Where a category comes on the shopping list: the order of
+ * `INGREDIENT_CATEGORIES`, with uncategorized ("other") items last.
+ */
+export function categoryRank(category: string | null | undefined): number {
+  const i = INGREDIENT_CATEGORIES.indexOf(category as any)
+  return i === -1 ? INGREDIENT_CATEGORIES.length : i
 }
 
 /**

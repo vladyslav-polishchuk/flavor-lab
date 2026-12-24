@@ -9,8 +9,9 @@ smart shopping lists, plan your meals and track your home pantry.
 - Houses: share your kitchen with others as owner or read-only viewer
 - Recipes CRUD with ingredient lists
 - Pantry / home stock tracking: mobile-friendly cards with quick +/-
-  adjustments, search, filters (stock, shelf life, price, unit) and sorting;
-  each ingredient carries a typical price and an estimated shelf life
+  adjustments, search, filters (stock, section, shelf life, price, unit) and
+  sorting; each ingredient carries a typical price, an estimated shelf life and
+  its store section
 - Two-week meal plan: breakfast / lunch / dinner for each day, filled with
   saved recipes or free-text dishes, drag & drop to move (Alt to copy), copy
   the previous two weeks forward, and turn the plan into a shopping list
@@ -18,7 +19,11 @@ smart shopping lists, plan your meals and track your home pantry.
   what's already in your pantry -> get a clean checklist. Amounts are rounded
   up to whole packs (15 ml of oil -> one 500 ml bottle), and what the pantry
   already covers is listed greyed out as "already at home", with a "running
-  low" hint when little would be left
+  low" hint when little would be left. Items are grouped by store section
+  (vegetables & fruits, meat & fish, dairy & eggs, grains & pasta, oils, sauces
+  & spices, snacks & sweets, household & personal care, frozen, other) and
+  sorted A–Z within each, so things that sit together in the shop are listed
+  together
 - AI recipe images generated with Gemini
 
 ## Tech stack

@@ -15,6 +15,8 @@ export interface PantryIngredient {
   packUnit: string | null
   /** Roughly how many days it stays fresh after buying; null = not set / keeps. */
   shelfLifeDays: number | null
+  /** Store section, for grouping the shopping list; null = other / not set. */
+  category: IngredientCategory | null
   /** Offered in the meal plan's Snack & Treat slot as a snack or a treat; null = neither. */
   snackKind: SnackKind | null
   /** How much one planned serving is (e.g. 30 g of nuts); null = not set. */
@@ -28,6 +30,35 @@ export interface PantryIngredient {
 }
 
 export type SnackKind = 'snack' | 'treat'
+
+/**
+ * Store sections, in the order the shopping list shows them (uncategorized
+ * items come last, as "Other"). Keep in sync with `INGREDIENT_CATEGORIES` in
+ * `server/utils/schemas.ts` and the `ingredients.category` DB check.
+ */
+// Roughly the walk through a shop, ending at the freezers so frozen goods
+// go into the cart last.
+export const INGREDIENT_CATEGORIES = ['produce', 'meat', 'dairy', 'grains', 'cooking', 'snacks', 'household', 'frozen'] as const
+export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number]
+
+/** Emoji per category; `other` is for ingredients without one. */
+export const CATEGORY_ICONS: Record<IngredientCategory | 'other', string> = {
+  produce: '🥦',
+  meat: '🥩',
+  dairy: '🥛',
+  grains: '🌾',
+  cooking: '🫒',
+  snacks: '🍫',
+  household: '🧴',
+  frozen: '🧊',
+  other: '🛒',
+}
+
+/** Shopping-list position of a category: list order, uncategorized last. */
+export function categoryRank(category: string | null | undefined): number {
+  const i = INGREDIENT_CATEGORIES.indexOf(category as IngredientCategory)
+  return i === -1 ? INGREDIENT_CATEGORIES.length : i
+}
 
 /** Fallback emoji per snack kind when an ingredient has no icon of its own. */
 export const SNACK_KIND_ICONS: Record<SnackKind, string> = { snack: '🍎', treat: '🍬' }

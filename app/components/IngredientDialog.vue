@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import {
+  CATEGORY_ICONS,
+  INGREDIENT_CATEGORIES,
   MAX_SHELF_LIFE_DAYS,
   SHELF_LIFE_PERIODS,
   SNACK_KIND_ICONS,
   splitShelfLife,
+  type IngredientCategory,
   type PantryIngredient,
   type ShelfLifePeriod,
   type SnackKind,
 } from '~/utils/pantry'
 
-// Create a new ingredient, or edit an existing one's stock, price, pack size
+// Create a new ingredient, or edit an existing one's store category (which
+// groups it on the shopping list), stock, price, pack size
 // (how it's sold, so the shopping list buys whole packs), shelf life
 // and Snack & Treat facets (whether the meal plan offers it as a snack or a
 // treat, one serving's size and its emoji). `ingredient` null = create mode. Ingredients are matched by name
@@ -36,6 +40,7 @@ const isEdit = computed(() => props.ingredient !== null)
 
 const form = reactive({
   name: '',
+  category: null as IngredientCategory | null,
   stockQuantity: 0 as number | null,
   stockUnit: '',
   price: null as number | null,
@@ -51,6 +56,7 @@ const form = reactive({
   icon: '',
 })
 
+const CATEGORY_OPTIONS: Array<IngredientCategory | null> = [...INGREDIENT_CATEGORIES, null]
 const SNACK_KIND_OPTIONS: Array<SnackKind | null> = [null, 'snack', 'treat']
 const saving = ref(false)
 const errorMsg = ref('')
@@ -64,6 +70,7 @@ function reset() {
   const shelf = ing?.shelfLifeDays ? splitShelfLife(ing.shelfLifeDays) : null
   Object.assign(form, {
     name: ing?.name ?? '',
+    category: ing?.category ?? null,
     stockQuantity: ing?.stockQuantity ?? 0,
     stockUnit: ing?.stockUnit ?? '',
     price: ing?.price ?? null,
@@ -168,6 +175,7 @@ async function submit() {
     packQuantity: (num(form.packQuantity) ?? 0) > 0 ? num(form.packQuantity) : null,
     packUnit: (num(form.packQuantity) ?? 0) > 0 ? form.packUnit || 'pieces' : null,
     shelfLifeDays: shelfLifeDays.value,
+    category: form.category,
     snackKind: form.snackKind,
     servingQuantity: (num(form.servingQuantity) ?? 0) > 0 ? num(form.servingQuantity) : null,
     servingUnit: form.servingUnit || null,
@@ -253,6 +261,29 @@ const heading = computed(() => (isEdit.value ? props.ingredient!.name : t('pantr
               </button>
             </p>
           </div>
+
+          <!-- Store category: groups the shopping list by where things sit in the shop -->
+          <fieldset>
+            <legend class="label">{{ t('pantry.sectionCategory') }}</legend>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="cat in CATEGORY_OPTIONS"
+                :key="cat ?? 'other'"
+                type="button"
+                class="rounded-full px-3 py-1 text-sm ring-1 ring-inset transition"
+                :class="
+                  form.category === cat
+                    ? 'bg-emerald-600 text-white ring-emerald-600'
+                    : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-100'
+                "
+                :aria-pressed="form.category === cat"
+                @click="form.category = cat"
+              >
+                {{ CATEGORY_ICONS[cat ?? 'other'] }} {{ t(`categories.${cat ?? 'other'}`) }}
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.categoryHint') }}</p>
+          </fieldset>
 
           <!-- Stock -->
           <fieldset>

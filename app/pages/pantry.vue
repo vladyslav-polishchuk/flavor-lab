@@ -4,7 +4,14 @@
 // handle quick stock edits; the ingredient dialog creates new ingredients and
 // edits price / shelf life. There is intentionally no delete button — rows
 // persist with the house.
-import { shelfLifeBucket, type PantryIngredient, type ShelfLifeBucket } from '~/utils/pantry'
+import {
+  CATEGORY_ICONS,
+  INGREDIENT_CATEGORIES,
+  categoryRank,
+  shelfLifeBucket,
+  type PantryIngredient,
+  type ShelfLifeBucket,
+} from '~/utils/pantry'
 
 const { t, locale } = useI18n()
 const { canEdit } = useHouse()
@@ -129,7 +136,7 @@ async function onSaved(saved: PantryIngredient) {
 
 type StockFilter = 'all' | 'in' | 'out'
 type PriceFilter = 'all' | 'priced' | 'unpriced'
-type SortKey = 'name-asc' | 'name-desc' | 'in-stock' | 'shelf-asc' | 'shelf-desc' | 'newest'
+type SortKey = 'name-asc' | 'name-desc' | 'category' | 'in-stock' | 'shelf-asc' | 'shelf-desc' | 'newest'
 
 const search = ref('')
 const stockFilter = ref<StockFilter>('all')
@@ -137,15 +144,21 @@ const shelfFilter = ref<'all' | ShelfLifeBucket>('all')
 const priceFilter = ref<PriceFilter>('all')
 // '' = all units, 'none' = items without a stock unit, otherwise a unit code.
 const unitFilter = ref('')
+// '' = all categories, 'none' = items without one, otherwise a category.
+const categoryFilter = ref('')
 const sortKey = ref<SortKey>('name-asc')
 // The selects are collapsed behind a toggle on phones to keep the list in view.
 const showFilters = ref(false)
 
 const activeFilterCount = computed(
   () =>
-    [shelfFilter.value !== 'all', priceFilter.value !== 'all', unitFilter.value !== '', sortKey.value !== 'name-asc'].filter(
-      Boolean,
-    ).length,
+    [
+      categoryFilter.value !== '',
+      shelfFilter.value !== 'all',
+      priceFilter.value !== 'all',
+      unitFilter.value !== '',
+      sortKey.value !== 'name-asc',
+    ].filter(Boolean).length,
 )
 const anyFilter = computed(
   () => search.value.trim() !== '' || stockFilter.value !== 'all' || activeFilterCount.value > 0,
@@ -157,6 +170,7 @@ function resetFilters() {
   shelfFilter.value = 'all'
   priceFilter.value = 'all'
   unitFilter.value = ''
+  categoryFilter.value = ''
   sortKey.value = 'name-asc'
 }
 
@@ -165,6 +179,8 @@ const baseFiltered = computed(() => {
   const q = search.value.trim().toLowerCase()
   return items.value.filter((it) => {
     if (q && !it.name.toLowerCase().includes(q)) return false
+    if (categoryFilter.value === 'none' && it.category) return false
+    if (categoryFilter.value && categoryFilter.value !== 'none' && it.category !== categoryFilter.value) return false
     if (shelfFilter.value !== 'all' && shelfLifeBucket(it.shelfLifeDays) !== shelfFilter.value) return false
     if (priceFilter.value === 'priced' && it.price === null) return false
     if (priceFilter.value === 'unpriced' && it.price !== null) return false
@@ -202,6 +218,8 @@ const visibleItems = computed(() => {
   const sorters: Record<SortKey, (a: PantryIngredient, b: PantryIngredient) => number> = {
     'name-asc': byName,
     'name-desc': (a, b) => byName(b, a),
+    // Shopping-list order: by store section, uncategorized last.
+    category: (a, b) => categoryRank(a.category) - categoryRank(b.category) || byName(a, b),
     'in-stock': (a, b) => Number(b.stockQuantity > 0) - Number(a.stockQuantity > 0) || byName(a, b),
     'shelf-asc': (a, b) => byShelf(a, b, 1),
     'shelf-desc': (a, b) => byShelf(a, b, -1),
@@ -213,6 +231,7 @@ const visibleItems = computed(() => {
 const sortOptions = computed(() => [
   { value: 'name-asc', label: t('pantry.sortNameAsc') },
   { value: 'name-desc', label: t('pantry.sortNameDesc') },
+  { value: 'category', label: t('pantry.sortCategory') },
   { value: 'in-stock', label: t('pantry.sortInStock') },
   { value: 'shelf-asc', label: t('pantry.sortShelfAsc') },
   { value: 'shelf-desc', label: t('pantry.sortShelfDesc') },
@@ -225,6 +244,12 @@ const shelfOptions = computed(() => [
   { value: 'medium', label: t('pantry.shelfMedium') },
   { value: 'long', label: t('pantry.shelfLong') },
   { value: 'unset', label: t('pantry.shelfUnset') },
+])
+
+const categoryOptions = computed(() => [
+  { value: '', label: t('pantry.categoryAny') },
+  ...INGREDIENT_CATEGORIES.map((c) => ({ value: c, label: `${CATEGORY_ICONS[c]} ${t(`categories.${c}`)}` })),
+  { value: 'none', label: t('pantry.categoryUnset') },
 ])
 
 const priceOptions = computed(() => [
@@ -312,13 +337,19 @@ const priceOptions = computed(() => [
 
         <div
           id="pantry-filters"
-          class="grid-cols-2 gap-2 sm:grid sm:grid-cols-4"
+          class="grid-cols-2 gap-2 sm:grid sm:grid-cols-5"
           :class="showFilters ? 'grid' : 'hidden'"
         >
           <div>
             <label class="label text-xs" for="pantry-sort">{{ t('pantry.sortLabel') }}</label>
             <select id="pantry-sort" v-model="sortKey" class="input">
               <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="label text-xs" for="pantry-category">{{ t('pantry.filterCategory') }}</label>
+            <select id="pantry-category" v-model="categoryFilter" class="input">
+              <option v-for="o in categoryOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </div>
           <div>

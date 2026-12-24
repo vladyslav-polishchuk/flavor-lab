@@ -139,7 +139,24 @@
     "sectionPack": "Sprzedawane w opakowaniu",
     "packPlaceholder": "Na wagę",
     "packHint": "Lista zakupów kupuje całe opakowania: 15 ml do przepisu to jedna butelka. Zostaw puste dla produktów na wagę, w dowolnej ilości.",
-    "packSameAsPrice": "Jak w cenie: {amount}"
+    "packSameAsPrice": "Jak w cenie: {amount}",
+    "sectionCategory": "Dział sklepu",
+    "categoryHint": "Lista zakupów jest pogrupowana według działów, więc to, co leży obok siebie w sklepie, jest obok siebie na liście.",
+    "filterCategory": "Dział",
+    "categoryAny": "Wszystkie działy",
+    "categoryUnset": "Nie ustawiono",
+    "sortCategory": "Według działu"
+  },
+  "categories": {
+    "produce": "Warzywa i owoce",
+    "meat": "Mięso i ryby",
+    "dairy": "Nabiał i jajka",
+    "grains": "Kasze, ryż i makarony",
+    "cooking": "Oleje, sosy i przyprawy",
+    "snacks": "Przekąski i słodycze",
+    "household": "Chemia i kosmetyki",
+    "frozen": "Mrożonki",
+    "other": "Inne"
   },
   "shoppingList": {
     "title": "Lista zakupów",

@@ -139,7 +139,24 @@
     "sectionPack": "Sold as a pack of",
     "packPlaceholder": "Loose",
     "packHint": "The shopping list buys whole packs: 15 ml for a recipe means one bottle. Leave empty for things bought loose, in any amount.",
-    "packSameAsPrice": "Same as price: {amount}"
+    "packSameAsPrice": "Same as price: {amount}",
+    "sectionCategory": "Store section",
+    "categoryHint": "The shopping list groups items by section, so things that sit together in the shop are listed together.",
+    "filterCategory": "Section",
+    "categoryAny": "All sections",
+    "categoryUnset": "Not set",
+    "sortCategory": "By section"
+  },
+  "categories": {
+    "produce": "Vegetables & fruits",
+    "meat": "Meat & fish",
+    "dairy": "Dairy & eggs",
+    "grains": "Grains & pasta",
+    "cooking": "Oils, sauces & spices",
+    "snacks": "Snacks & sweets",
+    "household": "Household & personal care",
+    "frozen": "Frozen",
+    "other": "Other"
   },
   "shoppingList": {
     "title": "Shopping list",

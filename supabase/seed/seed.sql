@@ -712,6 +712,117 @@ begin
   update public.ingredients set pack_quantity = 12, pack_unit = 'pieces' where id = public.seed_ingredient(hid, 'Хліб');
 
   ---------------------------------------------------------------------------
+  -- Store sections: the shopping list groups items by them, so what sits
+  -- together in the shop is listed together. Everything else (bread,
+  -- tortillas, pizza dough, nori, beer, takeaway…) stays uncategorized ("Other").
+  -- Shrimp and pelmeni are bought frozen, so they sit with the frozen goods.
+  ---------------------------------------------------------------------------
+  update public.ingredients set category = 'produce'
+    where id in (
+      public.seed_ingredient(hid, 'Картопля'),
+      public.seed_ingredient(hid, 'Цибуля'),
+      public.seed_ingredient(hid, 'Червона цибуля'),
+      public.seed_ingredient(hid, 'Часник'),
+      public.seed_ingredient(hid, 'Томати'),
+      public.seed_ingredient(hid, 'Авокадо'),
+      public.seed_ingredient(hid, 'Лимон'),
+      public.seed_ingredient(hid, 'Лайм'),
+      public.seed_ingredient(hid, 'Рукола'),
+      public.seed_ingredient(hid, 'Свіжий базилік'),
+      public.seed_ingredient(hid, 'Кінза'),
+      public.seed_ingredient(hid, 'Зелена цибуля'),
+      public.seed_ingredient(hid, 'Помідори черрі'),
+      public.seed_ingredient(hid, 'Чорниця'),
+      public.seed_ingredient(hid, 'Болгарський перець'),
+      public.seed_ingredient(hid, 'Яблука'),
+      public.seed_ingredient(hid, 'Банани'),
+      public.seed_ingredient(hid, 'Мандарини')
+    );
+  update public.ingredients set category = 'meat'
+    where id in (
+      public.seed_ingredient(hid, 'Курячі ніжки'),
+      public.seed_ingredient(hid, 'Курячі серця'),
+      public.seed_ingredient(hid, 'Кролячі ніжки'),
+      public.seed_ingredient(hid, 'Гуанчіале'),
+      public.seed_ingredient(hid, 'Філе лосося'),
+      public.seed_ingredient(hid, 'Слабосолений лосось'),
+      public.seed_ingredient(hid, 'Оселедець'),
+      public.seed_ingredient(hid, 'Бекон'),
+      public.seed_ingredient(hid, 'Яловичий фарш')
+    );
+  update public.ingredients set category = 'dairy'
+    where id in (
+      public.seed_ingredient(hid, 'Молоко'),
+      public.seed_ingredient(hid, 'Вершкове масло'),
+      public.seed_ingredient(hid, 'Сметана'),
+      public.seed_ingredient(hid, 'Яйця'),
+      public.seed_ingredient(hid, 'Моцарела'),
+      public.seed_ingredient(hid, 'Пармезан'),
+      public.seed_ingredient(hid, 'Крем-сир'),
+      public.seed_ingredient(hid, 'Творог'),
+      public.seed_ingredient(hid, 'Грецький йогурт'),
+      public.seed_ingredient(hid, 'Йогурт'),
+      public.seed_ingredient(hid, 'Скір з ягодами')
+    );
+  update public.ingredients set category = 'grains'
+    where id in (
+      public.seed_ingredient(hid, 'Борошно'),
+      public.seed_ingredient(hid, 'Рис'),
+      public.seed_ingredient(hid, 'Гречка'),
+      public.seed_ingredient(hid, 'Спагеті'),
+      public.seed_ingredient(hid, 'Вівсяні пластівці')
+    );
+  update public.ingredients set category = 'cooking'
+    where id in (
+      public.seed_ingredient(hid, 'Оливкова олія'),
+      public.seed_ingredient(hid, 'Олія'),
+      public.seed_ingredient(hid, 'Кунжутна олія'),
+      public.seed_ingredient(hid, 'Оцет'),
+      public.seed_ingredient(hid, 'Бальзамічний оцет'),
+      public.seed_ingredient(hid, 'Соєвий соус'),
+      public.seed_ingredient(hid, 'Томатна пасата'),
+      public.seed_ingredient(hid, 'Томатна паста'),
+      public.seed_ingredient(hid, 'Консервовані томати'),
+      public.seed_ingredient(hid, 'Квасоля в томатному соусі'),
+      public.seed_ingredient(hid, 'Червона квасоля консервована'),
+      public.seed_ingredient(hid, 'Сіль'),
+      public.seed_ingredient(hid, 'Цукор'),
+      public.seed_ingredient(hid, 'Чорний перець'),
+      public.seed_ingredient(hid, 'Копчена паприка'),
+      public.seed_ingredient(hid, 'Прованські трави'),
+      public.seed_ingredient(hid, 'Кумин'),
+      public.seed_ingredient(hid, 'Орегано'),
+      public.seed_ingredient(hid, 'Пластівці чилі'),
+      public.seed_ingredient(hid, 'Кунжут'),
+      public.seed_ingredient(hid, 'Насіння чіа'),
+      public.seed_ingredient(hid, 'Мед')
+    );
+  update public.ingredients set category = 'snacks'
+    where id in (
+      public.seed_ingredient(hid, 'Горіхи (мікс)'),
+      public.seed_ingredient(hid, 'Шоколад «Кіндер»'),
+      public.seed_ingredient(hid, 'Чипси'),
+      public.seed_ingredient(hid, 'Протеїновий батончик'),
+      public.seed_ingredient(hid, 'Печиво'),
+      public.seed_ingredient(hid, 'Попкорн'),
+      public.seed_ingredient(hid, 'Будь-який смаколик')
+    );
+  update public.ingredients set category = 'household'
+    where id in (
+      public.seed_ingredient(hid, 'Шампунь'),
+      public.seed_ingredient(hid, 'Гель для душу'),
+      public.seed_ingredient(hid, 'Дезодорант чоловічий'),
+      public.seed_ingredient(hid, 'Дезодорант жіночий'),
+      public.seed_ingredient(hid, 'Фільтр для води')
+    );
+  update public.ingredients set category = 'frozen'
+    where id in (
+      public.seed_ingredient(hid, 'Креветки'),
+      public.seed_ingredient(hid, 'Пельмені'),
+      public.seed_ingredient(hid, 'Морозиво')
+    );
+
+  ---------------------------------------------------------------------------
   -- Snack & Treat: which ingredients the meal plan's Snack & Treat slot offers
   -- (as one-click chips), how much one serving is, and the calendar emoji.
   ---------------------------------------------------------------------------

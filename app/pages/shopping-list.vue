@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CATEGORY_ICONS, categoryRank } from '~/utils/pantry'
+
 const { t, locale } = useI18n()
 const { canEdit } = useHouse()
 const { unitLabel } = useUnits()
@@ -57,10 +59,32 @@ const costSummary = computed(() => {
 // already covers sit below, apart: "running low" ones (enough for the
 // recipes, little left after) stand out with a one-tap "+1 pack", the rest
 // are greyed out at the bottom. Neither counts towards progress or the total.
-const toBuy = computed(() => (list.value as any[]).filter((i) => !i.checked && !i.covered))
-const inCart = computed(() => (list.value as any[]).filter((i) => i.checked))
-const runningLow = computed(() => (list.value as any[]).filter((i) => i.covered && i.runningLow))
-const atHome = computed(() => (list.value as any[]).filter((i) => i.covered && !i.runningLow))
+//
+// Every section is in shop order: by store category (things that sit together
+// in the shop are listed together; uncategorized last), then alphabetically.
+const shopOrder = computed(() => {
+  const collator = new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true })
+  return [...(list.value as any[])].sort(
+    (a, b) => categoryRank(a.category) - categoryRank(b.category) || collator.compare(a.name, b.name),
+  )
+})
+const toBuy = computed(() => shopOrder.value.filter((i) => !i.checked && !i.covered))
+const inCart = computed(() => shopOrder.value.filter((i) => i.checked))
+const runningLow = computed(() => shopOrder.value.filter((i) => i.covered && i.runningLow))
+const atHome = computed(() => shopOrder.value.filter((i) => i.covered && !i.runningLow))
+
+// What's to buy, split into category groups with a heading each. Headings are
+// left out while nothing on the list has a category (a lone "Other").
+const toBuyGroups = computed(() => {
+  const groups: Array<{ key: string; items: any[] }> = []
+  for (const item of toBuy.value) {
+    const key = item.category ?? 'other'
+    if (groups.at(-1)?.key !== key) groups.push({ key, items: [] })
+    groups.at(-1)!.items.push(item)
+  }
+  return groups
+})
+const showCategoryHeadings = computed(() => toBuyGroups.value.some((g) => g.key !== 'other'))
 const showCart = ref(false)
 const showAtHome = ref(true)
 const shoppable = computed(() => toBuy.value.length + inCart.value.length)
@@ -368,105 +392,117 @@ async function removeAll() {
         <p v-if="toBuy.length === 0" class="px-4 py-6 text-center font-medium text-emerald-700">
           {{ inCart.length > 0 ? t('shoppingList.allBought') : t('shoppingList.nothingToBuy') }}
         </p>
-        <ul v-else class="divide-y divide-slate-100">
-          <li v-for="item in toBuy" :key="item.id" class="flex items-center gap-2 pr-2">
-            <label
-              class="relative flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 py-3 pl-4 active:bg-slate-50"
-              :class="canEdit ? 'cursor-pointer' : 'cursor-default'"
+        <template v-else>
+          <div v-for="(group, gi) in toBuyGroups" :key="group.key" :class="gi > 0 ? 'border-t border-slate-200' : ''">
+            <h3
+              v-if="showCategoryHeadings"
+              class="flex items-center gap-2 bg-slate-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
             >
-              <input
-                type="checkbox"
-                class="peer sr-only"
-                :checked="item.checked"
-                :disabled="!canEdit"
-                @change="toggleChecked(item)"
-              />
-              <span
-                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 bg-white transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
-                aria-hidden="true"
-              />
-              <span class="flex min-w-0 flex-col">
-                <span class="break-words text-base font-medium leading-snug text-slate-900">
-                  {{ item.name }}
-                  <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500">
-                    {{ t('shoppingList.manualTag') }}
+              <span aria-hidden="true">{{ CATEGORY_ICONS[group.key as keyof typeof CATEGORY_ICONS] }}</span>
+              {{ t(`categories.${group.key}`) }}
+              <span class="font-medium normal-case tracking-normal text-slate-400">{{ group.items.length }}</span>
+            </h3>
+            <ul class="divide-y divide-slate-100">
+              <li v-for="item in group.items" :key="item.id" class="flex items-center gap-2 pr-2">
+                <label
+                  class="relative flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 py-3 pl-4 active:bg-slate-50"
+                  :class="canEdit ? 'cursor-pointer' : 'cursor-default'"
+                >
+                  <input
+                    type="checkbox"
+                    class="peer sr-only"
+                    :checked="item.checked"
+                    :disabled="!canEdit"
+                    @change="toggleChecked(item)"
+                  />
+                  <span
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 bg-white transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                    aria-hidden="true"
+                  />
+                  <span class="flex min-w-0 flex-col">
+                    <span class="break-words text-base font-medium leading-snug text-slate-900">
+                      {{ item.name }}
+                      <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500">
+                        {{ t('shoppingList.manualTag') }}
+                      </span>
+                    </span>
+                    <span v-if="needLine(item)" class="mt-0.5 text-xs text-slate-500">{{ needLine(item) }}</span>
+                    <span v-if="item.recipes?.length || item.snackWeeks?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
+                      {{ t('shoppingList.forRecipes') }}
+                      <template v-for="(r, i) in item.recipes" :key="r.id">
+                        <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1 || item.snackWeeks?.length">, </template>
+                      </template>
+                      <NuxtLink
+                        v-if="item.snackWeeks?.length"
+                        :to="{ path: '/meal-plan', query: { start: item.snackWeeks[0] } }"
+                        class="hover:text-emerald-600 hover:underline"
+                        @click.stop
+                      >🍎 {{ t('shoppingList.forSnacks', { weeks: snackWeeksText(item) }) }}</NuxtLink>
+                    </span>
                   </span>
-                </span>
-                <span v-if="needLine(item)" class="mt-0.5 text-xs text-slate-500">{{ needLine(item) }}</span>
-                <span v-if="item.recipes?.length || item.snackWeeks?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
-                  {{ t('shoppingList.forRecipes') }}
-                  <template v-for="(r, i) in item.recipes" :key="r.id">
-                    <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1 || item.snackWeeks?.length">, </template>
-                  </template>
-                  <NuxtLink
-                    v-if="item.snackWeeks?.length"
-                    :to="{ path: '/meal-plan', query: { start: item.snackWeeks[0] } }"
-                    class="hover:text-emerald-600 hover:underline"
-                    @click.stop
-                  >🍎 {{ t('shoppingList.forSnacks', { weeks: snackWeeksText(item) }) }}</NuxtLink>
-                </span>
-              </span>
-            </label>
+                </label>
 
-            <div class="flex shrink-0 flex-col items-end gap-0.5 py-2">
-              <!-- Sold in packs: step whole packs instead of typing grams. -->
-              <div v-if="canEdit && packCount(item) !== null" class="flex items-center gap-1">
-                <button
-                  type="button"
-                  class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
-                  :aria-label="`${t('shoppingList.onePackLess')}: ${item.name}`"
-                  :disabled="packCount(item)! <= 1"
-                  @click="stepPacks(item, -1)"
-                >
-                  −
-                </button>
-                <span class="min-w-[4.5rem] whitespace-nowrap text-center text-sm font-medium tabular-nums text-slate-800" aria-live="polite">
-                  {{ buyText(item) }}
-                </span>
-                <button
-                  type="button"
-                  class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
-                  :aria-label="`${t('shoppingList.onePackMore')}: ${item.name}`"
-                  @click="stepPacks(item, 1)"
-                >
-                  +
-                </button>
-              </div>
-              <div v-else-if="canEdit" class="flex items-center gap-1">
-                <input
-                  v-model.number="item.quantity"
-                  type="number"
-                  inputmode="decimal"
-                  step="any"
-                  min="0"
-                  class="input w-16 px-2 py-1.5 text-right"
-                  :aria-label="`${t('common.qty')}: ${item.name}`"
-                  :placeholder="t('common.qty')"
-                  @change="updateQuantity(item)"
-                />
-                <span class="w-9 truncate text-sm text-slate-500">{{ unitLabel(item.unit) }}</span>
-              </div>
-              <span v-else class="text-sm text-slate-600">{{ buyText(item) }}</span>
-              <span
-                class="text-xs"
-                :class="itemCost(item) === null ? 'text-slate-300' : 'font-medium text-slate-600'"
-                :title="itemCost(item) === null ? t('shoppingList.noPrice') : undefined"
-              >
-                {{ itemCost(item) === null ? '—' : formatAmount(itemCost(item)) }}
-              </span>
-            </div>
+                <div class="flex shrink-0 flex-col items-end gap-0.5 py-2">
+                  <!-- Sold in packs: step whole packs instead of typing grams. -->
+                  <div v-if="canEdit && packCount(item) !== null" class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
+                      :aria-label="`${t('shoppingList.onePackLess')}: ${item.name}`"
+                      :disabled="packCount(item)! <= 1"
+                      @click="stepPacks(item, -1)"
+                    >
+                      −
+                    </button>
+                    <span class="min-w-[4.5rem] whitespace-nowrap text-center text-sm font-medium tabular-nums text-slate-800" aria-live="polite">
+                      {{ buyText(item) }}
+                    </span>
+                    <button
+                      type="button"
+                      class="btn-secondary h-8 w-8 shrink-0 p-0 text-base"
+                      :aria-label="`${t('shoppingList.onePackMore')}: ${item.name}`"
+                      @click="stepPacks(item, 1)"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div v-else-if="canEdit" class="flex items-center gap-1">
+                    <input
+                      v-model.number="item.quantity"
+                      type="number"
+                      inputmode="decimal"
+                      step="any"
+                      min="0"
+                      class="input w-16 px-2 py-1.5 text-right"
+                      :aria-label="`${t('common.qty')}: ${item.name}`"
+                      :placeholder="t('common.qty')"
+                      @change="updateQuantity(item)"
+                    />
+                    <span class="w-9 truncate text-sm text-slate-500">{{ unitLabel(item.unit) }}</span>
+                  </div>
+                  <span v-else class="text-sm text-slate-600">{{ buyText(item) }}</span>
+                  <span
+                    class="text-xs"
+                    :class="itemCost(item) === null ? 'text-slate-300' : 'font-medium text-slate-600'"
+                    :title="itemCost(item) === null ? t('shoppingList.noPrice') : undefined"
+                  >
+                    {{ itemCost(item) === null ? '—' : formatAmount(itemCost(item)) }}
+                  </span>
+                </div>
 
-            <button
-              v-if="canEdit"
-              type="button"
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
-              :aria-label="`${t('common.delete')}: ${item.name}`"
-              @click="remove(item.id)"
-            >
-              ✕
-            </button>
-          </li>
-        </ul>
+                <button
+                  v-if="canEdit"
+                  type="button"
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
+                  :aria-label="`${t('common.delete')}: ${item.name}`"
+                  @click="remove(item.id)"
+                >
+                  ✕
+                </button>
+              </li>
+            </ul>
+          </div>
+        </template>
       </section>
 
       <!-- In the cart (bought), collapsed by default to keep the screen short. -->

@@ -57,6 +57,13 @@ export const servingQuantitySchema = z.number().positive().nullable().optional()
 // bottle), which the shopping list buys in whole; null = loose, any amount.
 export const packQuantitySchema = z.number().positive().max(1000000).nullable().optional()
 
+// Store section of an ingredient (see `ingredients.category`); the shopping
+// list groups items by it. null = other / not set. Keep in sync with
+// `INGREDIENT_CATEGORIES` in `app/utils/pantry.ts` and the DB check.
+export const INGREDIENT_CATEGORIES = ['produce', 'meat', 'dairy', 'grains', 'cooking', 'snacks', 'household', 'frozen'] as const
+export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number]
+export const ingredientCategorySchema = z.enum(INGREDIENT_CATEGORIES).nullable().optional()
+
 export const ingredientIconSchema = z
   .string()
   .trim()
@@ -75,6 +82,7 @@ export const ingredientCreateSchema = z.object({
   priceQuantity: z.number().positive().nullable().optional(),
   priceUnit: unitSchema,
   shelfLifeDays: shelfLifeDaysSchema,
+  category: ingredientCategorySchema,
   snackKind: snackKindSchema,
   servingQuantity: servingQuantitySchema,
   servingUnit: unitSchema,
@@ -92,6 +100,7 @@ export const ingredientPatchSchema = z
     priceQuantity: z.number().positive().optional(),
     priceUnit: unitSchema,
     shelfLifeDays: shelfLifeDaysSchema,
+    category: ingredientCategorySchema,
     snackKind: snackKindSchema,
     servingQuantity: servingQuantitySchema,
     servingUnit: unitSchema,
