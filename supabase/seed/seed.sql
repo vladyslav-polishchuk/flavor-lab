@@ -626,7 +626,7 @@ begin
   -- the update to see it, so the row would be left without price or stock.
   perform public.seed_ingredient(hid, n) from unnest(array[
     'Йогурт', 'Скір з ягодами', 'Хумус',
-    'Яблука', 'Банани', 'Мандарини', 'Горіхи (мікс)',
+    'Фруктовий перекус', 'Горіхи (мікс)',
     'Орегано', 'Пластівці чилі',
     'Морозиво', 'Чипси', 'Протеїновий батончик', 'Печиво', 'Попкорн', 'Будь-який смаколик',
     'Шампунь', 'Гель для душу', 'Дезодорант чоловічий', 'Дезодорант жіночий', 'Фільтр для води',
@@ -664,9 +664,9 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 250,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Чорниця');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Болгарський перець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Перець чилі');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   21 where id = public.seed_ingredient(hid, 'Яблука');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'kg',     price = 7,    price_quantity = 1,    price_unit = 'kg',     shelf_life_days =    4 where id = public.seed_ingredient(hid, 'Банани');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.7,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   14 where id = public.seed_ingredient(hid, 'Мандарини');
+  -- Whatever fruit is in season (apples, bananas, tangerines…), as one
+  -- estimate: about 3 PLN for one person's serving.
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Фруктовий перекус');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 100,  price_unit = 'g',      shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Горіхи (мікс)');
 
   -- Meat & fish
@@ -756,7 +756,6 @@ begin
   update public.ingredients set pack_quantity = null, pack_unit = null
     where id in (
       public.seed_ingredient(hid, 'Картопля'),
-      public.seed_ingredient(hid, 'Банани'),
       public.seed_ingredient(hid, 'Курячі серця'),
       public.seed_ingredient(hid, 'Філе лосося'),
       public.seed_ingredient(hid, 'Креветки')
@@ -788,9 +787,7 @@ begin
       public.seed_ingredient(hid, 'Чорниця'),
       public.seed_ingredient(hid, 'Болгарський перець'),
       public.seed_ingredient(hid, 'Перець чилі'),
-      public.seed_ingredient(hid, 'Яблука'),
-      public.seed_ingredient(hid, 'Банани'),
-      public.seed_ingredient(hid, 'Мандарини')
+      public.seed_ingredient(hid, 'Фруктовий перекус')
     );
   update public.ingredients set category = 'meat'
     where id in (
@@ -881,11 +878,9 @@ begin
   ---------------------------------------------------------------------------
   -- Snacks
   update public.ingredients set snack_kind = 'snack', serving_quantity = 30,  serving_unit = 'g',      icon = '🥜' where id = public.seed_ingredient(hid, 'Горіхи (мікс)');
-  update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🍎' where id = public.seed_ingredient(hid, 'Яблука');
-  update public.ingredients set snack_kind = 'snack', serving_quantity = 200, serving_unit = 'g',      icon = '🍌' where id = public.seed_ingredient(hid, 'Банани');
+  update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🍎' where id = public.seed_ingredient(hid, 'Фруктовий перекус');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🥛' where id = public.seed_ingredient(hid, 'Йогурт');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🫐' where id = public.seed_ingredient(hid, 'Скір з ягодами');
-  update public.ingredients set snack_kind = 'snack', serving_quantity = 2,   serving_unit = 'pieces', icon = '🍊' where id = public.seed_ingredient(hid, 'Мандарини');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '💪' where id = public.seed_ingredient(hid, 'Протеїновий батончик');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 100, serving_unit = 'g',      icon = '🥙' where id = public.seed_ingredient(hid, 'Хумус');
   -- Treats
@@ -1016,12 +1011,11 @@ begin
   for d in 0..1 loop
     insert into public.meal_plan_entries (house_id, date, meal, ingredient_id, quantity, unit, position) values
       (hid, wk + d * 7 + 0, 'snack', public.seed_ingredient(hid, 'Горіхи (мікс)'),       60,  'g',      0),
-      (hid, wk + d * 7 + 1, 'snack', public.seed_ingredient(hid, 'Яблука'),              2,   'pieces', 0),
-      (hid, wk + d * 7 + 1, 'snack', public.seed_ingredient(hid, 'Банани'),              400, 'g',      1),
+      (hid, wk + d * 7 + 1, 'snack', public.seed_ingredient(hid, 'Фруктовий перекус'),   2,   'pieces', 0),
       (hid, wk + d * 7 + 2, 'snack', public.seed_ingredient(hid, 'Йогурт'),              2,   'pieces', 0),
       (hid, wk + d * 7 + 3, 'snack', public.seed_ingredient(hid, 'Хумус'),               200, 'g',      0),
       (hid, wk + d * 7 + 4, 'snack', public.seed_ingredient(hid, 'Скір з ягодами'),      2,   'pieces', 0),
-      (hid, wk + d * 7 + 5, 'snack', public.seed_ingredient(hid, 'Мандарини'),           4,   'pieces', 0),
+      (hid, wk + d * 7 + 5, 'snack', public.seed_ingredient(hid, 'Фруктовий перекус'),   2,   'pieces', 0),
       (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Протеїновий батончик'), 2,  'pieces', 0);
   end loop;
 
@@ -1033,7 +1027,6 @@ begin
   from (values
     ('Авокадо', 'Avocado', 'Авокадо', 'Awokado'),
     ('Бальзамічний оцет', 'Balsamic vinegar', 'Бальзамический уксус', 'Ocet balsamiczny'),
-    ('Банани', 'Bananas', 'Бананы', 'Banany'),
     ('Бекон', 'Bacon', 'Бекон', 'Boczek'),
     ('Болгарський перець', 'Bell pepper', 'Болгарский перец', 'Papryka'),
     ('Борошно', 'Flour', 'Мука', 'Mąka'),
@@ -1066,7 +1059,6 @@ begin
     ('Кінза', 'Cilantro', 'Кинза', 'Kolendra'),
     ('Лайм', 'Lime', 'Лайм', 'Limonka'),
     ('Лимон', 'Lemon', 'Лимон', 'Cytryna'),
-    ('Мандарини', 'Tangerines', 'Мандарины', 'Mandarynki'),
     ('Мед', 'Honey', 'Мёд', 'Miód'),
     ('Молоко', 'Milk', 'Молоко', 'Mleko'),
     ('Морозиво', 'Ice cream', 'Мороженое', 'Lody'),
@@ -1106,6 +1098,7 @@ begin
     ('Тісто для піци', 'Pizza dough', 'Тесто для пиццы', 'Ciasto na pizzę'),
     ('Філе лосося', 'Salmon fillet', 'Филе лосося', 'Filet z łososia'),
     ('Фільтр для води', 'Water filter', 'Фильтр для воды', 'Filtr do wody'),
+    ('Фруктовий перекус', 'Fruit snack', 'Фруктовый перекус', 'Przekąska owocowa'),
     ('Хліб', 'Bread', 'Хлеб', 'Chleb'),
     ('Хумус', 'Hummus', 'Хумус', 'Hummus'),
     ('Цибуля', 'Onions', 'Лук', 'Cebula'),
@@ -1118,7 +1111,6 @@ begin
     ('Чорниця', 'Blueberries', 'Черника', 'Borówki'),
     ('Шампунь', 'Shampoo', 'Шампунь', 'Szampon'),
     ('Шоколад «Кіндер»', 'Kinder chocolate', 'Шоколад «Киндер»', 'Czekolada Kinder'),
-    ('Яблука', 'Apples', 'Яблоки', 'Jabłka'),
     ('Яйця', 'Eggs', 'Яйца', 'Jajka'),
     ('Яловичий фарш', 'Ground beef', 'Говяжий фарш', 'Mielona wołowina')
   ) as v (uk, en, ru, pl)
