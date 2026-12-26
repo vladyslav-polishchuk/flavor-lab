@@ -44,6 +44,7 @@ const initial = computed(() => ({
   instructions: recipe.value?.instructions ?? '',
   servings: recipe.value?.servings ?? null,
   cookingTimeMinutes: recipe.value?.cookingTimeMinutes ?? null,
+  reheatTimeMinutes: recipe.value?.reheatTimeMinutes ?? null,
   videoUrl: recipe.value?.videoUrl ?? '',
   ingredients: (recipe.value?.ingredients ?? []).map((i: any) => ({
     ingredientId: i.ingredientId,
@@ -118,6 +119,12 @@ async function save(payload: any) {
               class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
             >
               ⏱ {{ t('recipeDetail.cookingTime', { count: recipe.cookingTimeMinutes }) }}
+            </span>
+            <span
+              v-if="recipe.reheatTimeMinutes"
+              class="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-sm font-medium text-orange-700"
+            >
+              ♨️ {{ t('recipeDetail.warmUpTime', { count: recipe.reheatTimeMinutes }) }}
             </span>
             <span
               v-if="recipe.canCookNow"

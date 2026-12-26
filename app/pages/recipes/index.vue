@@ -68,6 +68,12 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
             ⏱ {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}
           </span>
           <span
+            v-if="r.reheatTimeMinutes"
+            class="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-sm font-medium text-orange-700"
+          >
+            ♨️ {{ t('recipes.warmUpTime', { count: r.reheatTimeMinutes }) }}
+          </span>
+          <span
             v-if="r.servings"
             class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
           >

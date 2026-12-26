@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, servings, cooking_time_minutes, created_at, image_paths, recipe_ingredients(ingredient_id, quantity, unit)')
+    .select('id, title, description, servings, cooking_time_minutes, reheat_time_minutes, created_at, image_paths, recipe_ingredients(ingredient_id, quantity, unit)')
     .eq('house_id', house.id)
     .order('created_at', { ascending: false })
 
@@ -68,6 +68,7 @@ export default defineEventHandler(async (event) => {
       description: r.description,
       servings: r.servings,
       cookingTimeMinutes: r.cooking_time_minutes,
+      reheatTimeMinutes: r.reheat_time_minutes,
       created_at: r.created_at,
       ingredientCount: lines.length,
       // Only surface a cost when the catalog can price at least one ingredient.

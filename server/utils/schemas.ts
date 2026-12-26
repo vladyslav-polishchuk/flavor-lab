@@ -41,6 +41,8 @@ export const recipeInputSchema = z.object({
   instructions: z.string().trim().max(20000).nullable().optional(),
   servings: z.number().int().positive().max(1000).nullable().optional(),
   cookingTimeMinutes: z.number().int().positive().max(10000).nullable().optional(),
+  // How long leftovers take to warm up.
+  reheatTimeMinutes: z.number().int().positive().max(10000).nullable().optional(),
   ingredients: z.array(ingredientSchema).max(200).default([]),
   imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
   // Link to a video of the recipe (e.g. YouTube); http(s) only, empty = none.

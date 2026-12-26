@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
       instructions: body.instructions ?? null,
       servings: body.servings ?? null,
       cooking_time_minutes: body.cookingTimeMinutes ?? null,
+      reheat_time_minutes: body.reheatTimeMinutes ?? null,
       image_paths: body.imagePaths,
       video_url: body.videoUrl ?? null,
     })

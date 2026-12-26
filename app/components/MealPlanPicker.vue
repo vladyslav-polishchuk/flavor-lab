@@ -24,6 +24,8 @@ interface FridgeDish {
   label: string
   /** Portions nobody is planned to eat yet; null when unknown. */
   left: number | null
+  /** How long it takes to warm up; null when not set. */
+  reheatTimeMinutes: number | null
 }
 
 interface PickerRecipe {
@@ -31,6 +33,8 @@ interface PickerRecipe {
   title: string
   imageUrls?: string[]
   cookingTimeMinutes?: number | null
+  estimatedCost?: number | null
+  costIsPartial?: boolean
   canCookNow?: boolean
 }
 
@@ -57,6 +61,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { formatAmountCeil } = useCurrency()
 
 const search = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
@@ -165,7 +170,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">🍽</span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-medium text-slate-900">{{ f.title }}</span>
-              <span class="block text-xs text-slate-500">{{ t('mealPlan.cookedOn', { when: f.label }) }}</span>
+              <span class="block text-xs text-slate-500">
+                {{ t('mealPlan.cookedOn', { when: f.label }) }}
+                <span v-if="f.reheatTimeMinutes" :title="t('mealPlan.warmUpTime')">
+                  · ♨️ {{ t('recipes.cookingTime', { count: f.reheatTimeMinutes }) }}
+                </span>
+              </span>
             </span>
             <span
               v-if="f.left !== null"
@@ -205,6 +215,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 <span class="block truncate text-sm font-medium text-slate-900">{{ r.title }}</span>
                 <span class="flex gap-2 text-xs text-slate-400">
                   <span v-if="r.cookingTimeMinutes">⏱ {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}</span>
+                  <span
+                    v-if="r.estimatedCost !== null && r.estimatedCost !== undefined"
+                    :title="r.costIsPartial ? t('mealPlan.costPartialHint') : undefined"
+                  >
+                    💰 {{ formatAmountCeil(r.estimatedCost) }}{{ r.costIsPartial ? '+' : '' }}
+                  </span>
                   <span v-if="r.canCookNow" class="text-emerald-600">✅ {{ t('mealPlan.inStock') }}</span>
                 </span>
               </span>

@@ -29,6 +29,7 @@ interface RecipePayload {
   instructions: string
   servings: number | null
   cookingTimeMinutes: number | null
+  reheatTimeMinutes: number | null
   videoUrl: string
   ingredients: IngredientInput[]
   images: RecipeImage[]
@@ -70,6 +71,7 @@ const description = ref(props.initial?.description ?? '')
 const instructions = ref(props.initial?.instructions ?? '')
 const servings = ref<number | null>(props.initial?.servings ?? null)
 const cookingTimeMinutes = ref<number | null>(props.initial?.cookingTimeMinutes ?? null)
+const reheatTimeMinutes = ref<number | null>(props.initial?.reheatTimeMinutes ?? null)
 const videoUrl = ref(props.initial?.videoUrl ?? '')
 const ingredients = ref<IngredientRow[]>(
   props.initial?.ingredients?.length
@@ -198,6 +200,10 @@ function onSubmit() {
     cookingTimeMinutes.value !== null && Number(cookingTimeMinutes.value) > 0
       ? Number(cookingTimeMinutes.value)
       : null
+  const parsedReheatTime =
+    reheatTimeMinutes.value !== null && Number(reheatTimeMinutes.value) > 0
+      ? Number(reheatTimeMinutes.value)
+      : null
 
   emit('submit', {
     title: title.value.trim(),
@@ -205,6 +211,7 @@ function onSubmit() {
     instructions: instructions.value.trim(),
     servings: parsedServings,
     cookingTimeMinutes: parsedCookingTime,
+    reheatTimeMinutes: parsedReheatTime,
     videoUrl: videoUrl.value.trim(),
     ingredients: ingredients.value
       .filter((i) => i.name.trim().length > 0)
@@ -264,6 +271,19 @@ function onSubmit() {
           :placeholder="t('recipeForm.cookingTimePlaceholder')"
         />
         <p class="mt-1 text-xs text-slate-400">{{ t('recipeForm.cookingTimeHint') }}</p>
+      </div>
+      <div>
+        <label class="label" for="reheatTime">{{ t('recipeForm.warmUpTimeLabel') }}</label>
+        <input
+          id="reheatTime"
+          v-model.number="reheatTimeMinutes"
+          type="number"
+          min="1"
+          step="1"
+          class="input w-40"
+          :placeholder="t('recipeForm.warmUpTimePlaceholder')"
+        />
+        <p class="mt-1 text-xs text-slate-400">{{ t('recipeForm.warmUpTimeHint') }}</p>
       </div>
       <div>
         <label class="label" for="instructions">{{ t('recipeForm.instructionsLabel') }}</label>

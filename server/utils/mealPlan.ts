@@ -8,7 +8,7 @@ import type { NameTranslations } from '#shared/utils/locales'
 /** Columns (with the joined recipe or product) every meal-plan route returns. */
 export const MEAL_PLAN_SELECT =
   'id, date, meal, position, recipe_id, ingredient_id, quantity, unit, leftover_of, portions, ' +
-  'recipes(id, title, image_paths, cooking_time_minutes, servings), ' +
+  'recipes(id, title, image_paths, cooking_time_minutes, reheat_time_minutes, servings), ' +
   'ingredients(id, name, translations, icon, snack_kind, stock_quantity, price, price_quantity, price_unit)'
 
 type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
@@ -23,6 +23,8 @@ export interface MealPlanEntry {
     title: string
     imageUrl: string | null
     cookingTimeMinutes: number | null
+    /** How long the dish takes to warm up as leftovers; null when not set. */
+    reheatTimeMinutes: number | null
     /** Portions one batch of the recipe makes; null when not set. */
     servings: number | null
   } | null
@@ -145,6 +147,7 @@ function toMealPlanEntry(client: SupabaseClient, house: ActiveHouse, row: any, c
             ? client.storage.from('recipe-images').getPublicUrl(firstImage).data.publicUrl
             : null,
           cookingTimeMinutes: recipe.cooking_time_minutes,
+          reheatTimeMinutes: recipe.reheat_time_minutes ?? null,
           servings: recipe.servings ?? null,
         }
       : null,

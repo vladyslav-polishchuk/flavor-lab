@@ -21,6 +21,8 @@ const props = defineProps<{
   open: boolean
   title: string
   subheading: string
+  /** Short facts under the heading: cooking / warm-up time, estimated cost. */
+  facts?: string[]
   imageUrl: string | null
   recipeId: string
   portions: number
@@ -142,6 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               {{ title }}
             </NuxtLink>
             <p class="text-sm text-slate-500">{{ subheading }}</p>
+            <p v-if="facts?.length" class="mt-0.5 text-xs text-slate-500">{{ facts.join(' · ') }}</p>
           </div>
           <button
             type="button"

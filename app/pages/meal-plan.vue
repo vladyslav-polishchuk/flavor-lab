@@ -30,6 +30,8 @@ interface MealPlanEntry {
     title: string
     imageUrl: string | null
     cookingTimeMinutes: number | null
+    /** How long it takes to warm up as leftovers. */
+    reheatTimeMinutes: number | null
     servings: number | null
   } | null
   ingredient: { id: string; name: string; translations?: NameTranslations; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
@@ -182,9 +184,27 @@ const DAYS_PER_MONTH = 365.25 / 12
 // unplanned snack costs nothing.
 const FALLBACK_PORTION_COST = 30
 
+// Each recipe's estimated cost (the whole batch, from ingredient prices), and
+// the recipes some of whose ingredients have no price yet.
+const recipeCosts = computed(() => new Map(recipes.value.map((r) => [r.id, r.estimatedCost ?? null])))
+const partiallyPriced = computed(() => new Set(recipes.value.filter((r) => r.costIsPartial).map((r) => r.id)))
+
 /** Estimated cost of one entry, or null when it can't be priced. */
-function entryCost(e: MealPlanEntry, recipeCosts: Map<string, number | null>): number | null {
-  return e.recipe ? (recipeCosts.get(e.recipe.id) ?? null) : e.estimatedCost
+function entryCost(e: MealPlanEntry): number | null {
+  return e.recipe ? (recipeCosts.value.get(e.recipe.id) ?? null) : e.estimatedCost
+}
+
+/** A cooked dish's estimated cost for its card, e.g. "zł45" ("zł45+" when partly priced). */
+function dishCostLabel(e: MealPlanEntry): string | null {
+  if (!e.recipe || e.leftoverOf) return null
+  const cost = entryCost(e)
+  if (cost === null) return null
+  return formatAmountCeil(cost) + (partiallyPriced.value.has(e.recipe.id) ? '+' : '')
+}
+
+function dishCostTitle(e: MealPlanEntry): string {
+  const hint = t('mealPlan.batchCost')
+  return e.recipe && partiallyPriced.value.has(e.recipe.id) ? `${hint}\n${t('mealPlan.costPartialHint')}` : hint
 }
 
 // Estimated cost of the visible two weeks, slot by slot: a slot with priced
@@ -192,7 +212,6 @@ function entryCost(e: MealPlanEntry, recipeCosts: Map<string, number | null>): n
 // prices), a dish's full cost counting on the day it is cooked; a slot of
 // leftovers only costs nothing; every other main-meal slot gets the fallback.
 const costSummary = computed(() => {
-  const costById = new Map(recipes.value.map((r) => [r.id, r.estimatedCost]))
   let pricedTotal = 0
   let pricedSlots = 0
   let leftoverSlots = 0
@@ -209,8 +228,8 @@ const costSummary = computed(() => {
           leftovers = true
           continue
         }
-        const cost = entryCost(e, costById)
-        if (cost === null || cost === undefined) {
+        const cost = entryCost(e)
+        if (cost === null) {
           unpricedPortions = Math.max(unpricedPortions, e.batch?.portions ?? 0)
           continue
         }
@@ -446,6 +465,19 @@ function openEntry(entry: MealPlanEntry) {
   dialog.open = true
 }
 
+/** Times and cost shown under the dish dialog's heading. */
+function dishFacts(e: MealPlanEntry): string[] {
+  const facts: string[] = []
+  if (e.leftoverOf) {
+    if (e.recipe?.reheatTimeMinutes) facts.push(`♨️ ${t('mealPlan.warmUpFact', { count: e.recipe.reheatTimeMinutes })}`)
+    return facts
+  }
+  if (e.recipe?.cookingTimeMinutes) facts.push(`🔥 ${t('mealPlan.cookFact', { count: e.recipe.cookingTimeMinutes })}`)
+  const cost = dishCostLabel(e)
+  if (cost) facts.push(`💰 ${t('mealPlan.dishCost', { amount: cost })}`)
+  return facts
+}
+
 const dialogProps = computed(() => {
   const e = dialogEntry.value
   if (!e?.recipe) return null
@@ -453,6 +485,7 @@ const dialogProps = computed(() => {
   return {
     title: e.recipe.title,
     subheading: upperFirst(`${longFmt.value.format(parseIsoDate(e.date)!)} · ${t(`mealPlan.meals.${e.meal}`)}`),
+    facts: dishFacts(e),
     imageUrl: e.recipe.imageUrl,
     recipeId: e.recipe.id,
     portions: e.portions ?? 1,
@@ -524,6 +557,7 @@ const pickerFridge = computed(() => {
       imageUrl: e.recipe!.imageUrl,
       label: slotLabel(e.date, e.meal),
       left: portionsLeft(e),
+      reheatTimeMinutes: e.recipe!.reheatTimeMinutes,
     }))
     .filter((f) => f.left === null || f.left > 0)
 })
@@ -900,7 +934,15 @@ const pickerProducts = computed(() => {
                             : ''
                         }}
                       </span>
+                      <span
+                        v-if="entry.leftoverOf && entry.recipe.reheatTimeMinutes"
+                        class="text-orange-700/80"
+                        :title="t('mealPlan.warmUpTime')"
+                      >
+                        · ⏲ {{ t('recipes.cookingTime', { count: entry.recipe.reheatTimeMinutes }) }}
+                      </span>
                       <span :title="t('mealPlan.whoEats')">· 👤{{ entry.portions }}</span>
+                      <span v-if="dishCostLabel(entry)" :title="dishCostTitle(entry)">· 💰{{ dishCostLabel(entry) }}</span>
                       <template v-if="!entry.leftoverOf && portionsLeft(entry) !== null && portionsLeft(entry) !== 0">
                         <span v-if="portionsLeft(entry)! > 0" class="text-emerald-600">
                           · {{ t('mealPlan.leftShort', { count: portionsLeft(entry) }) }}

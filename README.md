@@ -20,7 +20,9 @@ smart shopping lists, plan your meals and track your home pantry.
   Sunday's chili eaten again on Monday and Tuesday is bought and priced once.
   Each meal is for a number of people (household defaults per meal, weekdays
   vs. the weekend, e.g. lunch alone on weekdays), so the plan shows how many
-  portions of a batch are left and suggests where to eat them
+  portions of a batch are left and suggests where to eat them. Each dish
+  shows its estimated price, and leftovers show how long they take to warm
+  up (set per recipe: 2 min in the microwave or 20 in the oven)
 - Shopping list generator: pick recipes -> aggregate ingredients -> subtract
   what's already in your pantry -> get a clean checklist. Amounts are rounded
   up to whole packs (15 ml of oil -> one 500 ml bottle), and what the pantry

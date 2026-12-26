@@ -86,6 +86,7 @@ create table if not exists public.recipes (
   instructions  text,
   servings      integer,
   cooking_time_minutes integer,
+  reheat_time_minutes  integer check (reheat_time_minutes is null or reheat_time_minutes > 0),
   image_paths   text[] not null default '{}',
   video_url     text check (video_url is null or video_url ~ '^https?://'),
   created_at    timestamptz not null default now()
@@ -97,6 +98,13 @@ create table if not exists public.recipes (
 alter table public.recipes
   add column if not exists video_url text
   check (video_url is null or video_url ~ '^https?://');
+
+-- How long the dish takes to warm up when eaten as leftovers (2 min in the
+-- microwave, 20 in the oven), shown on leftover meals in the meal plan. Added
+-- explicitly for databases created before it existed.
+alter table public.recipes
+  add column if not exists reheat_time_minutes integer
+  check (reheat_time_minutes is null or reheat_time_minutes > 0);
 
 -- Canonical, house-scoped ingredient catalog and single source of truth for
 -- each ingredient a house uses. Every ingredient referenced anywhere (recipes,
