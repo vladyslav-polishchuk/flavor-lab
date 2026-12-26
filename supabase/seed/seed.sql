@@ -417,8 +417,8 @@ begin
   values (
     hid,
     'Курячі серця з картопляним пюре',
-    'Тушковані курячі серця з цибулею у сметанному соусі, подані з картопляним пюре.',
-    E'1. Промийте серця, обріжте жир і судини, великі розріжте навпіл.\n2. Почистіть картоплю й поставте варитися в підсоленій воді на 20–25 хв.\n3. Обсмажте нарізану цибулю на олії 4–5 хв до м''якості, додайте серця й смажте ще 5–7 хв на сильному вогні.\n4. Додайте сметану, 100 мл води, сіль і перець; тушкуйте під кришкою на слабкому вогні 25–30 хв до м''якості.\n5. Зробіть пюре з маслом і гарячим молоком. Подавайте серця із соусом на пюре.',
+    'Тушковані курячі серця з цибулею в соусі з грецьким йогуртом, подані з картопляним пюре та морквою по-корейськи.',
+    E'1. Промийте серця, обріжте жир і судини, великі розріжте навпіл.\n2. Почистіть картоплю й поставте варитися в підсоленій воді на 20–25 хв.\n3. Обсмажте нарізану цибулю на олії 4–5 хв до м''якості, додайте серця й смажте ще 5–7 хв на сильному вогні.\n4. Додайте 100 мл води, сіль і перець; тушкуйте під кришкою на слабкому вогні 25–30 хв до м''якості.\n5. Зніміть з вогню, дайте охолонути 2–3 хв і вмішайте грецький йогурт (на сильному вогні він зсідається).\n6. Зробіть пюре з маслом і гарячим молоком. Подавайте серця із соусом на пюре, з морквою по-корейськи.',
     5,
     50,
     array['56b10742-db56-490f-bda8-931a741575f8/b78dcbc3-aa55-4efb-ab99-2b9f76693472.jpg']
@@ -428,13 +428,14 @@ begin
   insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
     (r_hearts, public.seed_ingredient(hid, 'Курячі серця'), 750, 'g'),
     (r_hearts, public.seed_ingredient(hid, 'Цибуля'), 1, 'pieces'),
-    (r_hearts, public.seed_ingredient(hid, 'Сметана'), 150, 'g'),
+    (r_hearts, public.seed_ingredient(hid, 'Грецький йогурт'), 200, 'g'),
     (r_hearts, public.seed_ingredient(hid, 'Олія'), 30, 'ml'),
-    (r_hearts, public.seed_ingredient(hid, 'Картопля'), 800, 'g'),
-    (r_hearts, public.seed_ingredient(hid, 'Молоко'), 150, 'ml'),
+    (r_hearts, public.seed_ingredient(hid, 'Картопля'), 1200, 'g'),
+    (r_hearts, public.seed_ingredient(hid, 'Молоко'), 200, 'ml'),
     (r_hearts, public.seed_ingredient(hid, 'Вершкове масло'), 40, 'g'),
     (r_hearts, public.seed_ingredient(hid, 'Сіль'), 2, 'tsp'),
-    (r_hearts, public.seed_ingredient(hid, 'Чорний перець'), 0.5, 'tsp');
+    (r_hearts, public.seed_ingredient(hid, 'Чорний перець'), 0.5, 'tsp'),
+    (r_hearts, public.seed_ingredient(hid, 'Морква по-корейськи'), 400, 'g');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -664,6 +665,8 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 13,   price_quantity = 250,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Чорниця');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Болгарський перець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Перець чилі');
+  -- Ready-made, bought chilled in a 400 g tub.
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 6.5,  price_quantity = 400,  price_unit = 'g',      shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Морква по-корейськи');
   -- Whatever fruit is in season (apples, bananas, tangerines…), as one
   -- estimate: about 4 PLN for one person's serving.
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Фруктовий перекус');
@@ -671,7 +674,7 @@ begin
 
   -- Meat & fish
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1.8,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Курячі ніжки');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 20,   price_quantity = 1000, price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Курячі серця');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 14,   price_quantity = 1000, price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Курячі серця');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 15,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Кролячі ніжки');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 15,   price_quantity = 100,  price_unit = 'g',      shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Гуанчіале');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 90,   price_quantity = 1000, price_unit = 'g',      shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Філе лосося');
@@ -786,6 +789,7 @@ begin
       public.seed_ingredient(hid, 'Чорниця'),
       public.seed_ingredient(hid, 'Болгарський перець'),
       public.seed_ingredient(hid, 'Перець чилі'),
+      public.seed_ingredient(hid, 'Морква по-корейськи'),
       public.seed_ingredient(hid, 'Фруктовий перекус')
     );
   update public.ingredients set category = 'meat'
@@ -1058,6 +1062,7 @@ begin
     ('Лимон', 'Lemon', 'Лимон', 'Cytryna'),
     ('Мед', 'Honey', 'Мёд', 'Miód'),
     ('Молоко', 'Milk', 'Молоко', 'Mleko'),
+    ('Морква по-корейськи', 'Korean-style carrot salad', 'Морковь по-корейски', 'Marchewka po koreańsku'),
     ('Морозиво', 'Ice cream', 'Мороженое', 'Lody'),
     ('Моцарела', 'Mozzarella', 'Моцарелла', 'Mozzarella'),
     ('Насіння чіа', 'Chia seeds', 'Семена чиа', 'Nasiona chia'),
