@@ -583,7 +583,7 @@ begin
   values (
     hid,
     'Кебаб Jamra (на винос)',
-    'Кебаб на винос із ресторану Jamra — приблизно 100 PLN на двох.',
+    'Кебаб на винос із ресторану Jamra — приблизно 75 PLN на двох.',
     E'1. Замовте кебаб у Jamra на винос.\n2. Заберіть замовлення й подавайте, поки гаряче.',
     2,
     30,
@@ -628,7 +628,7 @@ begin
     'Йогурт', 'Скір з ягодами', 'Хумус',
     'Фруктовий перекус', 'Горіхи (мікс)',
     'Орегано', 'Пластівці чилі',
-    'Морозиво', 'Чипси', 'Протеїновий батончик', 'Печиво', 'Попкорн', 'Будь-який смаколик',
+    'Морозиво', 'Чипси', 'Печиво', 'Попкорн', 'Будь-який смаколик',
     'Шампунь', 'Гель для душу', 'Дезодорант чоловічий', 'Дезодорант жіночий', 'Фільтр для води',
     'Салат Żabka', 'Кейтеринг: українська кухня (порція)'
   ]) as n;
@@ -665,8 +665,8 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 2.5,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Болгарський перець');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 1,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =   10 where id = public.seed_ingredient(hid, 'Перець чилі');
   -- Whatever fruit is in season (apples, bananas, tangerines…), as one
-  -- estimate: about 3 PLN for one person's serving.
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 3,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Фруктовий перекус');
+  -- estimate: about 4 PLN for one person's serving.
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Фруктовий перекус');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 7,    price_quantity = 100,  price_unit = 'g',      shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Горіхи (мікс)');
 
   -- Meat & fish
@@ -723,7 +723,6 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 8.59, price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 6,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Морозиво');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  120 where id = public.seed_ingredient(hid, 'Чипси');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Протеїновий батончик');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 5,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Печиво');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 4,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =  180 where id = public.seed_ingredient(hid, 'Попкорн');
   -- A placeholder for "some treat, not decided yet": an average treat price,
@@ -738,7 +737,7 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 25,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days = null where id = public.seed_ingredient(hid, 'Фільтр для води');
 
   -- Takeaway & eating out (price per person)
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 50,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    1 where id = public.seed_ingredient(hid, 'Кебаб Jamra (порція)');
+  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 37.5, price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    1 where id = public.seed_ingredient(hid, 'Кебаб Jamra (порція)');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 125,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days = null where id = public.seed_ingredient(hid, 'Ресторан (на 1 особу)');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 12,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Салат Żabka');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 30,   price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    2 where id = public.seed_ingredient(hid, 'Кейтеринг: українська кухня (порція)');
@@ -852,7 +851,6 @@ begin
       public.seed_ingredient(hid, 'Горіхи (мікс)'),
       public.seed_ingredient(hid, 'Шоколад «Кіндер»'),
       public.seed_ingredient(hid, 'Чипси'),
-      public.seed_ingredient(hid, 'Протеїновий батончик'),
       public.seed_ingredient(hid, 'Печиво'),
       public.seed_ingredient(hid, 'Попкорн'),
       public.seed_ingredient(hid, 'Будь-який смаколик')
@@ -881,7 +879,6 @@ begin
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🍎' where id = public.seed_ingredient(hid, 'Фруктовий перекус');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🥛' where id = public.seed_ingredient(hid, 'Йогурт');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '🫐' where id = public.seed_ingredient(hid, 'Скір з ягодами');
-  update public.ingredients set snack_kind = 'snack', serving_quantity = 1,   serving_unit = 'pieces', icon = '💪' where id = public.seed_ingredient(hid, 'Протеїновий батончик');
   update public.ingredients set snack_kind = 'snack', serving_quantity = 100, serving_unit = 'g',      icon = '🥙' where id = public.seed_ingredient(hid, 'Хумус');
   -- Treats
   update public.ingredients set snack_kind = 'treat', serving_quantity = 1,   serving_unit = 'pieces', icon = '🍫' where id = public.seed_ingredient(hid, 'Шоколад «Кіндер»');
@@ -1016,7 +1013,7 @@ begin
       (hid, wk + d * 7 + 3, 'snack', public.seed_ingredient(hid, 'Хумус'),               200, 'g',      0),
       (hid, wk + d * 7 + 4, 'snack', public.seed_ingredient(hid, 'Скір з ягодами'),      2,   'pieces', 0),
       (hid, wk + d * 7 + 5, 'snack', public.seed_ingredient(hid, 'Фруктовий перекус'),   2,   'pieces', 0),
-      (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Протеїновий батончик'), 2,  'pieces', 0);
+      (hid, wk + d * 7 + 6, 'snack', public.seed_ingredient(hid, 'Фруктовий перекус'),   2,   'pieces', 0);
   end loop;
 
   -- Every sample ingredient's name in the app's languages (names above are
@@ -1079,7 +1076,6 @@ begin
     ('Помідори черрі', 'Cherry tomatoes', 'Помидоры черри', 'Pomidorki koktajlowe'),
     ('Попкорн', 'Popcorn', 'Попкорн', 'Popcorn'),
     ('Прованські трави', 'Herbes de Provence', 'Прованские травы', 'Zioła prowansalskie'),
-    ('Протеїновий батончик', 'Protein bar', 'Протеиновый батончик', 'Baton proteinowy'),
     ('Ресторан (на 1 особу)', 'Restaurant (per person)', 'Ресторан (на 1 человека)', 'Restauracja (na osobę)'),
     ('Рис', 'Rice', 'Рис', 'Ryż'),
     ('Рукола', 'Arugula', 'Руккола', 'Rukola'),
