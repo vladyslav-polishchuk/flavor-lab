@@ -15,8 +15,6 @@
     "back": "Back",
     "edit": "Edit",
     "delete": "Delete",
-    "open": "Open",
-    "add": "Add",
     "name": "Name",
     "qty": "Qty",
     "unit": "Unit",
@@ -394,12 +392,8 @@
     "tbsp": "tbsp"
   },
   "prices": {
-    "title": "Ingredient prices",
-    "subtitle": "Typical prices (without sales). Set once and reused across all recipes.",
-    "namePlaceholder": "Eggs",
     "priceLabel": "Price ({currency})",
     "perQty": "per",
-    "empty": "No prices yet. Add ingredient prices to estimate dish costs.",
     "pricePlaceholder": "0.00"
   },
   "house": {

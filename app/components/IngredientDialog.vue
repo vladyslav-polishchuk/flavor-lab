@@ -211,7 +211,7 @@ async function submit() {
       err?.data?.statusMessage ||
       err?.statusMessage ||
       err?.message ||
-      t(isEdit.value ? 'common.somethingWrong' : 'pantry.couldNotAdd')
+      (isEdit.value ? t('common.somethingWrong') : t('pantry.couldNotAdd'))
   } finally {
     saving.value = false
   }

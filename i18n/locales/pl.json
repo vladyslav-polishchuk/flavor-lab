@@ -15,8 +15,6 @@
     "back": "Wstecz",
     "edit": "Edytuj",
     "delete": "Usuń",
-    "open": "Otwórz",
-    "add": "Dodaj",
     "name": "Nazwa",
     "qty": "Ilość",
     "unit": "Jednostka",
@@ -394,12 +392,8 @@
     "tbsp": "łyżka"
   },
   "prices": {
-    "title": "Ceny składników",
-    "subtitle": "Typowe ceny (bez promocji). Ustaw raz i używaj we wszystkich przepisach.",
-    "namePlaceholder": "Jajka",
     "priceLabel": "Cena ({currency})",
     "perQty": "za",
-    "empty": "Brak cen. Dodaj ceny składników, aby szacować koszty dań.",
     "pricePlaceholder": "0.00"
   },
   "house": {

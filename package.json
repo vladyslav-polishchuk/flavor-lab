@@ -9,7 +9,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "prepare": "simple-git-hooks",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 84",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -26,6 +26,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
     "@nuxt/eslint": "^1.17.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
@@ -39,7 +40,11 @@
   "overrides": {
     "tar": "^8.1.12",
     "readdir-glob": "^4.0.0",
-    "koa": "^3.3.1"
+    "koa": "^3.3.1",
+    "@intlify/eslint-plugin-vue-i18n": {
+      "glob": "^14.0.9",
+      "parse5": "^8.1.1"
+    }
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"

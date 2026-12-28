@@ -115,6 +115,15 @@ Open http://localhost:3000.
 - **ESLint** (`eslint.config.mjs`) builds on `@nuxt/eslint`, which knows about
   Vue, TypeScript and Nuxt auto-imports. It checks code quality only; formatting
   is left to Prettier.
+- **Translations** are linted too (`@intlify/eslint-plugin-vue-i18n`): every key
+  used in code must exist, every locale must have the same keys, unused keys
+  are errors, and words in templates must go through `t()` (icons and
+  punctuation are fine). Keys built at runtime, like ``t(`units.${code}`)``,
+  are listed under `ignores` in `no-unused-keys`: add new dynamic prefixes there.
+- **Warning budget:** `npm run lint` fails if there are more than 84 warnings
+  (81 `any`s from the untyped Supabase client and 3 files over 500 lines).
+  When you fix some, lower the number in the `lint` script so it can only go
+  down.
 - A **pre-commit hook** (simple-git-hooks + lint-staged) lints and formats the
   staged files. It is installed by `npm install`.
 - **CI** (`.github/workflows/ci.yml`) runs the format and lint checks on every

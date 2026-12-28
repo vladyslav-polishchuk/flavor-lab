@@ -1,4 +1,5 @@
 // @ts-check
+import vueI18n from '@intlify/eslint-plugin-vue-i18n'
 import prettier from 'eslint-config-prettier/flat'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
@@ -14,6 +15,8 @@ export default withNuxt(
       'prefer-const': 'error',
       'no-var': 'error',
       'object-shorthand': 'error',
+      // Big files hide bugs. A nudge to split them, not a hard rule.
+      'max-lines': ['warn', { max: 500, skipBlankLines: true, skipComments: true }],
     },
   },
   {
@@ -45,5 +48,62 @@ export default withNuxt(
       'vue/prefer-true-attribute-shorthand': 'error',
     },
   },
+  ...i18nConfig(),
   prettier,
 )
+
+// Checks translations against `i18n/locales/*.json`: every key used in code
+// must exist (in every locale), and template text must go through `t()`.
+function i18nConfig() {
+  const [base, json] = vueI18n.configs.recommended
+  const LOCALE_FILES = ['i18n/locales/*.json']
+  return [
+    {
+      ...base,
+      name: 'flavor-lab/i18n/setup',
+      settings: {
+        'vue-i18n': {
+          localeDir: './i18n/locales/*.json',
+          messageSyntaxVersion: '^11.0.0',
+        },
+      },
+    },
+    { ...json, name: 'flavor-lab/i18n/locale-parser', files: LOCALE_FILES },
+    {
+      name: 'flavor-lab/i18n/code',
+      files: ['**/*.ts', '**/*.vue'],
+      rules: {
+        '@intlify/vue-i18n/no-missing-keys': 'error',
+        // Icons, arrows and punctuation (anything without a letter) may stay
+        // in templates; words must be translated.
+        '@intlify/vue-i18n/no-raw-text': ['error', { ignorePattern: '^[^\\p{L}]*$' }],
+        '@intlify/vue-i18n/no-deprecated-tc': 'error',
+        '@intlify/vue-i18n/no-v-html': 'error',
+      },
+    },
+    {
+      name: 'flavor-lab/i18n/locales',
+      files: LOCALE_FILES,
+      rules: {
+        '@intlify/vue-i18n/no-missing-keys-in-other-locales': 'error',
+        '@intlify/vue-i18n/no-duplicate-keys-in-locale': 'error',
+        '@intlify/vue-i18n/no-html-messages': 'error',
+        '@intlify/vue-i18n/valid-message-syntax': 'error',
+        '@intlify/vue-i18n/no-unused-keys': [
+          'error',
+          {
+            extensions: ['.ts', '.vue'],
+            // Keys looked up dynamically, e.g. t(`units.${code}`).
+            ignores: [
+              '/^units\\./',
+              '/^categories\\./',
+              '/^mealPlan\\.meals\\./',
+              '/^pantry\\.(period|duration|snackKinds)\\./',
+              '/^house\\.(weekday|weekend)$/',
+            ],
+          },
+        ],
+      },
+    },
+  ]
+}
