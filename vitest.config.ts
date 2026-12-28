@@ -7,7 +7,6 @@ import { defineConfig } from 'vitest/config'
 // `utils/`, so tests are kept out of those folders.
 export default defineConfig({
   resolve: {
-    // The Nuxt aliases the tested code and the tests use.
     alias: {
       '~~': fileURLToPath(new URL('.', import.meta.url)),
       '#shared': fileURLToPath(new URL('./shared', import.meta.url)),

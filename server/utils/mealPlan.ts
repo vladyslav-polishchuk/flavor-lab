@@ -283,7 +283,6 @@ export async function cookingEntryOf(
   return cookingEntryOf(client, houseId, data.leftover_of)
 }
 
-/** A meal of a batch, placed in the plan. */
 export interface BatchMeal {
   id: string
   date: string
@@ -336,7 +335,6 @@ export function handOverLeftovers(
   })
 }
 
-/** Keep a batch cooked on its earliest meal (see `moveCookingToEarliest`). */
 export async function normalizeBatch(
   client: SupabaseClient,
   houseId: string,
@@ -372,7 +370,6 @@ async function applyHandover(
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 }
 
-/** Before the entries `ids` are deleted: see `handOverLeftovers`. */
 export async function releaseLeftovers(
   client: SupabaseClient,
   houseId: string,

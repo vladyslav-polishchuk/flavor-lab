@@ -2,7 +2,6 @@ import { normalizeMealPortions, type MealPortions } from '#shared/utils/mealPort
 
 export type HouseRole = 'owner' | 'viewer'
 
-/** The house a request works in, and the caller's role there. */
 export interface ActiveHouse {
   id: string
   role: HouseRole
@@ -11,7 +10,6 @@ export interface ActiveHouse {
   mealPortions: MealPortions
 }
 
-/** One of the caller's `house_members` rows, with its house joined. */
 export interface HouseMembership {
   house_id: string
   role: string

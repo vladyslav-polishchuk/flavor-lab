@@ -20,7 +20,6 @@ import { countUnit, planPurchase, round, type Amount } from './purchase'
 // their need grows by the new one and is planned again against current stock,
 // so an item can move from "already at home" to "to buy", never back.
 
-/** One ingredient line of a planned recipe (a `recipe_ingredients` row). */
 export interface RecipeLine {
   recipe_id: string
   ingredient_id: string
@@ -37,7 +36,6 @@ export interface ProductLine {
   week: string
 }
 
-/** What the pantry has of an ingredient and how the product is sold. */
 export interface PantryState {
   stock: Amount | null
   /** null = sold loose, in any amount. */
@@ -54,7 +52,6 @@ export interface ListItemState {
   /** What the planned dishes use; null for unmeasured lines. */
   need_quantity: number | null
   need_unit: string | null
-  /** The recipes the item is for. */
   recipe_ids: string[]
   /** Mondays of the weeks whose planned products the item is for. */
   snack_weeks: string[]
@@ -79,9 +76,7 @@ export interface ShoppingListInput {
 }
 
 export interface ShoppingListPlan {
-  /** Items to add to the list. */
   added: Array<ListItemState & { ingredient_id: string }>
-  /** New state of items already on the list, by item id. */
   updated: Map<string, ListItemState>
 }
 

@@ -41,14 +41,11 @@ describe('convertQuantity', () => {
 
 describe('convertibleCost', () => {
   it('prices an amount from a price for another amount and unit', () => {
-    // 300 g at 10 per 1 kg
     expect(convertibleCost(300, 'g', 10, 1, 'kg')).toBeCloseTo(3)
   })
 
   it('prices amounts without units as counts of pieces', () => {
-    // 3 at 6 per 2
     expect(convertibleCost(3, null, 6, 2, null)).toBeCloseTo(9)
-    // 2 eggs at 3 per 10 pieces
     expect(convertibleCost(2, null, 3, 10, 'pieces')).toBeCloseTo(0.6)
   })
 
