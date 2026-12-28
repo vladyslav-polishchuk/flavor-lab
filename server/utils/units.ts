@@ -4,7 +4,8 @@
 // Conversion uses a single merged scale for everything except `pieces`: grams
 // and millilitres are treated as 1:1 (as implied by the spoon definitions),
 // so any two `measure` units are inter-convertible via their factor. `pieces`
-// lives in its own `count` dimension and only converts to itself.
+// lives in its own `count` dimension and only converts to itself. An amount
+// without a unit ("2 eggs") is a plain count, so it is in `pieces` too.
 
 export const UNIT_CODES = ['g', 'kg', 'ml', 'l', 'pieces', 'tsp', 'tbsp'] as const
 
@@ -28,8 +29,7 @@ const UNIT_META: Record<UnitCode, UnitMeta> = {
 }
 
 function metaFor(unit: string | null | undefined): UnitMeta | null {
-  if (!unit) return null
-  const key = unit.trim() as UnitCode
+  const key = (unit?.trim() || 'pieces') as UnitCode
   return UNIT_META[key] ?? null
 }
 
@@ -37,8 +37,7 @@ function metaFor(unit: string | null | undefined): UnitMeta | null {
  * Convert a quantity from one unit to another on the merged scale. Returns
  * `null` when the quantity is missing/NaN, either unit is unknown, or the units
  * live in different dimensions (e.g. `pieces` vs `g`) and so can't be compared.
- *
- * When both units are absent the quantity is returned unchanged (unitless).
+ * A missing unit is a count of `pieces`.
  */
 export function convertQuantity(
   qty: number | null | undefined,
@@ -50,7 +49,6 @@ export function convertQuantity(
   const fromMeta = metaFor(fromUnit)
   const toMeta = metaFor(toUnit)
 
-  if (!fromMeta && !toMeta) return qty
   if (!fromMeta || !toMeta) return null
   if (fromMeta.dim !== toMeta.dim) return null
   if (toMeta.factor === 0) return null
@@ -61,7 +59,7 @@ export function convertQuantity(
 /**
  * Cost of a recipe line given a catalog price expressed per `priceQty priceUnit`.
  * Returns `null` when the amounts are missing or the two units are not in the
- * same dimension (e.g. `pieces` vs `g`).
+ * same dimension (e.g. `pieces` vs `g`). A missing unit is a count of `pieces`.
  *
  * cost = price * (recipeQty * f(recipeUnit)) / (priceQty * f(priceUnit))
  */
@@ -77,10 +75,6 @@ export function convertibleCost(
   const recipeMeta = metaFor(recipeUnit)
   const priceMeta = metaFor(priceUnit)
 
-  if (!recipeMeta && !priceMeta) {
-    const refQty = priceQty > 0 ? priceQty : 1
-    return price * (recipeQty / refQty)
-  }
   if (!recipeMeta || !priceMeta) return null
   if (recipeMeta.dim !== priceMeta.dim) return null
 

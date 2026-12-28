@@ -1,27 +1,16 @@
 import type { H3Event } from 'h3'
 import { getClient, requireUser } from './db'
-import { normalizeMealPortions, type MealPortions } from '#shared/utils/mealPortions'
+import { pickActiveHouse, type ActiveHouse, type HouseMembership } from './activeHouse'
 
 export const HOUSE_COOKIE = 'flavor-lab-house'
-
-export type HouseRole = 'owner' | 'viewer'
-
-export interface ActiveHouse {
-  id: string
-  role: HouseRole
-  currency: string
-  /** Who usually eats which meal (defaults for new meal-plan entries). */
-  mealPortions: MealPortions
-}
 
 /**
  * Resolve the "active" house for the current request.
  *
  * The client stores the chosen house id in the `flavor-lab-house` cookie (set
- * via `POST /api/houses/active`). We only ever trust it after confirming the
- * caller is actually a member of that house, so a tampered cookie can never
- * grant access to a house the user isn't part of. When the cookie is missing
- * or invalid we fall back to the user's own house, then any membership.
+ * via `POST /api/houses/active`); see `pickActiveHouse` for how it is checked
+ * against the caller's memberships. A user without any house gets their
+ * personal house created here.
  */
 export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
   const user = await requireUser(event)
@@ -36,35 +25,22 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
     throw createError({ statusCode: 500, statusMessage: error.message })
   }
 
-  let rows = memberships ?? []
-
-  if (rows.length === 0) {
-    const { data: hid, error: rpcError } = await client.rpc('ensure_personal_house')
-    if (rpcError) {
-      throw createError({ statusCode: 500, statusMessage: rpcError.message })
-    }
-    rows = [
-      {
-        house_id: hid as string,
-        role: 'owner',
-        houses: { created_by: user.id, currency: 'USD' } as any,
-      },
-    ]
+  const [first, ...rest]: HouseMembership[] = memberships ?? []
+  if (first) {
+    return pickActiveHouse([first, ...rest], {
+      requestedId: getCookie(event, HOUSE_COOKIE),
+      userId: user.id,
+    })
   }
 
-  const requested = getCookie(event, HOUSE_COOKIE)
-
-  const chosen =
-    rows.find((m) => m.house_id === requested) ??
-    rows.find((m: any) => m.houses?.created_by === user.id) ??
-    rows[0]
-
-  return {
-    id: chosen.house_id,
-    role: chosen.role as HouseRole,
-    currency: (chosen as any).houses?.currency ?? 'USD',
-    mealPortions: normalizeMealPortions((chosen as any).houses?.meal_portions),
+  const { data: houseId, error: rpcError } = await client.rpc('ensure_personal_house')
+  if (rpcError) {
+    throw createError({ statusCode: 500, statusMessage: rpcError.message })
   }
+  return pickActiveHouse(
+    [{ house_id: houseId as string, role: 'owner', houses: { created_by: user.id } }],
+    { requestedId: undefined, userId: user.id },
+  )
 }
 
 /**

@@ -21,6 +21,14 @@ export default defineNuxtConfig({
 
   ssr: false,
 
+  nitro: {
+    typescript: {
+      // Unit tests exercise server and shared code, so they are type-checked
+      // (and get editor support) with the server's types and aliases.
+      tsConfig: { include: ['../test/unit/**/*'] },
+    },
+  },
+
   supabase: {
     redirectOptions: {
       login: '/login',

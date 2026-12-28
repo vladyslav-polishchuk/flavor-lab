@@ -9,12 +9,14 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "prepare": "simple-git-hooks",
-    "lint": "eslint . --max-warnings 84",
+    "lint": "eslint . --max-warnings 79",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "nuxt typecheck",
-    "check": "npm run format:check && npm run lint"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run format:check && npm run lint && npm test"
   },
   "dependencies": {
     "@nuxtjs/i18n": "^10.8.0",
@@ -35,6 +37,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "simple-git-hooks": "^2.14.0",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.5"
   },
   "overrides": {

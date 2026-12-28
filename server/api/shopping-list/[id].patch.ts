@@ -1,8 +1,8 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { shoppingItemPatchSchema } from '../../utils/schemas'
-import { convertQuantity } from '../../utils/units'
-import { countUnit, packOf, planPurchase, roundUpToPacks, stockOf } from '../../utils/purchase'
+import { buyAnyway, countUnit, packOf, stockOf } from '../../utils/purchase'
+import { addToStock, takeFromStock, type StockLevel } from '../../utils/stock'
 import { cleanTranslations } from '../../utils/translations'
 
 /**
@@ -94,22 +94,11 @@ async function buyCovered(
     if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
   }
 
-  const pack = packOf(ing)
-  const stock = outOfStock ? null : stockOf(ing)
   const need =
     item.need_quantity === null
       ? null
       : { quantity: Number(item.need_quantity), unit: countUnit(item.need_unit) }
-  const plan = need ? planPurchase(need, stock, pack) : null
-
-  let amount: { quantity: number | null; unit: string | null }
-  if (plan && !plan.covered) amount = plan
-  // Stock still covers it (or nothing is measured): one pack, or the need
-  // itself for a loose product.
-  else if (pack) amount = pack
-  else if (need) amount = roundUpToPacks(need, null)
-  else amount = { quantity: null, unit: null }
-
+  const amount = buyAnyway(need, outOfStock ? null : stockOf(ing), packOf(ing))
   return { covered: false, quantity: amount.quantity, unit: amount.unit }
 }
 
@@ -138,15 +127,13 @@ async function syncStock(
     const ingredient = await loadIngredientStock(client, houseId, item.ingredient_id)
     if (!ingredient) return
 
-    const nextUnit = ingredient.stock_unit ?? item.unit ?? null
-    const added = convertQuantity(qty, item.unit, nextUnit)
+    const next = addToStock(ingredient, { quantity: qty, unit: item.unit })
     // Incompatible units: still mark bought, but leave stock untouched.
-    if (added === null) return
+    if (!next) return
 
-    const nextQty = Number(ingredient.stock_quantity ?? 0) + added
     const { error } = await client
       .from('ingredients')
-      .update({ stock_quantity: nextQty, stock_unit: nextUnit })
+      .update({ stock_quantity: next.quantity, stock_unit: next.unit })
       .eq('id', item.ingredient_id)
       .eq('house_id', houseId)
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
@@ -159,12 +146,11 @@ async function syncStock(
 
     const ingredient = await loadIngredientStock(client, houseId, item.ingredient_id)
     if (ingredient) {
-      const removed = convertQuantity(item.stock_applied, item.unit, ingredient.stock_unit)
-      if (removed !== null) {
-        const nextQty = Math.max(0, Number(ingredient.stock_quantity ?? 0) - removed)
+      const next = takeFromStock(ingredient, { quantity: item.stock_applied, unit: item.unit })
+      if (next) {
         const { error } = await client
           .from('ingredients')
-          .update({ stock_quantity: nextQty })
+          .update({ stock_quantity: next.quantity })
           .eq('id', item.ingredient_id)
           .eq('house_id', houseId)
         if (error) throw createError({ statusCode: 500, statusMessage: error.message })
@@ -178,13 +164,13 @@ async function loadIngredientStock(
   client: Awaited<ReturnType<typeof getClient>>,
   houseId: string,
   ingredientId: string,
-): Promise<{ stock_quantity: number | null; stock_unit: string | null } | null> {
+): Promise<StockLevel | null> {
   const { data, error } = await client
     .from('ingredients')
     .select('stock_quantity, stock_unit')
     .eq('id', ingredientId)
     .eq('house_id', houseId)
-    .maybeSingle()
+    .maybeSingle<{ stock_quantity: number | null; stock_unit: string | null }>()
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  return data ?? null
+  return data ? { quantity: Number(data.stock_quantity ?? 0), unit: data.stock_unit } : null
 }

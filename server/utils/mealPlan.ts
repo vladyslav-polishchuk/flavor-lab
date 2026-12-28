@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { compareSlots, defaultPortions } from '#shared/utils/mealPortions'
 import { CYCLE_DAYS, fromCycleDate, toCycleDate } from '#shared/utils/mealCycle'
-import type { ActiveHouse } from './house'
+import type { ActiveHouse } from './activeHouse'
 import { convertibleCost } from './units'
 import { cleanTranslations } from './translations'
 import type { NameTranslations } from '#shared/utils/locales'
@@ -160,7 +160,10 @@ export async function readMealPlanEntry(
  * An entry (stored on its cycle day) as it shows on the real day `date`. Its
  * cooking moves along, so a leftover still points at the day before it.
  */
-export function onDay(entry: MealPlanEntry, date: string): MealPlanEntry {
+export function onDay<T extends Pick<MealPlanEntry, 'date' | 'leftoverOf'>>(
+  entry: T,
+  date: string,
+): T {
   const offset = daysBetween(entry.date, date)
   return {
     ...entry,
@@ -280,11 +283,60 @@ export async function cookingEntryOf(
   return cookingEntryOf(client, houseId, data.leftover_of)
 }
 
+/** A meal of a batch, placed in the plan. */
+export interface BatchMeal {
+  id: string
+  date: string
+  meal: string
+  position?: number
+}
+
+/** A batch re-pointed at a new cooking: `cookId` is cooked, `leftoverIds` eat from it. */
+export interface BatchHandover {
+  cookId: string
+  leftoverIds: string[]
+}
+
 /**
- * Keep a batch's cooking on its earliest meal: when a leftover was moved (or
- * added) before the cooking, it becomes the cooking and every other meal of
- * the batch points at it.
+ * A batch is cooked on its earliest meal: when a leftover sits before the
+ * cooking (moved or added there), it becomes the cooking and every other meal
+ * of the batch is its leftovers. `meals` are the cooking `cookId` and its
+ * leftovers; null when the cooking already comes first. The current cooking
+ * wins ties (same slot), so nothing flips needlessly.
  */
+export function moveCookingToEarliest(meals: BatchMeal[], cookId: string): BatchHandover | null {
+  if (meals.length < 2) return null
+  const first = [...meals].sort(
+    (a, b) => compareSlots(a, b) || (a.id === cookId ? -1 : b.id === cookId ? 1 : 0),
+  )[0]!
+  if (first.id === cookId) return null
+  return { cookId: first.id, leftoverIds: meals.map((m) => m.id).filter((id) => id !== first.id) }
+}
+
+/**
+ * When the entries `deleting` go, the leftovers of a cooking among them that
+ * stay keep their meals: the earliest of them becomes the cooking ("cook it on
+ * Monday instead"), so no meal silently loses its dish.
+ */
+export function handOverLeftovers(
+  deleting: readonly string[],
+  leftovers: ReadonlyArray<BatchMeal & { leftover_of: string | null }>,
+): BatchHandover[] {
+  const gone = new Set(deleting)
+  const byCooking = new Map<string, BatchMeal[]>()
+  for (const meal of leftovers) {
+    if (!meal.leftover_of || !gone.has(meal.leftover_of) || gone.has(meal.id)) continue
+    const list = byCooking.get(meal.leftover_of) ?? []
+    list.push(meal)
+    byCooking.set(meal.leftover_of, list)
+  }
+  return [...byCooking.values()].map((meals) => {
+    const [cook, ...rest] = [...meals].sort(compareSlots)
+    return { cookId: cook!.id, leftoverIds: rest.map((m) => m.id) }
+  })
+}
+
+/** Keep a batch cooked on its earliest meal (see `moveCookingToEarliest`). */
 export async function normalizeBatch(
   client: SupabaseClient,
   houseId: string,
@@ -292,79 +344,49 @@ export async function normalizeBatch(
 ): Promise<void> {
   const { data, error } = await client
     .from('meal_plan_entries')
-    .select('id, date, meal, position, leftover_of')
+    .select('id, date, meal, position')
     .eq('house_id', houseId)
     .or(`id.eq.${cookId},leftover_of.eq.${cookId}`)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  const meals = data ?? []
-  if (meals.length < 2) return
-  // The current cooking wins ties (same slot), so nothing flips needlessly.
-  const first = [...meals].sort(
-    (a, b) => compareSlots(a, b) || (a.id === cookId ? -1 : b.id === cookId ? 1 : 0),
-  )[0]!
-  if (first.id === cookId) return
-  await promote(
-    client,
-    houseId,
-    first.id,
-    meals.map((m) => m.id).filter((id) => id !== first.id),
-  )
+  const handover = moveCookingToEarliest(data ?? [], cookId)
+  if (handover) await applyHandover(client, houseId, handover)
 }
 
-async function promote(
+async function applyHandover(
   client: SupabaseClient,
   houseId: string,
-  newCookId: string,
-  others: string[],
+  { cookId, leftoverIds }: BatchHandover,
 ) {
   const { error: cookErr } = await client
     .from('meal_plan_entries')
     .update({ leftover_of: null })
-    .eq('id', newCookId)
+    .eq('id', cookId)
     .eq('house_id', houseId)
   if (cookErr) throw createError({ statusCode: 500, statusMessage: cookErr.message })
-  if (!others.length) return
+  if (!leftoverIds.length) return
   const { error } = await client
     .from('meal_plan_entries')
-    .update({ leftover_of: newCookId })
+    .update({ leftover_of: cookId })
     .eq('house_id', houseId)
-    .in('id', others)
+    .in('id', leftoverIds)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 }
 
-/**
- * Before the entries `ids` are deleted: leftovers of a cooking among them
- * that stay in the plan keep their meals, the earliest of them becoming the
- * cooking ("cook it on Monday instead"), so no meal silently loses its dish.
- */
+/** Before the entries `ids` are deleted: see `handOverLeftovers`. */
 export async function releaseLeftovers(
   client: SupabaseClient,
   houseId: string,
   ids: string[],
 ): Promise<void> {
   if (!ids.length) return
-  const deleting = new Set(ids)
   const { data, error } = await client
     .from('meal_plan_entries')
     .select('id, date, meal, position, leftover_of')
     .eq('house_id', houseId)
     .in('leftover_of', ids)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  const bySource = new Map<string, typeof data>()
-  for (const r of data ?? []) {
-    if (deleting.has(r.id)) continue
-    const list = bySource.get(r.leftover_of!) ?? []
-    list.push(r)
-    bySource.set(r.leftover_of!, list)
-  }
-  for (const list of bySource.values()) {
-    list.sort(compareSlots)
-    await promote(
-      client,
-      houseId,
-      list[0]!.id,
-      list.slice(1).map((r) => r.id),
-    )
+  for (const handover of handOverLeftovers(ids, data ?? [])) {
+    await applyHandover(client, houseId, handover)
   }
 }
 

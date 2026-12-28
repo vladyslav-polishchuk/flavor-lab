@@ -120,17 +120,17 @@ Open http://localhost:3000.
   are errors, and words in templates must go through `t()` (icons and
   punctuation are fine). Keys built at runtime, like ``t(`units.${code}`)``,
   are listed under `ignores` in `no-unused-keys`: add new dynamic prefixes there.
-- **Warning budget:** `npm run lint` fails if there are more than 84 warnings
-  (81 `any`s from the untyped Supabase client and 3 files over 500 lines).
+- **Warning budget:** `npm run lint` fails if there are more than 79 warnings
+  (77 `any`s from the untyped Supabase client and 2 files over 500 lines).
   When you fix some, lower the number in the `lint` script so it can only go
   down.
 - A **pre-commit hook** (simple-git-hooks + lint-staged) lints and formats the
   staged files. It is installed by `npm install`.
-- **CI** (`.github/workflows/ci.yml`) runs the format and lint checks on every
-  push to `main` and on pull requests.
+- **CI** (`.github/workflows/ci.yml`) runs the format and lint checks and the
+  unit tests on every push to `main` and on pull requests.
 
 ```bash
-npm run check         # format check + lint, the same as CI
+npm run check         # format check + lint + unit tests, the same as CI
 npm run lint:fix      # auto-fix lint problems
 npm run format        # format all files
 npm run typecheck     # vue-tsc; not in CI yet (see below)
@@ -140,6 +140,45 @@ npm run typecheck     # vue-tsc; not in CI yet (see below)
 generated `Database` types, so query results are typed as `never`. Generate
 them with `supabase gen types typescript` into `app/types/database.types.ts` to
 fix most of them, then add the typecheck to `check` and CI.
+
+## Testing
+
+Unit tests use [Vitest](https://vitest.dev) and cover the domain rules the
+features are built on: unit conversion and pricing, what to buy (packs, pantry
+stock, "running low"), shopping-list generation, pantry stock changes, the
+repeating two-week menu, meal portions and leftover batches, choosing the
+active house, and request validation.
+
+```bash
+npm test              # run once
+npm run test:watch    # re-run on change
+```
+
+How the tests are built:
+
+- **Logic first, I/O around it.** Rules live in plain functions in
+  `server/utils/` and `shared/utils/` that take data and return data, e.g.
+  `planShoppingList` (what goes on the list) or `pickActiveHouse` (which house a
+  request works in). Route handlers load the inputs from Supabase, call them,
+  and store the result. The tests therefore need no database, no mocks and no
+  running Nuxt. Keep new rules this way: if something can only be tested by
+  mocking Supabase, pull its logic out into a function first.
+- **Where they live:** `test/unit/`, mirroring the source tree
+  (`test/unit/server/utils/purchase.test.ts` tests `server/utils/purchase.ts`).
+  Not next to the source, because Nuxt and Nitro auto-import everything in
+  `utils/`. Files end in `.test.ts`. Import the code under test through the
+  Nuxt aliases (`~~/server/...`, `#shared/...`), and `describe`/`it`/`expect`
+  from `vitest`: there are no globals.
+- **Names say what the app does** ("buys the shortfall after stock in whole
+  packs"), so a failing test reads as a broken rule. Assert on the result,
+  not on how it was computed.
+- **Types:** test files are type-checked with the server's types (see
+  `nitro.typescript` in `nuxt.config.ts`), so the editor knows the aliases.
+
+Components and composables that need a running Nuxt (`useI18n`, `useFetch`)
+are not covered yet. When they are, add
+[`@nuxt/test-utils`](https://nuxt.com/docs/getting-started/testing) as a second
+Vitest project for `test/nuxt/`; the unit tests stay as they are.
 
 ## Test / demo accounts
 
@@ -176,7 +215,9 @@ app/                 Vue SPA (pages, components, layouts)
   layouts/           App shell with navigation
 server/
   api/               Nitro endpoints (recipes, ingredients, meal-plan, shopping-list, houses)
-  utils/             Auth helpers, DB helpers, Zod schemas
+  utils/             Domain rules, auth helpers, DB helpers, Zod schemas
+shared/utils/        Rules used by both the app and the server (meal cycle, portions)
+test/unit/           Vitest unit tests, mirroring the source tree
 supabase/
   migrations/        SQL schema + RLS policies
 ```

@@ -99,3 +99,21 @@ export function isRunningLow(need: Amount, stock: Amount | null, pack: Amount | 
   const threshold = packInNeedUnit !== null ? packInNeedUnit * LOW_STOCK_PACK_SHARE : need.quantity
   return round(leftover) < round(threshold)
 }
+
+/**
+ * What to buy for an "already at home" item the user wants anyway ("running
+ * low, get another bottle"): the shortfall against current stock in whole
+ * packs; when stock still covers the need, one pack (or, for a loose product,
+ * the need itself). Unmeasured when there is neither a need nor a pack.
+ */
+export function buyAnyway(
+  need: Amount | null,
+  stock: Amount | null,
+  pack: Amount | null,
+): { quantity: number | null; unit: string | null } {
+  const plan = need ? planPurchase(need, stock, pack) : null
+  if (plan && !plan.covered) return { quantity: plan.quantity, unit: plan.unit }
+  if (pack) return pack
+  if (need) return roundUpToPacks(need, null)
+  return { quantity: null, unit: null }
+}

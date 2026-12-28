@@ -1,7 +1,7 @@
 import { getClient, requireUser } from '../../../utils/db'
 import { requireOwnerHouse } from '../../../utils/house'
 import { cookCounts } from '../../../utils/cooking'
-import { convertQuantity } from '../../../utils/units'
+import { takeFromStock } from '../../../utils/stock'
 
 /**
  * Stock is clamped at 0 for shortfalls and lines whose units are incompatible
@@ -49,13 +49,15 @@ export default defineEventHandler(async (event) => {
     if (selectErr) throw createError({ statusCode: 500, statusMessage: selectErr.message })
     if (!existing) continue
 
-    const needed = convertQuantity(line.quantity, line.unit, existing.stock_unit)
-    if (needed === null) continue
+    const next = takeFromStock(
+      { quantity: Number(existing.stock_quantity ?? 0), unit: existing.stock_unit ?? null },
+      { quantity: line.quantity, unit: line.unit },
+    )
+    if (!next) continue
 
-    const nextQty = Math.max(0, Number(existing.stock_quantity ?? 0) - needed)
     const { error: updateErr } = await client
       .from('ingredients')
-      .update({ stock_quantity: nextQty })
+      .update({ stock_quantity: next.quantity })
       .eq('id', line.ingredient_id)
       .eq('house_id', house.id)
     if (updateErr) throw createError({ statusCode: 500, statusMessage: updateErr.message })
