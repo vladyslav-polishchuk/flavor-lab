@@ -76,7 +76,7 @@ async function accept() {
         <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
         <div v-if="user" class="flex flex-col gap-2">
-          <button class="btn-primary" :disabled="joining" @click="accept">
+          <button class="btn-primary" :disabled="joining" :aria-busy="joining" @click="accept">
             {{ joining ? t('invite.joining') : t('invite.join', { house: preview.houseName }) }}
           </button>
           <NuxtLink to="/" class="btn-secondary">{{ t('common.cancel') }}</NuxtLink>

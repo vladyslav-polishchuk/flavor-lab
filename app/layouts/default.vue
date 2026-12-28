@@ -2,6 +2,7 @@
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 const route = useRoute()
+const router = useRouter()
 const { t, locale, locales, setLocale } = useI18n()
 
 const nav = computed(() => [
@@ -12,10 +13,33 @@ const nav = computed(() => [
   { to: '/shopping-list', label: t('nav.shoppingList') },
 ])
 
-const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+// `route` only changes once the next page has loaded its code and data, so the
+// tapped item is tracked from the click on to light it up straight away.
+const pendingPath = ref<string | null>(null)
+onBeforeUnmount(
+  router.beforeEach((to) => {
+    pendingPath.value = to.path
+  }),
+)
+onBeforeUnmount(
+  router.afterEach((_to, _from, failure) => {
+    if (failure) pendingPath.value = null
+  }),
+)
+watch(
+  () => route.path,
+  () => (pendingPath.value = null),
+)
+const targetPath = computed(() => pendingPath.value ?? route.path)
+const navigating = computed(() => targetPath.value !== route.path)
+
+const isActive = (to: string) =>
+  to === '/' ? targetPath.value === '/' : targetPath.value.startsWith(to)
+const isLoading = (to: string) => navigating.value && isActive(to)
 
 const { houses, activeHouseId } = useHouse()
 const switching = ref(false)
+useProgressWhile(switching)
 
 async function onSwitchHouse(event: Event) {
   const id = (event.target as HTMLSelectElement).value
@@ -94,11 +118,12 @@ onBeforeUnmount(() => {
             :key="item.to"
             :to="item.to"
             class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
-            :class="
+            :class="[
               isActive(item.to)
                 ? 'bg-emerald-50 text-emerald-700'
-                : 'text-slate-600 hover:bg-slate-100'
-            "
+                : 'text-slate-600 hover:bg-slate-100',
+              { 'animate-pulse': isLoading(item.to) },
+            ]"
           >
             {{ item.label }}
           </NuxtLink>
@@ -202,11 +227,12 @@ onBeforeUnmount(() => {
           :key="item.to"
           :to="item.to"
           class="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition"
-          :class="
+          :class="[
             isActive(item.to)
               ? 'bg-emerald-50 text-emerald-700'
-              : 'text-slate-600 hover:bg-slate-100'
-          "
+              : 'text-slate-600 hover:bg-slate-100',
+            { 'animate-pulse': isLoading(item.to) },
+          ]"
         >
           {{ item.label }}
         </NuxtLink>

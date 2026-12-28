@@ -341,6 +341,7 @@ function onSubmit() {
             type="button"
             class="btn-secondary"
             :disabled="uploading || images.length >= MAX_IMAGES"
+            :aria-busy="uploading"
             @click="imageInput?.click()"
           >
             {{ uploading ? t('recipeForm.uploading') : t('recipeForm.addImage') }}
@@ -489,7 +490,12 @@ function onSubmit() {
 
     <div class="flex justify-end gap-2">
       <slot name="actions" />
-      <button type="submit" class="btn-primary" :disabled="saving || !title.trim()">
+      <button
+        type="submit"
+        class="btn-primary"
+        :disabled="saving || !title.trim()"
+        :aria-busy="saving"
+      >
         {{ saving ? t('common.saving') : (submitLabel ?? t('recipeForm.saveRecipe')) }}
       </button>
     </div>

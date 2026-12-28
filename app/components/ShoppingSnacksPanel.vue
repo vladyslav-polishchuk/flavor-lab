@@ -327,7 +327,9 @@ async function add() {
       </label>
     </fieldset>
 
-    <p v-if="pending" class="text-sm text-slate-500">{{ t('common.loading') }}</p>
+    <p v-if="pending" class="flex items-center gap-2 text-sm text-slate-500">
+      <span class="spinner" aria-hidden="true" />{{ t('common.loading') }}
+    </p>
     <p v-else-if="loadError" class="text-sm text-red-600">{{ t('common.somethingWrong') }}</p>
 
     <!-- Nothing planned: point straight at that week in the meal plan. -->
@@ -443,6 +445,7 @@ async function add() {
         type="button"
         class="btn-primary w-full sm:w-auto"
         :disabled="adding || selected.size === 0"
+        :aria-busy="adding"
         @click="add"
       >
         <template v-if="adding">{{ t('shoppingList.generating') }}</template>

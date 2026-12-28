@@ -12,7 +12,7 @@ body {
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
   .btn-primary {
     @apply btn bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500;
@@ -36,6 +36,24 @@ body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
     background-position: right 0.625rem center;
     background-size: 1.25rem 1.25rem;
+  }
+  .spinner {
+    @apply inline-block h-[1em] w-[1em] shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent align-[-0.125em];
+  }
+  /* A button running its action: `:aria-busy` puts a spinner in front of its
+     label, and it stays legible even though it is also disabled. */
+  button[aria-busy='true'] {
+    @apply cursor-wait;
+  }
+  button[aria-busy='true']:disabled {
+    @apply cursor-wait opacity-75;
+  }
+  button[aria-busy='true']::before {
+    content: '';
+    @apply spinner mr-2;
+  }
+  .btn[aria-busy='true']::before {
+    @apply mr-0;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;

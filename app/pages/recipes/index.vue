@@ -14,7 +14,9 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
       }}</NuxtLink>
     </div>
 
-    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
+    <p v-if="pending" class="flex items-center gap-2 text-slate-500">
+      <span class="spinner" aria-hidden="true" />{{ t('common.loading') }}
+    </p>
 
     <div v-else-if="recipes.length === 0" class="card text-center text-slate-500">
       <div class="text-4xl">📖</div>

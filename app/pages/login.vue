@@ -69,9 +69,10 @@ async function signInWithGoogle() {
         type="button"
         class="btn-secondary w-full"
         :disabled="googleLoading || loading"
+        :aria-busy="googleLoading"
         @click="signInWithGoogle"
       >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+        <svg v-if="!googleLoading" class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z"
@@ -126,7 +127,12 @@ async function signInWithGoogle() {
 
         <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
-        <button type="submit" class="btn-primary w-full" :disabled="loading || googleLoading">
+        <button
+          type="submit"
+          class="btn-primary w-full"
+          :disabled="loading || googleLoading"
+          :aria-busy="loading"
+        >
           {{ loading ? t('login.signingIn') : t('login.signIn') }}
         </button>
 

@@ -529,7 +529,7 @@ const heading = computed(() =>
           <button type="button" class="btn-secondary" @click="emit('close')">
             {{ t('common.cancel') }}
           </button>
-          <button type="submit" class="btn-primary" :disabled="!canSubmit">
+          <button type="submit" class="btn-primary" :disabled="!canSubmit" :aria-busy="saving">
             {{ saving ? t('common.saving') : isEdit ? t('pantry.save') : t('pantry.create') }}
           </button>
         </div>

@@ -330,10 +330,21 @@ async function remove(id: string) {
   }
 }
 
+const clearing = ref(false)
+
 async function removeAll() {
   if (!confirm(t('shoppingList.confirmDeleteAll'))) return
-  await $fetch('/api/shopping-list', { method: 'DELETE' })
-  await refresh()
+  errorMsg.value = ''
+  clearing.value = true
+  try {
+    await $fetch('/api/shopping-list', { method: 'DELETE' })
+    await refresh()
+  } catch (err) {
+    const { statusMessage, message } = err as { statusMessage?: string; message?: string }
+    errorMsg.value = statusMessage || message || t('common.somethingWrong')
+  } finally {
+    clearing.value = false
+  }
 }
 </script>
 
@@ -397,8 +408,13 @@ async function removeAll() {
         <label class="sr-only" for="item-unit">{{ t('common.unit') }}</label>
         <UnitInput v-model="newItem.unit" input-id="item-unit" />
       </div>
-      <button type="submit" class="btn-primary h-full" :disabled="adding || !newItem.name.trim()">
-        <span class="text-lg leading-none sm:hidden" aria-hidden="true">＋</span>
+      <button
+        type="submit"
+        class="btn-primary h-full"
+        :disabled="adding || !newItem.name.trim()"
+        :aria-busy="adding"
+      >
+        <span v-if="!adding" class="text-lg leading-none sm:hidden" aria-hidden="true">＋</span>
         <span class="sr-only sm:not-sr-only">{{ t('shoppingList.addToList') }}</span>
       </button>
     </form>
@@ -407,7 +423,9 @@ async function removeAll() {
       {{ errorMsg }}
     </p>
 
-    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
+    <p v-if="pending" class="flex items-center gap-2 text-slate-500">
+      <span class="spinner" aria-hidden="true" />{{ t('common.loading') }}
+    </p>
 
     <div v-else-if="list.length === 0" class="card text-center text-slate-500">
       <div class="text-4xl">🛒</div>
@@ -700,7 +718,9 @@ async function removeAll() {
         <p class="text-xs text-slate-400">{{ t('shoppingList.addedToStockHint') }}</p>
         <button
           type="button"
-          class="text-sm font-medium text-red-600 hover:underline"
+          class="text-sm font-medium text-red-600 hover:underline disabled:opacity-50"
+          :disabled="clearing"
+          :aria-busy="clearing"
           @click="removeAll"
         >
           {{ t('shoppingList.deleteAll') }}
@@ -860,6 +880,7 @@ async function removeAll() {
           class="w-full sm:w-auto"
           :class="hasRecipeItems && mode === 'replace' ? 'btn-danger' : 'btn-primary'"
           :disabled="generating || selected.length === 0"
+          :aria-busy="generating"
           @click="generate"
         >
           <template v-if="generating">{{ t('shoppingList.generating') }}</template>

@@ -157,6 +157,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               {{ facts.join(' · ') }}
             </p>
           </div>
+          <span v-if="busy" class="spinner mt-1 text-emerald-600" role="status">
+            <span class="sr-only">{{ t('common.saving') }}</span>
+          </span>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
@@ -168,7 +171,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <div
-          class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4"
+          class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 transition-opacity"
           :class="{ 'pointer-events-none opacity-60': busy }"
         >
           <div class="space-y-2">

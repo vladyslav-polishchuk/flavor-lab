@@ -18,6 +18,13 @@ defineProps<{
 const emit = defineEmits<{ buy: []; out: [] }>()
 
 const { t } = useI18n()
+
+const pressed = ref<'buy' | 'out'>('buy')
+function press(action: 'buy' | 'out') {
+  pressed.value = action
+  if (action === 'buy') emit('buy')
+  else emit('out')
+}
 </script>
 
 <template>
@@ -44,7 +51,8 @@ const { t } = useI18n()
         :title="t('shoppingList.outOfItHint')"
         :aria-label="`${t('shoppingList.outOfIt')}: ${name}`"
         :disabled="busy"
-        @click="emit('out')"
+        :aria-busy="busy && pressed === 'out'"
+        @click="press('out')"
       >
         {{ t('shoppingList.outOfIt') }}
       </button>
@@ -54,7 +62,8 @@ const { t } = useI18n()
         :class="tone === 'low' ? 'text-amber-800 ring-amber-300 hover:bg-amber-50' : ''"
         :aria-label="`${t('shoppingList.addToList')}: ${name} ${buyLabel}`"
         :disabled="busy"
-        @click="emit('buy')"
+        :aria-busy="busy && pressed === 'buy'"
+        @click="press('buy')"
       >
         {{ buyLabel }}
       </button>

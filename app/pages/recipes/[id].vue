@@ -68,10 +68,20 @@ const initial = computed(() => ({
   })),
 }))
 
+const deleting = ref(false)
+
 async function remove() {
   if (!confirm(t('recipes.confirmDelete'))) return
-  await $fetch(`/api/recipes/${id}`, { method: 'DELETE' })
-  await navigateTo('/recipes')
+  errorMsg.value = ''
+  deleting.value = true
+  try {
+    await $fetch(`/api/recipes/${id}`, { method: 'DELETE' })
+    await navigateTo('/recipes')
+  } catch (err) {
+    const { statusMessage, message } = err as { statusMessage?: string; message?: string }
+    errorMsg.value = statusMessage || message || t('common.somethingWrong')
+    deleting.value = false
+  }
 }
 
 async function save(payload: any) {
@@ -98,7 +108,9 @@ async function save(payload: any) {
       </h1>
     </div>
 
-    <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
+    <p v-if="pending" class="flex items-center gap-2 text-slate-500">
+      <span class="spinner" aria-hidden="true" />{{ t('common.loading') }}
+    </p>
     <p v-else-if="error" class="text-red-600">{{ t('recipeDetail.notFound') }}</p>
 
     <template v-else-if="recipe">
@@ -247,10 +259,12 @@ async function save(payload: any) {
         <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
         <div v-if="canEdit" class="flex flex-wrap justify-end gap-2">
-          <button class="btn-danger" @click="remove">{{ t('common.delete') }}</button>
+          <button class="btn-danger" :disabled="deleting" :aria-busy="deleting" @click="remove">
+            {{ t('common.delete') }}
+          </button>
           <button class="btn-secondary" @click="editing = true">{{ t('common.edit') }}</button>
-          <button class="btn-primary" :disabled="cooking" @click="markCooked">
-            {{ cooking ? t('common.loading') : t('recipeDetail.markCooked') }}
+          <button class="btn-primary" :disabled="cooking" :aria-busy="cooking" @click="markCooked">
+            {{ t('recipeDetail.markCooked') }}
           </button>
         </div>
       </div>

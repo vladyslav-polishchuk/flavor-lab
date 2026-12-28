@@ -51,6 +51,8 @@ const props = defineProps<{
   productsEmptyHint?: string
   /** Dishes cooked shortly before this slot, offered as leftovers. */
   fridge?: FridgeDish[]
+  /** A pick is being saved: choices are locked until it is done. */
+  busy?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -113,6 +115,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <h2 class="font-semibold text-slate-900">{{ heading }}</h2>
             <p v-if="subheading" class="text-sm text-slate-500">{{ subheading }}</p>
           </div>
+          <span v-if="busy" class="spinner ml-auto mt-1 text-emerald-600" role="status">
+            <span class="sr-only">{{ t('common.saving') }}</span>
+          </span>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
@@ -125,7 +130,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
         <div
           v-if="products"
-          class="max-h-[40vh] space-y-3 overflow-y-auto border-b border-slate-100 px-5 py-4"
+          class="max-h-[40vh] space-y-3 overflow-y-auto border-b border-slate-100 px-5 py-4 transition-opacity"
+          :class="{ 'pointer-events-none opacity-60': busy }"
         >
           <template v-for="group in products" :key="group.title">
             <div v-if="group.items.length">
@@ -167,7 +173,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </p>
         </div>
 
-        <div v-if="fridge?.length" class="space-y-1.5 border-b border-slate-100 px-5 py-3">
+        <div
+          v-if="fridge?.length"
+          class="space-y-1.5 border-b border-slate-100 px-5 py-3 transition-opacity"
+          :class="{ 'pointer-events-none opacity-60': busy }"
+        >
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
             ♨️ {{ t('mealPlan.inTheFridge') }}
           </p>
@@ -214,11 +224,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             type="search"
             class="input"
             :placeholder="t('mealPlan.searchRecipes')"
+            :disabled="busy"
             @keydown.enter.prevent="pickFirst"
           />
         </div>
 
-        <ul class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3">
+        <ul
+          class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3 transition-opacity"
+          :class="{ 'pointer-events-none opacity-60': busy }"
+        >
           <li v-for="r in filtered" :key="r.id">
             <button
               type="button"

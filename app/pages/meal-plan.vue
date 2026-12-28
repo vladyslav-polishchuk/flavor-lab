@@ -101,7 +101,7 @@ const { data: ingredients } = await useFetch<PantryIngredient[]>('/api/ingredien
 })
 
 const errorMsg = ref('')
-const busy = ref(false)
+const periodAction = ref<'shopping' | 'clear' | null>(null)
 
 function fail(err: any) {
   errorMsg.value =
@@ -325,7 +325,7 @@ function sameDish(e: MealPlanEntry): NewDish {
 
 // --- Adding / removing ------------------------------------------------------
 
-const picker = reactive({ open: false, date: today, meal: 'breakfast' as Meal })
+const picker = reactive({ open: false, busy: false, date: today, meal: 'breakfast' as Meal })
 
 function openPicker(date: string, meal: Meal) {
   errorMsg.value = ''
@@ -355,6 +355,8 @@ async function createEntry(date: string, meal: Meal, dish: NewDish) {
 }
 
 async function addFromPicker(dish: NewDish) {
+  if (picker.busy) return
+  picker.busy = true
   try {
     const created = await createEntry(picker.date, picker.meal, dish)
     picker.open = false
@@ -362,6 +364,8 @@ async function addFromPicker(dish: NewDish) {
   } catch (err) {
     fail(err)
     picker.open = false
+  } finally {
+    picker.busy = false
   }
 }
 
@@ -692,7 +696,7 @@ async function buildShoppingList() {
   const range = upcomingRange.value
   if (!range || upcomingCount.value === 0) return
   if (!confirm(t('mealPlan.confirmShopping', { count: upcomingCount.value }))) return
-  busy.value = true
+  periodAction.value = 'shopping'
   errorMsg.value = ''
   try {
     await $fetch('/api/shopping-list/generate', { method: 'POST', body: { mealPlan: range } })
@@ -700,13 +704,13 @@ async function buildShoppingList() {
   } catch (err) {
     fail(err)
   } finally {
-    busy.value = false
+    periodAction.value = null
   }
 }
 
 async function clearPeriod() {
   if (!confirm(t('mealPlan.confirmClear'))) return
-  busy.value = true
+  periodAction.value = 'clear'
   errorMsg.value = ''
   try {
     // Two weeks: the whole repeating menu.
@@ -719,7 +723,7 @@ async function clearPeriod() {
     fail(err)
     await refresh()
   } finally {
-    busy.value = false
+    periodAction.value = null
   }
 }
 
@@ -796,16 +800,19 @@ const pickerProducts = computed(() => {
         <button
           type="button"
           class="btn-primary"
-          :disabled="busy || !upcomingRange || upcomingCount === 0"
+          :disabled="!!periodAction || !upcomingRange || upcomingCount === 0"
+          :aria-busy="periodAction === 'shopping'"
           :title="!upcomingRange || upcomingCount === 0 ? t('mealPlan.noUpcoming') : ''"
           @click="buildShoppingList"
         >
-          🛒 {{ t('mealPlan.buildShoppingList') }}
+          <span v-if="periodAction !== 'shopping'" aria-hidden="true">🛒</span>
+          {{ t('mealPlan.buildShoppingList') }}
         </button>
         <button
           type="button"
           class="btn-danger"
-          :disabled="busy || periodEntries.length === 0"
+          :disabled="!!periodAction || periodEntries.length === 0"
+          :aria-busy="periodAction === 'clear'"
           @click="clearPeriod"
         >
           {{ t('mealPlan.clear') }}
@@ -1079,6 +1086,7 @@ const pickerProducts = computed(() => {
 
     <MealPlanPicker
       :open="picker.open"
+      :busy="picker.busy"
       :heading="t(`mealPlan.meals.${picker.meal}`)"
       :subheading="pickerSubheading"
       :recipes="recipes"

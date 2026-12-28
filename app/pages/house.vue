@@ -49,7 +49,10 @@ const { data: detail, refresh: refreshDetail } = await useFetch<HouseDetail>(
 
 const isOwner = computed(() => detail.value?.myRole === 'owner')
 
-const busy = ref(false)
+// Which action is running, e.g. `revoke:<invite id>`, so only its button spins.
+const busyAction = ref('')
+const busy = computed(() => busyAction.value !== '')
+useProgressWhile(busy)
 const errorMsg = ref('')
 
 function fail(err: any, fallback: string) {
@@ -58,14 +61,14 @@ function fail(err: any, fallback: string) {
 
 async function switchHouse(id: string) {
   if (id === activeId.value) return
-  busy.value = true
+  busyAction.value = `switch:${id}`
   try {
     await $fetch('/api/houses/active', { method: 'POST', body: { houseId: id } })
     // Full reload so every page re-scopes to the newly active house.
     reloadNuxtApp({ force: true })
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
-    busy.value = false
+    busyAction.value = ''
   }
 }
 
@@ -75,13 +78,13 @@ async function createHouse() {
   const name = newHouseName.value.trim()
   if (!name) return
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = 'create'
   try {
     await $fetch('/api/houses', { method: 'POST', body: { name } })
     reloadNuxtApp({ force: true })
   } catch (err: any) {
     fail(err, t('house.couldNotCreate'))
-    busy.value = false
+    busyAction.value = ''
   }
 }
 
@@ -96,7 +99,7 @@ async function saveRename() {
   const name = renameValue.value.trim()
   if (!name) return
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = 'rename'
   try {
     await $fetch(`/api/houses/${activeId.value}`, { method: 'PATCH', body: { name } })
     renaming.value = false
@@ -104,7 +107,7 @@ async function saveRename() {
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
   } finally {
-    busy.value = false
+    busyAction.value = ''
   }
 }
 
@@ -112,7 +115,7 @@ async function saveRename() {
 async function changeCurrency(currency: string) {
   if (currency === detail.value?.currency) return
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = 'currency'
   try {
     await $fetch(`/api/houses/${activeId.value}`, { method: 'PATCH', body: { currency } })
     // Reload so every page (recipe costs, price labels) re-scopes to the new
@@ -120,7 +123,7 @@ async function changeCurrency(currency: string) {
     reloadNuxtApp({ force: true })
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
-    busy.value = false
+    busyAction.value = ''
   }
 }
 
@@ -166,7 +169,7 @@ const inviteRole = ref<'owner' | 'viewer'>('viewer')
 const copiedId = ref('')
 async function createInvite() {
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = 'invite'
   try {
     await $fetch(`/api/houses/${activeId.value}/invites`, {
       method: 'POST',
@@ -176,7 +179,7 @@ async function createInvite() {
   } catch (err: any) {
     fail(err, t('house.couldNotInvite'))
   } finally {
-    busy.value = false
+    busyAction.value = ''
   }
 }
 async function copyInvite(invite: Invite) {
@@ -192,14 +195,14 @@ async function copyInvite(invite: Invite) {
 }
 async function revokeInvite(invite: Invite) {
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = `revoke:${invite.id}`
   try {
     await $fetch(`/api/houses/${activeId.value}/invites/${invite.id}`, { method: 'DELETE' })
     await refreshDetail()
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
   } finally {
-    busy.value = false
+    busyAction.value = ''
   }
 }
 
@@ -207,7 +210,7 @@ async function revokeInvite(invite: Invite) {
 async function changeRole(member: Member, role: 'owner' | 'viewer') {
   if (member.role === role) return
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = `role:${member.userId}`
   try {
     await $fetch(`/api/houses/${activeId.value}/members/${member.userId}`, {
       method: 'PATCH',
@@ -217,14 +220,14 @@ async function changeRole(member: Member, role: 'owner' | 'viewer') {
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
   } finally {
-    busy.value = false
+    busyAction.value = ''
   }
 }
 async function removeMember(member: Member) {
   const msg = member.isMe ? t('house.confirmLeave') : t('house.confirmRemove')
   if (!confirm(msg)) return
   errorMsg.value = ''
-  busy.value = true
+  busyAction.value = `remove:${member.userId}`
   try {
     await $fetch(`/api/houses/${activeId.value}/members/${member.userId}`, { method: 'DELETE' })
     if (member.isMe) {
@@ -235,7 +238,7 @@ async function removeMember(member: Member) {
   } catch (err: any) {
     fail(err, t('common.somethingWrong'))
   } finally {
-    busy.value = false
+    busyAction.value = ''
   }
 }
 
@@ -281,6 +284,7 @@ function roleLabel(role: 'owner' | 'viewer') {
             v-if="!h.isActive"
             class="btn-secondary"
             :disabled="busy"
+            :aria-busy="busyAction === `switch:${h.id}`"
             @click="switchHouse(h.id)"
           >
             {{ t('house.switch') }}
@@ -298,7 +302,12 @@ function roleLabel(role: 'owner' | 'viewer') {
           :placeholder="t('house.newHousePlaceholder')"
           maxlength="100"
         />
-        <button type="submit" class="btn-secondary" :disabled="busy || !newHouseName.trim()">
+        <button
+          type="submit"
+          class="btn-secondary"
+          :disabled="busy || !newHouseName.trim()"
+          :aria-busy="busyAction === 'create'"
+        >
           {{ t('house.createHouse') }}
         </button>
       </form>
@@ -309,8 +318,13 @@ function roleLabel(role: 'owner' | 'viewer') {
         <div class="flex items-center gap-3">
           <template v-if="renaming">
             <input v-model="renameValue" class="input w-56" maxlength="100" />
-            <button class="btn-primary" :disabled="busy || !renameValue.trim()" @click="saveRename">
-              {{ busy ? t('common.saving') : t('house.save') }}
+            <button
+              class="btn-primary"
+              :disabled="busy || !renameValue.trim()"
+              :aria-busy="busyAction === 'rename'"
+              @click="saveRename"
+            >
+              {{ busyAction === 'rename' ? t('common.saving') : t('house.save') }}
             </button>
             <button class="btn-secondary" @click="renaming = false">
               {{ t('common.cancel') }}
@@ -412,7 +426,12 @@ function roleLabel(role: 'owner' | 'viewer') {
               <option value="owner">{{ t('house.roleOwner') }}</option>
             </select>
           </div>
-          <button class="btn-primary" :disabled="busy" @click="createInvite">
+          <button
+            class="btn-primary"
+            :disabled="busy"
+            :aria-busy="busyAction === 'invite'"
+            @click="createInvite"
+          >
             {{ t('house.generateLink') }}
           </button>
         </div>
@@ -440,7 +459,12 @@ function roleLabel(role: 'owner' | 'viewer') {
               <button class="btn-secondary" @click="copyInvite(inv)">
                 {{ copiedId === inv.id ? t('house.copied') : t('house.copy') }}
               </button>
-              <button class="btn-danger" :disabled="busy" @click="revokeInvite(inv)">
+              <button
+                class="btn-danger"
+                :disabled="busy"
+                :aria-busy="busyAction === `revoke:${inv.id}`"
+                @click="revokeInvite(inv)"
+              >
                 {{ t('house.revoke') }}
               </button>
             </div>
@@ -474,7 +498,12 @@ function roleLabel(role: 'owner' | 'viewer') {
                   <option value="viewer">{{ t('house.roleViewer') }}</option>
                   <option value="owner">{{ t('house.roleOwner') }}</option>
                 </select>
-                <button class="btn-danger" :disabled="busy" @click="removeMember(m)">
+                <button
+                  class="btn-danger"
+                  :disabled="busy"
+                  :aria-busy="busyAction === `remove:${m.userId}`"
+                  @click="removeMember(m)"
+                >
                   {{ m.isMe ? t('house.leave') : t('common.delete') }}
                 </button>
               </template>
@@ -482,7 +511,13 @@ function roleLabel(role: 'owner' | 'viewer') {
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
                   {{ roleLabel(m.role) }}
                 </span>
-                <button v-if="m.isMe" class="btn-danger" :disabled="busy" @click="removeMember(m)">
+                <button
+                  v-if="m.isMe"
+                  class="btn-danger"
+                  :disabled="busy"
+                  :aria-busy="busyAction === `remove:${m.userId}`"
+                  @click="removeMember(m)"
+                >
                   {{ t('house.leave') }}
                 </button>
               </template>
