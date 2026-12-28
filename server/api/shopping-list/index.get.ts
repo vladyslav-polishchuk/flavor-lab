@@ -12,8 +12,7 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await client
     .from('shopping_list_items')
     .select(
-      'id, ingredient_id, quantity, unit, checked, source, recipe_ids, snack_weeks, covered, need_quantity, need_unit, created_at, ' +
-        'ingredients(name, translations, category, price, price_quantity, price_unit, stock_quantity, stock_unit, pack_quantity, pack_unit)',
+      'id, ingredient_id, quantity, unit, checked, source, recipe_ids, snack_weeks, covered, need_quantity, need_unit, created_at, ingredients(name, translations, category, price, price_quantity, price_unit, stock_quantity, stock_unit, pack_quantity, pack_unit)',
     )
     .eq('house_id', house.id)
     .order('checked', { ascending: true })
@@ -22,7 +21,7 @@ export default defineEventHandler(async (event) => {
 
   // Titles of the recipes the items are needed for. A recipe deleted since the
   // list was generated simply drops out.
-  const recipeIds = [...new Set((data ?? []).flatMap((item: any) => item.recipe_ids ?? []))]
+  const recipeIds = [...new Set((data ?? []).flatMap((item) => item.recipe_ids ?? []))]
   const titles = new Map<string, string>()
   if (recipeIds.length > 0) {
     const { data: recipes, error: recipeErr } = await client
@@ -36,7 +35,7 @@ export default defineEventHandler(async (event) => {
 
   // Sorted the way the shop is walked: by category (uncategorized last), then by name.
   return (data ?? [])
-    .map((item: any) => ({
+    .map((item) => ({
       id: item.id,
       ingredientId: item.ingredient_id,
       name: item.ingredients?.name ?? '',

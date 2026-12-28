@@ -1,15 +1,17 @@
+import type { TablesUpdate } from '#shared/types/database.types'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { ingredientPatchSchema } from '../../utils/schemas'
 import { INGREDIENT_COLUMNS, packPatch, shapeIngredient, snackPatch } from '../../utils/ingredients'
+import { requireRouterParam } from '../../utils/params'
 
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')
+  const id = requireRouterParam(event, 'id')
   const body = ingredientPatchSchema.parse(await readBody(event))
 
-  const patch: Record<string, unknown> = {}
+  const patch: TablesUpdate<'ingredients'> = {}
   if (body.translations !== undefined) patch.translations = body.translations
   if (body.stockQuantity !== undefined) patch.stock_quantity = body.stockQuantity
   if (body.stockUnit !== undefined) patch.stock_unit = body.stockUnit ?? null

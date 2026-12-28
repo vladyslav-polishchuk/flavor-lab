@@ -3,11 +3,12 @@ import { requireOwnerHouse } from '../../utils/house'
 import { recipeInputSchema } from '../../utils/schemas'
 import { upsertIngredientPrice } from '../../utils/prices'
 import { resolveIngredientLines } from '../../utils/ingredients'
+import { requireRouterParam } from '../../utils/params'
 
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')
+  const id = requireRouterParam(event, 'id')
 
   const body = recipeInputSchema.parse(await readBody(event))
 

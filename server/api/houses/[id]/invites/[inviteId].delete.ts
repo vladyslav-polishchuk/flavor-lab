@@ -1,10 +1,11 @@
 import { getClient, requireUser } from '../../../../utils/db'
+import { requireRouterParam } from '../../../../utils/params'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)
-  const houseId = getRouterParam(event, 'id')
-  const inviteId = getRouterParam(event, 'inviteId')
+  const houseId = requireRouterParam(event, 'id')
+  const inviteId = requireRouterParam(event, 'inviteId')
 
   const { data, error } = await client
     .from('house_invites')

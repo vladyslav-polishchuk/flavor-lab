@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
+import type { Database } from '#shared/types/database.types'
 
 /**
  * `serverSupabaseUser` resolves the decoded JWT claims, where the user id
@@ -15,7 +16,11 @@ export async function requireUser(event: H3Event) {
   return { ...claims, id }
 }
 
-/** RLS-scoped Supabase client for the current request. */
+/**
+ * RLS-scoped Supabase client for the current request. `Database` is passed
+ * explicitly: the module's own default doesn't resolve when the app project
+ * type-checks server handlers for `useFetch`, and the responses lose their types.
+ */
 export async function getClient(event: H3Event) {
-  return await serverSupabaseClient(event)
+  return await serverSupabaseClient<Database>(event)
 }

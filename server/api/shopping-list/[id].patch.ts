@@ -1,9 +1,11 @@
+import type { TablesUpdate } from '#shared/types/database.types'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { shoppingItemPatchSchema } from '../../utils/schemas'
 import { buyAnyway, countUnit, packOf, stockOf } from '../../utils/purchase'
 import { addToStock, takeFromStock, type StockLevel } from '../../utils/stock'
 import { cleanTranslations } from '../../utils/translations'
+import { requireRouterParam } from '../../utils/params'
 
 /**
  * Toggling `checked` syncs pantry stock:
@@ -25,7 +27,7 @@ import { cleanTranslations } from '../../utils/translations'
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')
+  const id = requireRouterParam(event, 'id')
   const body = shoppingItemPatchSchema.parse(await readBody(event))
 
   const { data: current, error: loadErr } = await client
@@ -38,7 +40,7 @@ export default defineEventHandler(async (event) => {
     .single()
   if (loadErr) throw createError({ statusCode: 404, statusMessage: loadErr.message })
 
-  const patch: Record<string, unknown> = {}
+  const patch: TablesUpdate<'shopping_list_items'> = {}
   if (body.quantity !== undefined) patch.quantity = body.quantity
 
   if (body.buy && current.covered && !current.checked) {
@@ -61,13 +63,13 @@ export default defineEventHandler(async (event) => {
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   return {
     id: data.id,
-    name: (data as any).ingredients?.name ?? '',
-    translations: cleanTranslations((data as any).ingredients?.translations),
+    name: data.ingredients?.name ?? '',
+    translations: cleanTranslations(data.ingredients?.translations),
     quantity: data.quantity,
     unit: data.unit,
     checked: data.checked,
-    covered: (data as any).covered,
-    source: (data as any).source,
+    covered: data.covered,
+    source: data.source,
   }
 })
 
@@ -76,7 +78,7 @@ async function buyCovered(
   houseId: string,
   item: { ingredient_id: string; need_quantity: number | null; need_unit: string | null },
   outOfStock: boolean,
-): Promise<Record<string, unknown>> {
+): Promise<TablesUpdate<'shopping_list_items'>> {
   const { data: ing, error } = await client
     .from('ingredients')
     .select('stock_quantity, stock_unit, pack_quantity, pack_unit')
@@ -118,7 +120,7 @@ async function syncStock(
   houseId: string,
   item: CurrentItem,
   checked: boolean,
-  patch: Record<string, unknown>,
+  patch: TablesUpdate<'shopping_list_items'>,
 ) {
   if (checked) {
     const qty = typeof item.quantity === 'number' ? item.quantity : null

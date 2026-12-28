@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InternalApi } from 'nitropack/types'
 import { youtubeVideoId } from '#shared/utils/video'
 
 const { t } = useI18n()
@@ -9,7 +10,14 @@ const { unitLabel } = useUnits()
 const route = useRoute()
 const id = route.params.id as string
 
-const { data: recipe, pending, error, refresh } = await useFetch(`/api/recipes/${id}`)
+// `/api/recipes/${id}` also matches `/api/recipes/:id/cook` and
+// `/api/recipes/images`, so the response type has to be named.
+const {
+  data: recipe,
+  pending,
+  error,
+  refresh,
+} = await useFetch<InternalApi['/api/recipes/:id']['get']>(`/api/recipes/${id}`)
 
 // YouTube links play right on the page; any other video link is a plain link.
 const youtubeId = computed(() => youtubeVideoId(recipe.value?.videoUrl))
@@ -200,7 +208,7 @@ async function save(payload: any) {
                   <span class="text-slate-400">
                     {{ ing.quantity ?? '' }} {{ unitLabel(ing.unit) }} ×
                     {{ formatAmount(ing.priceValue)
-                    }}<template v-if="ing.priceUnit || ing.priceQuantity > 1"
+                    }}<template v-if="ing.priceUnit || (ing.priceQuantity ?? 1) > 1"
                       >/{{ ing.priceQuantity }} {{ unitLabel(ing.priceUnit) }}</template
                     >
                     =

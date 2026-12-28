@@ -2,6 +2,7 @@ import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { releaseLeftovers } from '../../utils/mealPlan'
 import { mealPlanEntryDeleteSchema } from '../../utils/schemas'
+import { requireRouterParam } from '../../utils/params'
 
 /**
  * Remove an entry. When a dish cooked here has leftover meals, `?leftovers=keep`
@@ -11,7 +12,7 @@ import { mealPlanEntryDeleteSchema } from '../../utils/schemas'
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')!
+  const id = requireRouterParam(event, 'id')
   const { leftovers } = mealPlanEntryDeleteSchema.parse(getQuery(event))
 
   if (leftovers === 'keep') await releaseLeftovers(client, house.id, [id])

@@ -1,3 +1,4 @@
+import type { TablesUpdate } from '#shared/types/database.types'
 import { defaultPortions } from '#shared/utils/mealPortions'
 import { toCycleDate } from '#shared/utils/mealCycle'
 import { getClient } from '../../utils/db'
@@ -9,6 +10,7 @@ import {
   readMealPlanEntry,
 } from '../../utils/mealPlan'
 import { mealPlanEntryPatchSchema } from '../../utils/schemas'
+import { requireRouterParam } from '../../utils/params'
 
 /**
  * Change an entry:
@@ -26,7 +28,7 @@ import { mealPlanEntryPatchSchema } from '../../utils/schemas'
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')!
+  const id = requireRouterParam(event, 'id')
   const body = mealPlanEntryPatchSchema.parse(await readBody(event))
 
   const { data: current, error: findErr } = await client
@@ -41,7 +43,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Only a dish has portions or leftovers' })
   }
 
-  const patch: Record<string, unknown> = {}
+  const patch: TablesUpdate<'meal_plan_entries'> = {}
 
   const date = body.date ? toCycleDate(body.date) : current.date
   const meal = body.meal ?? current.meal

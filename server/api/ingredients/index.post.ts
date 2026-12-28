@@ -1,3 +1,4 @@
+import type { TablesUpdate } from '#shared/types/database.types'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { ingredientCreateSchema } from '../../utils/schemas'
@@ -16,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
   const ingredientId = await resolveIngredient(client, house.id, body.name)
 
-  const patch: Record<string, unknown> = {}
+  const patch: TablesUpdate<'ingredients'> = {}
   if (body.translations !== undefined) patch.translations = body.translations
   if (body.stockQuantity !== undefined && body.stockQuantity !== null) {
     patch.stock_quantity = body.stockQuantity

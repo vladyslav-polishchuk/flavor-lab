@@ -2,6 +2,7 @@ import { getClient, requireUser } from '../../../utils/db'
 import { requireOwnerHouse } from '../../../utils/house'
 import { cookCounts } from '../../../utils/cooking'
 import { takeFromStock } from '../../../utils/stock'
+import { requireRouterParam } from '../../../utils/params'
 
 /**
  * Stock is clamped at 0 for shortfalls and lines whose units are incompatible
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')
+  const id = requireRouterParam(event, 'id')
 
   const { data: recipe, error: recipeErr } = await client
     .from('recipes')

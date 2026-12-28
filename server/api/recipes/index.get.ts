@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   if (priceErr) throw createError({ statusCode: 500, statusMessage: priceErr.message })
 
   const index = priceIndex(
-    (prices ?? []).map((p: any) => ({
+    (prices ?? []).map((p) => ({
       ingredientId: p.id,
       price: p.price,
       quantity: p.price_quantity,
@@ -52,8 +52,8 @@ export default defineEventHandler(async (event) => {
   const toUrl = (path: string) =>
     client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl
 
-  return (data ?? []).map((r: any) => {
-    const lines = (r.recipe_ingredients ?? []).map((ri: any) => ({
+  return (data ?? []).map((r) => {
+    const lines = (r.recipe_ingredients ?? []).map((ri) => ({
       ingredientId: ri.ingredient_id,
       quantity: ri.quantity,
       unit: ri.unit,

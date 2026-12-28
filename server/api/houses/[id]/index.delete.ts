@@ -1,10 +1,11 @@
 import { getClient, requireUser } from '../../../utils/db'
+import { requireRouterParam } from '../../../utils/params'
 
 // ON DELETE CASCADE removes all of the house's data. Owners only (RLS).
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)
-  const houseId = getRouterParam(event, 'id')
+  const houseId = requireRouterParam(event, 'id')
 
   const { data, error } = await client
     .from('houses')

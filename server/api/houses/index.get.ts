@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const houses = (mine ?? [])
-    .map((row: any) => ({
+    .map((row) => ({
       id: row.houses?.id as string,
       name: row.houses?.name as string,
       role: row.role as 'owner' | 'viewer',

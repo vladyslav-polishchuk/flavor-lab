@@ -25,11 +25,15 @@ export default defineNuxtConfig({
     typescript: {
       // Unit tests exercise server and shared code, so they are type-checked
       // (and get editor support) with the server's types and aliases.
-      tsConfig: { include: ['../test/unit/**/*'] },
+      tsConfig: {
+        include: ['../test/unit/**/*'],
+        compilerOptions: { types: ['node'] },
+      },
     },
   },
 
   supabase: {
+    types: '~~/shared/types/database.types.ts',
     redirectOptions: {
       login: '/login',
       callback: '/confirm',

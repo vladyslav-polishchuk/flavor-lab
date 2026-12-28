@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { getClient, requireUser } from '../../../utils/db'
 import { createInviteSchema } from '../../../utils/schemas'
+import { requireRouterParam } from '../../../utils/params'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const client = await getClient(event)
-  const houseId = getRouterParam(event, 'id')
+  const houseId = requireRouterParam(event, 'id')
   const body = createInviteSchema.parse(await readBody(event))
 
   const token = randomBytes(24).toString('base64url')

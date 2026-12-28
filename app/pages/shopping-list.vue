@@ -68,7 +68,7 @@ const costSummary = computed(() => {
 // Every section is in shop order: by store category (things that sit together
 // in the shop are listed together; uncategorized last), then alphabetically.
 const shopOrder = computed(() => {
-  return [...(list.value as any[])].sort(
+  return [...list.value].sort(
     (a, b) => categoryRank(a.category) - categoryRank(b.category) || byIngredientName(a, b),
   )
 })
@@ -80,7 +80,7 @@ const atHome = computed(() => shopOrder.value.filter((i) => i.covered && !i.runn
 // What's to buy, split into category groups with a heading each. Headings are
 // left out while nothing on the list has a category (a lone "Other").
 const toBuyGroups = computed(() => {
-  const groups: Array<{ key: string; items: any[] }> = []
+  const groups: Array<{ key: string; items: typeof toBuy.value }> = []
   for (const item of toBuy.value) {
     const key = item.category ?? 'other'
     if (groups.at(-1)?.key !== key) groups.push({ key, items: [] })

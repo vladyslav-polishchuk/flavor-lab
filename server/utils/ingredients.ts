@@ -1,3 +1,4 @@
+import type { TablesUpdate } from '#shared/types/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { convertibleCost } from './units'
 import { INGREDIENT_CATEGORIES } from './schemas'
@@ -167,7 +168,7 @@ export function categoryRank(category: string | null | undefined): number {
 export function packPatch(body: {
   packQuantity?: number | null
   packUnit?: string | null
-}): Record<string, unknown> {
+}): TablesUpdate<'ingredients'> {
   if (body.packQuantity === undefined) {
     // A unit alone only means something next to an amount already stored.
     return body.packUnit ? { pack_unit: body.packUnit } : {}
@@ -181,8 +182,8 @@ export function snackPatch(body: {
   servingQuantity?: number | null
   servingUnit?: string | null
   icon?: string | null
-}): Record<string, unknown> {
-  const patch: Record<string, unknown> = {}
+}): TablesUpdate<'ingredients'> {
+  const patch: TablesUpdate<'ingredients'> = {}
   if (body.snackKind !== undefined) patch.snack_kind = body.snackKind
   if (body.servingQuantity !== undefined) patch.serving_quantity = body.servingQuantity
   if (body.servingUnit !== undefined) patch.serving_unit = body.servingUnit ?? null

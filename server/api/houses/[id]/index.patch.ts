@@ -1,14 +1,16 @@
+import type { TablesUpdate } from '#shared/types/database.types'
 import { getClient, requireUser } from '../../../utils/db'
 import { housePatchSchema } from '../../../utils/schemas'
 import { normalizeMealPortions } from '#shared/utils/mealPortions'
+import { requireRouterParam } from '../../../utils/params'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)
-  const houseId = getRouterParam(event, 'id')
+  const houseId = requireRouterParam(event, 'id')
   const body = housePatchSchema.parse(await readBody(event))
 
-  const patch: Record<string, unknown> = {}
+  const patch: TablesUpdate<'houses'> = {}
   if (body.name !== undefined) patch.name = body.name
   if (body.currency !== undefined) patch.currency = body.currency
   if (body.mealPortions !== undefined) patch.meal_portions = body.mealPortions

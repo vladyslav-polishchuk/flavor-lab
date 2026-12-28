@@ -1,11 +1,12 @@
 import { getClient, requireUser } from '../../../../utils/db'
 import { updateMemberRoleSchema } from '../../../../utils/schemas'
+import { requireRouterParam } from '../../../../utils/params'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)
-  const houseId = getRouterParam(event, 'id')
-  const targetUserId = getRouterParam(event, 'userId')
+  const houseId = requireRouterParam(event, 'id')
+  const targetUserId = requireRouterParam(event, 'userId')
   const body = updateMemberRoleSchema.parse(await readBody(event))
 
   if (body.role === 'viewer') {

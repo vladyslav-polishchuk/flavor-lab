@@ -9,12 +9,13 @@ import {
 import { canCookRecipe, cookCounts, stockIndex } from '../../utils/cooking'
 import { convertQuantity } from '../../utils/units'
 import { cleanTranslations } from '../../utils/translations'
+import { requireRouterParam } from '../../utils/params'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const house = await getActiveHouse(event)
   const client = await getClient(event)
-  const id = getRouterParam(event, 'id')
+  const id = requireRouterParam(event, 'id')
 
   const { data, error } = await client
     .from('recipes')
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
   if (priceErr) throw createError({ statusCode: 500, statusMessage: priceErr.message })
 
   const index = priceIndex(
-    (prices ?? []).map((p: any) => ({
+    (prices ?? []).map((p) => ({
       ingredientId: p.id,
       price: p.price,
       quantity: p.price_quantity,
@@ -63,13 +64,13 @@ export default defineEventHandler(async (event) => {
   if (logsErr) throw createError({ statusCode: 500, statusMessage: logsErr.message })
   const counts = cookCounts(logs ?? [], id as string)
 
-  const lines = (data.recipe_ingredients ?? []).map((ri: any) => ({
+  const lines = (data.recipe_ingredients ?? []).map((ri) => ({
     ingredientId: ri.ingredient_id,
     quantity: ri.quantity,
     unit: ri.unit,
   }))
 
-  const ingredients = (data.recipe_ingredients ?? []).map((ri: any) => {
+  const ingredients = (data.recipe_ingredients ?? []).map((ri) => {
     const line = { ingredientId: ri.ingredient_id, quantity: ri.quantity, unit: ri.unit }
     const entry = index.get(ri.ingredient_id)
     const stockEntry = stock.get(ri.ingredient_id)

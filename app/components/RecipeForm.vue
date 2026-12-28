@@ -16,8 +16,11 @@ interface IngredientInput {
 }
 // Rows carry a stable client-side uid so drag-reordering keeps input focus and
 // values attached to the right row (index keys would break during reorder).
-interface IngredientRow extends IngredientInput {
+// Units are '' rather than null while editing: that is the unit picker's "none".
+interface IngredientRow extends Omit<IngredientInput, 'unit' | 'priceUnit'> {
   uid: string
+  unit: string
+  priceUnit: string
 }
 interface RecipeImage {
   path: string
@@ -152,7 +155,7 @@ function onDrop(index: number) {
   if (from === null || from === index) return
   const list = ingredients.value
   const [moved] = list.splice(from, 1)
-  list.splice(index, 0, moved)
+  if (moved) list.splice(index, 0, moved)
 }
 function onDragEnd() {
   dragIndex.value = null
