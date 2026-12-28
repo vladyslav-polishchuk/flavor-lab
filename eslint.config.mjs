@@ -22,10 +22,19 @@ export default withNuxt(
   {
     name: 'flavor-lab/typescript',
     files: ['**/*.ts', '**/*.vue'],
+    languageOptions: {
+      parserOptions: {
+        projectService: { allowDefaultProject: ['vitest.config.ts'] },
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
-      // Most `any`s are untyped Supabase rows (no generated `Database` types
-      // yet). Surface them as warnings so they get paid down over time.
+      // Warnings, not errors, until the existing `any`s are replaced with the
+      // generated `Database` types; `--max-warnings` keeps the count from growing.
       '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },

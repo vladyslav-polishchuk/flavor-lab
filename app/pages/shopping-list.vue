@@ -153,7 +153,7 @@ function stepPacks(item: any, delta: 1 | -1) {
   const n = packCount(item)
   if (n === null || n + delta < 1) return
   item.quantity = Math.round((n + delta) * item.pack.quantity * 1000) / 1000
-  updateQuantity(item)
+  void updateQuantity(item)
 }
 
 // The planning card fills the list from saved recipes or from the snacks &

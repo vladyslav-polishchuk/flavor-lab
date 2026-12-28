@@ -12,9 +12,9 @@ watchEffect(() => {
   if (pendingInvite.value) {
     const token = pendingInvite.value
     pendingInvite.value = null
-    navigateTo(`/invite/${token}`)
+    void navigateTo(`/invite/${token}`)
   } else {
-    navigateTo('/')
+    void navigateTo('/')
   }
 })
 </script>

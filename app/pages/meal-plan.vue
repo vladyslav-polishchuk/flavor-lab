@@ -502,7 +502,10 @@ watch(dialogEntry, (e) => {
 function openEntry(entry: MealPlanEntry) {
   if (!entry.recipe) return
   // Nothing to change without edit rights: the card leads to the recipe instead.
-  if (!canEdit.value) return navigateTo(`/recipes/${entry.recipe.id}`)
+  if (!canEdit.value) {
+    void navigateTo(`/recipes/${entry.recipe.id}`)
+    return
+  }
   errorMsg.value = ''
   leftoverPrompt.value = null
   dialog.entryId = entry.id

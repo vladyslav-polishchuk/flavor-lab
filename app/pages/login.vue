@@ -12,7 +12,7 @@ const errorMsg = ref('')
 // If already authenticated, don't sit on the login screen. `/confirm` forwards
 // to the dashboard, or resumes a pending house invite if there is one.
 watchEffect(() => {
-  if (user.value) navigateTo('/confirm')
+  if (user.value) void navigateTo('/confirm')
 })
 
 // Email + password sign-in for accounts created by the project admin in

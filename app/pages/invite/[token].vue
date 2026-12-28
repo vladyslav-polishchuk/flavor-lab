@@ -29,7 +29,7 @@ function roleLabel(role: 'owner' | 'viewer') {
 
 function goSignIn() {
   pendingInvite.value = token
-  navigateTo('/login')
+  void navigateTo('/login')
 }
 
 async function accept() {
