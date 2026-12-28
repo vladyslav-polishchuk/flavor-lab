@@ -5,7 +5,8 @@
 --   1. Sign in to the app once (Google or email + password) so your user
 --      exists. Users who signed in before a reset already do.
 --   2. Set the email below to that address (or leave it blank to use the
---      first/oldest user in the project).
+--      first/oldest user in the project). To share the house, set the
+--      co-owner email too; that person must also have signed in once.
 --   3. Run this file in the Supabase SQL editor.
 --
 -- Recipe lines, prices and pantry stock all reference the house's
@@ -43,6 +44,9 @@ do $$
 declare
   -- 👇 Put your login email here, or leave '' to auto-pick the first user.
   target_email text := 'gm.vpolishchuk@gmail.com';
+  -- 👇 Added to the house as a second owner; '' to skip.
+  co_owner_email text := 'gm.opolishchuk@gmail.com';
+  co_uid uuid;
   uid uuid;
   uemail text;
   hid uuid;
@@ -95,10 +99,23 @@ begin
     values (hid, uid, uemail, 'owner');
   end if;
 
+  if co_owner_email <> '' then
+    select id into co_uid from auth.users where email = co_owner_email limit 1;
+
+    if co_uid is null then
+      raise notice 'Co-owner % has not signed in yet; skipped.', co_owner_email;
+    else
+      insert into public.house_members (house_id, user_id, email, role)
+      values (hid, co_uid, co_owner_email, 'owner')
+      on conflict (house_id, user_id) do update set role = 'owner';
+    end if;
+  end if;
+
   -- Prices in PLN. Who usually eats: lunch alone on weekdays, everything else
   -- for two.
   update public.houses
-  set currency = 'PLN',
+  set name = 'Посольство пельменів в Кракові',
+      currency = 'PLN',
       meal_portions = '{"weekday": {"breakfast": 2, "lunch": 1, "dinner": 2}, "weekend": {"breakfast": 2, "lunch": 2, "dinner": 2}}'
   where id = hid;
 
