@@ -34,8 +34,7 @@ export default defineEventHandler(async (event) => {
     for (const r of recipes ?? []) titles.set(r.id, r.title)
   }
 
-  // Flatten to the name-based shape the client expects, sorted the way the
-  // shop is walked: by category (uncategorized last), then by name.
+  // Sorted the way the shop is walked: by category (uncategorized last), then by name.
   return (data ?? [])
     .map((item: any) => ({
       id: item.id,

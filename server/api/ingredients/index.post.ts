@@ -9,10 +9,6 @@ import {
   snackPatch,
 } from '../../utils/ingredients'
 
-// Add/resolve an ingredient by name (owner only) and optionally set its stock,
-// price and shelf-life facets. Creating a recipe reference already
-// creates the row via resolveIngredient; this is the manual "New ingredient"
-// dialog on the Pantry page.
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
@@ -26,13 +22,13 @@ export default defineEventHandler(async (event) => {
     patch.stock_quantity = body.stockQuantity
   }
   if (body.stockUnit !== undefined) patch.stock_unit = body.stockUnit ?? null
-  if (body.price !== undefined) patch.price = body.price // null clears the price
+  if (body.price !== undefined) patch.price = body.price
   if (body.priceQuantity !== undefined && body.priceQuantity !== null) {
     patch.price_quantity = body.priceQuantity
   }
   if (body.priceUnit !== undefined) patch.price_unit = body.priceUnit ?? null
   if (body.shelfLifeDays !== undefined) patch.shelf_life_days = body.shelfLifeDays
-  if (body.category !== undefined) patch.category = body.category // null clears it
+  if (body.category !== undefined) patch.category = body.category
   Object.assign(patch, snackPatch(body), packPatch(body))
 
   if (Object.keys(patch).length > 0) {

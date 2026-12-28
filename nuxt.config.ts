@@ -1,4 +1,3 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
 import { LOCALES } from './shared/utils/locales'
 
 export default defineNuxtConfig({
@@ -12,8 +11,6 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'no_prefix',
     defaultLocale: 'en',
-    // Persist the visitor's choice and fall back to the browser language on
-    // the very first visit.
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'flavor-lab-locale',
@@ -22,13 +19,9 @@ export default defineNuxtConfig({
     locales: LOCALES.map((l) => ({ ...l, file: `${l.code}.json` })),
   },
 
-  // This app is a client-rendered SPA. We only use Nitro server routes for
-  // authenticated data access, never full server-side rendering.
   ssr: false,
 
   supabase: {
-    // Routes that do NOT require authentication. Everything else is protected
-    // by the module's redirect middleware and bounces to `/login`.
     redirectOptions: {
       login: '/login',
       callback: '/confirm',

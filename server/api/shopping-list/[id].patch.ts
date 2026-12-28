@@ -6,8 +6,6 @@ import { countUnit, packOf, planPurchase, roundUpToPacks, stockOf } from '../../
 import { cleanTranslations } from '../../utils/translations'
 
 /**
- * Update a shopping list item.
- *
  * Toggling `checked` syncs pantry stock:
  *  - checking (bought)  → add the item's current quantity to the linked
  *    ingredient's `stock_quantity` (converted to the stock unit) and remember
@@ -28,11 +26,8 @@ export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
   const id = getRouterParam(event, 'id')
-  // Body is validated/sanitized via zod before use (see schemas.ts).
   const body = shoppingItemPatchSchema.parse(await readBody(event))
 
-  // Load the current item (scoped to the active house) so we can compute the
-  // stock delta and keep the check/uncheck transition idempotent.
   const { data: current, error: loadErr } = await client
     .from('shopping_list_items')
     .select(
@@ -76,10 +71,6 @@ export default defineEventHandler(async (event) => {
   }
 })
 
-/**
- * The patch that turns a covered item into one to buy (see the header), after
- * zeroing the pantry stock when `outOfStock`.
- */
 async function buyCovered(
   client: Awaited<ReturnType<typeof getClient>>,
   houseId: string,
@@ -141,15 +132,12 @@ async function syncStock(
   patch: Record<string, unknown>,
 ) {
   if (checked) {
-    // Nothing to add for unquantified items, or if we've already applied.
     const qty = typeof item.quantity === 'number' ? item.quantity : null
     if (qty === null || qty <= 0 || item.stock_applied !== null) return
 
     const ingredient = await loadIngredientStock(client, houseId, item.ingredient_id)
     if (!ingredient) return
 
-    // Default the stock unit to the item's unit when the ingredient has none
-    // yet (mirrors the cook stock behavior).
     const nextUnit = ingredient.stock_unit ?? item.unit ?? null
     const added = convertQuantity(qty, item.unit, nextUnit)
     // Incompatible units: still mark bought, but leave stock untouched.

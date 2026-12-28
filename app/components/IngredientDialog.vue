@@ -13,11 +13,6 @@ import {
 } from '~/utils/pantry'
 import { LOCALES, LOCALE_CODES, type LocaleCode } from '#shared/utils/locales'
 
-// Create a new ingredient, or edit an existing one's store category (which
-// groups it on the shopping list), stock, price, pack size
-// (how it's sold, so the shopping list buys whole packs), shelf life
-// and Snack & Treat facets (whether the meal plan offers it as a snack or a
-// treat, one serving's size and its emoji), and its name in each language.
 // `ingredient` null = create mode. In create mode a name that an existing
 // ingredient already goes by (in any language) is flagged up front, offering
 // to edit that one instead of making a duplicate.
@@ -70,7 +65,6 @@ const saving = ref(false)
 const errorMsg = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
 
-// Quick picks for the most common shelf lives (in days).
 const SHELF_PRESETS = [3, 7, 14, 30, 90, 365]
 
 function reset() {
@@ -108,7 +102,6 @@ watch(
   { immediate: true },
 )
 
-// Existing ingredient going by the same name in any language (create mode only).
 const duplicate = computed(() =>
   isEdit.value ? null : (findByName(props.existing, form.name) ?? null),
 )
@@ -164,7 +157,6 @@ const canSubmit = computed(
     (isEdit.value || (form.name.trim() !== '' && !duplicate.value)),
 )
 
-/** Empty / NaN number inputs become null. */
 function num(value: number | null): number | null {
   return value === null || value === undefined || (value as unknown) === '' || Number.isNaN(value)
     ? null
@@ -309,7 +301,6 @@ const heading = computed(() =>
             <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.namesHint') }}</p>
           </fieldset>
 
-          <!-- Store category: groups the shopping list by where things sit in the shop -->
           <fieldset>
             <legend class="label">{{ t('pantry.sectionCategory') }}</legend>
             <div class="flex flex-wrap gap-1.5">
@@ -332,7 +323,6 @@ const heading = computed(() =>
             <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.categoryHint') }}</p>
           </fieldset>
 
-          <!-- Stock -->
           <fieldset>
             <legend class="label">{{ t('pantry.sectionStock') }}</legend>
             <div class="grid grid-cols-2 gap-2">
@@ -353,7 +343,6 @@ const heading = computed(() =>
             </div>
           </fieldset>
 
-          <!-- Typical price -->
           <fieldset>
             <legend class="label">{{ t('pantry.sectionPrice') }}</legend>
             <div class="grid grid-cols-[1fr_auto_4.5rem_1fr] items-center gap-2">
@@ -392,7 +381,6 @@ const heading = computed(() =>
             </div>
           </fieldset>
 
-          <!-- Pack size -->
           <fieldset>
             <legend class="label">{{ t('pantry.sectionPack') }}</legend>
             <div class="grid grid-cols-2 gap-2">
@@ -427,7 +415,6 @@ const heading = computed(() =>
             <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.packHint') }}</p>
           </fieldset>
 
-          <!-- Shelf life -->
           <fieldset>
             <legend class="label">{{ t('pantry.sectionShelf') }}</legend>
             <div class="grid grid-cols-2 gap-2">
@@ -476,7 +463,6 @@ const heading = computed(() =>
             </p>
           </fieldset>
 
-          <!-- Snack & Treat -->
           <fieldset>
             <legend class="label">{{ t('pantry.sectionSnack') }}</legend>
             <div class="flex flex-wrap gap-1.5">

@@ -2,7 +2,6 @@ import { getClient, requireUser } from '../../../utils/db'
 import { housePatchSchema } from '../../../utils/schemas'
 import { normalizeMealPortions } from '#shared/utils/mealPortions'
 
-// Update a house's name, currency and/or who usually eats which meal. RLS ensures only owners can update.
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)

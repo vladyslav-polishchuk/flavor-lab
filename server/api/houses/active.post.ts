@@ -2,9 +2,6 @@ import { getClient, requireUser } from '../../utils/db'
 import { HOUSE_COOKIE } from '../../utils/house'
 import { setActiveHouseSchema } from '../../utils/schemas'
 
-// Switch the active house. We only accept a house the caller is a member of,
-// then persist the choice in an httpOnly cookie the server reads on every
-// subsequent request (see getActiveHouse).
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const client = await getClient(event)

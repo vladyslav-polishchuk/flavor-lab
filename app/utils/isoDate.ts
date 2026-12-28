@@ -2,7 +2,6 @@
 // (matching the Postgres `date` column) and are interpreted in the browser's
 // local time zone, so "today" is the user's today.
 
-/** Local `YYYY-MM-DD` for a Date. */
 export function toIsoDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -17,7 +16,6 @@ export function parseIsoDate(value: unknown): Date | null {
   return toIsoDate(d) === value ? d : null
 }
 
-/** Shift a `YYYY-MM-DD` day by whole days. */
 export function addDaysIso(value: string, days: number): string {
   const d = parseIsoDate(value)!
   d.setDate(d.getDate() + days)

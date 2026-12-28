@@ -1,14 +1,11 @@
 import { getClient, requireUser } from '../../utils/db'
 import { getActiveHouse } from '../../utils/house'
 
-// List every house the current user belongs to, with their role, the member
-// count and which one is currently active.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const client = await getClient(event)
   const active = await getActiveHouse(event)
 
-  // My membership rows (my role in each house I belong to).
   const { data: mine, error: mineErr } = await client
     .from('house_members')
     .select('role, houses(id, name, created_by, created_at)')

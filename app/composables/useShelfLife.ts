@@ -7,7 +7,6 @@ import { SHELF_LIFE_PERIODS, splitShelfLife, type ShelfLifePeriod } from '~/util
 export function useShelfLife() {
   const { t } = useI18n()
 
-  /** "~2 wk" style label for a stored day count; '' when unset. */
   function formatShelfLife(days: number | null | undefined): string {
     if (!days) return ''
     const { value, period } = splitShelfLife(days)

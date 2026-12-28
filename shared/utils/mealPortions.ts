@@ -32,7 +32,6 @@ export function normalizeMealPortions(raw: unknown): MealPortions {
   return { weekday: part('weekday'), weekend: part('weekend') }
 }
 
-/** Saturday or Sunday, for a `YYYY-MM-DD` day. */
 export function isWeekend(date: string): boolean {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay()
   return day === 0 || day === 6
@@ -44,7 +43,6 @@ export function defaultPortions(portions: MealPortions, date: string, meal: stri
   return portions[isWeekend(date) ? 'weekend' : 'weekday'][key]
 }
 
-/** Order of the meals within a day. */
 export const MEAL_ORDER: Record<string, number> = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 }
 
 /** Chronological order of two meal-plan slots (then their order within the slot). */

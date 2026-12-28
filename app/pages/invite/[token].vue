@@ -28,7 +28,6 @@ function roleLabel(role: 'owner' | 'viewer') {
 }
 
 function goSignIn() {
-  // Remember which invite to resume once authenticated.
   pendingInvite.value = token
   navigateTo('/login')
 }

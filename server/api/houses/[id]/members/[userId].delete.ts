@@ -1,8 +1,7 @@
 import { getClient, requireUser } from '../../../../utils/db'
 
-// Remove a member from a house, or leave it yourself. RLS allows this when the
-// caller is an owner (removing anyone) or is the member being removed (leaving).
-// We refuse to remove the last owner so the house always has one.
+// RLS allows this when the caller is an owner (removing anyone) or is the
+// member being removed (leaving).
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)

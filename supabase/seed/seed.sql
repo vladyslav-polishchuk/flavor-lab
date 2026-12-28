@@ -1086,5 +1086,4 @@ begin
 
 end $$;
 
--- Clean up the temporary helper.
 drop function public.seed_ingredient(uuid, text);

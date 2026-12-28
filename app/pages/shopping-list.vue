@@ -24,8 +24,6 @@ const {
   deep: true,
 })
 
-// Sorted, de-duplicated ingredient names (in the current language) for the
-// autocomplete datalist.
 const ingredientNames = computed(() => [
   ...new Set(
     [...(ingredients.value as any[])].sort(byIngredientName).map(ingredientName).filter(Boolean),
@@ -197,7 +195,6 @@ const recipesOnList = computed(
 )
 const errorMsg = ref('')
 
-// Manual add form.
 const newItem = reactive({ name: '', quantity: null as number | null, unit: '' })
 const adding = ref(false)
 
@@ -418,7 +415,6 @@ async function removeAll() {
     </div>
 
     <template v-else>
-      <!-- To buy -->
       <section class="card overflow-hidden p-0">
         <h2 class="sr-only">{{ t('shoppingList.toBuy') }}</h2>
         <p v-if="toBuy.length === 0" class="px-4 py-6 text-center font-medium text-emerald-700">

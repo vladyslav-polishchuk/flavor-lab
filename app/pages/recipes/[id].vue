@@ -28,7 +28,6 @@ async function markCooked() {
   cooking.value = true
   try {
     await $fetch(`/api/recipes/${id}/cook`, { method: 'POST' })
-    // Re-fetch so counters, "cook now" state and per-line stock all update.
     await refresh()
     cookMsg.value = t('recipeDetail.cookedDone')
   } catch (err: any) {

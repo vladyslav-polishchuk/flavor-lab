@@ -1,6 +1,3 @@
-// Shared pantry types and shelf-life helpers (pure, no i18n; see
-// `useShelfLife` for the translated labels).
-
 import type { NameTranslations } from '#shared/utils/locales'
 
 /** One house ingredient as returned by `/api/ingredients`. */
@@ -68,7 +65,6 @@ export const CATEGORY_ICONS: Record<IngredientCategory | 'other', string> = {
   other: '🛒',
 }
 
-/** Shopping-list position of a category: list order, uncategorized last. */
 export function categoryRank(category: string | null | undefined): number {
   const i = INGREDIENT_CATEGORIES.indexOf(category as IngredientCategory)
   return i === -1 ? INGREDIENT_CATEGORIES.length : i
@@ -80,7 +76,6 @@ export const SNACK_KIND_ICONS: Record<SnackKind, string> = { snack: '🍎', trea
 /** Longest shelf life accepted (mirrors the DB check and the server schema). */
 export const MAX_SHELF_LIFE_DAYS = 3650
 
-/** Periods a shelf life can be entered in, with their length in days. */
 export const SHELF_LIFE_PERIODS = { days: 1, weeks: 7, months: 30, years: 365 } as const
 export type ShelfLifePeriod = keyof typeof SHELF_LIFE_PERIODS
 
@@ -96,7 +91,6 @@ export function splitShelfLife(days: number): { value: number; period: ShelfLife
   return { value: days, period: 'days' }
 }
 
-/** Shelf-life buckets used by the Pantry filter. */
 export type ShelfLifeBucket = 'short' | 'medium' | 'long' | 'unset'
 
 export function shelfLifeBucket(days: number | null): ShelfLifeBucket {

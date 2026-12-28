@@ -53,7 +53,6 @@ const sortedRows = computed<T[]>(() => {
   const col = props.columns.find((c) => c.key === key)
   if (!col) return props.rows
   const dir = sortDir.value
-  // Copy first so we never mutate the caller's array in place.
   return [...props.rows].sort((a, b) => {
     const va = sortValue(col, a)
     const vb = sortValue(col, b)

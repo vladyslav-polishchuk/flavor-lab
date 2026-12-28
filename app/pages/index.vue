@@ -9,7 +9,6 @@ const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: ingredients } = await useFetch('/api/ingredients', { default: () => [] })
 const { data: shopping } = await useFetch('/api/shopping-list', { default: () => [] })
 
-// Today's menu, straight from the meal plan.
 const today = toIsoDate(new Date())
 const { data: todayEntries } = await useFetch('/api/meal-plan', {
   query: { from: today, to: today },
@@ -29,7 +28,6 @@ const hasTodayPlan = computed(() => todayEntries.value.length > 0)
 const productIcon = (ing: { icon: string | null; snackKind: 'snack' | 'treat' | null }) =>
   ing.icon || (ing.snackKind ? SNACK_KIND_ICONS[ing.snackKind] : '🛒')
 
-// Only ingredients actually on hand count as "pantry items".
 const stockedCount = computed(
   () => ingredients.value.filter((i: any) => Number(i.stockQuantity) > 0).length,
 )

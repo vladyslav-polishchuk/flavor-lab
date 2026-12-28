@@ -6,7 +6,6 @@ import { LOCALE_CODES, type NameTranslations } from '#shared/utils/locales'
 
 // Reusable primitives -------------------------------------------------------
 
-// Units are restricted to the fixed, canonical set (see `server/utils/units.ts`).
 export const unitSchema = z.enum(UNIT_CODES).nullable().optional()
 
 export const ingredientSchema = z.object({
@@ -45,7 +44,6 @@ export const recipeInputSchema = z.object({
   reheatTimeMinutes: z.number().int().positive().max(10000).nullable().optional(),
   ingredients: z.array(ingredientSchema).max(200).default([]),
   imagePaths: z.array(recipeImagePathSchema).max(3, 'Up to 3 images allowed').default([]),
-  // Link to a video of the recipe (e.g. YouTube); http(s) only, empty = none.
   videoUrl: z
     .string()
     .trim()
@@ -104,8 +102,6 @@ export const nameTranslationsSchema = z
   })
   .optional()
 
-// Combined ingredient catalog (stock + price live on the ingredient row).
-// Create/resolve by name and optionally set stock, price and shelf-life facets.
 export const ingredientCreateSchema = z.object({
   name: z.string().trim().min(1, 'Ingredient name is required').max(200),
   translations: nameTranslationsSchema,
@@ -124,7 +120,6 @@ export const ingredientCreateSchema = z.object({
   packUnit: unitSchema,
 })
 
-// Partial update of an existing ingredient's stock, price and/or shelf life.
 export const ingredientPatchSchema = z
   .object({
     translations: nameTranslationsSchema,
@@ -144,8 +139,6 @@ export const ingredientPatchSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
 
-// Manually add a shopping list item: an existing ingredient by id, or a new
-// one by name (created, so buying it can update pantry stock).
 export const shoppingItemCreateSchema = z.object({
   ingredientId: z.string().uuid().nullable().optional(),
   name: z.string().trim().min(1, 'Item name is required').max(200),
@@ -173,7 +166,6 @@ export const isoDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected a YYYY-MM-DD date')
   .refine((s) => {
     const time = Date.parse(`${s}T00:00:00Z`)
-    // Round-trip so rolled-over days (Feb 30 → Mar 2) are rejected too.
     return !Number.isNaN(time) && new Date(time).toISOString().startsWith(s)
   }, 'Invalid date')
 
@@ -253,9 +245,6 @@ export const mealPlanEntryCreateSchema = z
     message: 'Only a dish has portions',
   })
 
-// Change an entry: move it to another day / meal slot, set how many people
-// eat it, or turn it into leftovers of an earlier cooking (`leftoverOf`: that
-// entry) or back into cooking (`leftoverOf: null`).
 export const mealPlanEntryPatchSchema = z
   .object({
     date: isoDateSchema.optional(),
@@ -265,8 +254,6 @@ export const mealPlanEntryPatchSchema = z
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' })
 
-// Deleting the entry where a dish is cooked: `keep` its leftover meals (the
-// earliest becomes the cooking) or `delete` them too.
 export const mealPlanEntryDeleteSchema = z.object({
   leftovers: z.enum(['keep', 'delete']).default('keep'),
 })
@@ -278,8 +265,7 @@ function daySpan(from: string, to: string) {
 
 // Ingredient price catalog -----------------------------------------------
 
-// Currencies the app supports. Keep in sync with the client-side list in
-// `app/composables/useCurrency.ts`.
+// Keep in sync with the client-side list in `app/composables/useCurrency.ts`.
 export const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'PLN', 'UAH'] as const
 
 export const currencySchema = z.enum(SUPPORTED_CURRENCIES)
@@ -292,7 +278,6 @@ const dayPortionsSchema = z.object({
   lunch: portionCountSchema,
   dinner: portionCountSchema,
 })
-// Who usually eats which meal, Mon–Fri and at the weekend.
 export const mealPortionsSchema = z.object({
   weekday: dayPortionsSchema,
   weekend: dayPortionsSchema,
@@ -304,7 +289,6 @@ export const houseNameSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
 })
 
-// Patch payload for a house: either a rename, a currency change, or both.
 export const housePatchSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(100).optional(),
@@ -324,7 +308,6 @@ export const createInviteSchema = z.object({
 })
 
 export const acceptInviteSchema = z.object({
-  // Invite tokens are opaque random strings we generate server-side.
   token: z.string().trim().min(1).max(200),
 })
 

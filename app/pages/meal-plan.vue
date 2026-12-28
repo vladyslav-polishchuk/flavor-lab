@@ -202,7 +202,6 @@ const partiallyPriced = computed(
   () => new Set(recipes.value.filter((r) => r.costIsPartial).map((r) => r.id)),
 )
 
-/** Estimated cost of one entry, or null when it can't be priced. */
 function entryCost(e: MealPlanEntry): number | null {
   return e.recipe ? (recipeCosts.value.get(e.recipe.id) ?? null) : e.estimatedCost
 }

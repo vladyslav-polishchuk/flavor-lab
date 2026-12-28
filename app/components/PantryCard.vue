@@ -76,7 +76,6 @@ function onQuantityChange(event: Event) {
       </button>
     </header>
 
-    <!-- Stock -->
     <div v-if="canEdit" class="flex items-center gap-2">
       <button
         type="button"

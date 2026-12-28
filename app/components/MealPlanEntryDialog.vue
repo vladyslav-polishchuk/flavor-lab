@@ -171,7 +171,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4"
           :class="{ 'pointer-events-none opacity-60': busy }"
         >
-          <!-- Cooked here / leftovers -->
           <div class="space-y-2">
             <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
               <button
@@ -220,7 +219,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </p>
           </div>
 
-          <!-- Who eats -->
           <div class="flex items-center justify-between gap-3">
             <span class="text-sm font-medium text-slate-700">{{ t('mealPlan.whoEats') }}</span>
             <div class="flex items-center gap-1">
@@ -248,7 +246,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </div>
           </div>
 
-          <!-- The batch (cooking only) -->
           <div v-if="cooking" class="space-y-2">
             <div class="flex items-baseline justify-between gap-3">
               <p class="text-sm font-medium text-slate-700">{{ t('mealPlan.batchTitle') }}</p>
@@ -286,7 +283,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <p v-else class="text-xs text-slate-500">{{ t('mealPlan.portionsExact') }}</p>
           </div>
 
-          <!-- Plan leftovers -->
           <div v-if="cooking && suggestions.length" class="space-y-2">
             <p class="text-sm font-medium text-slate-700">{{ t('mealPlan.planLeftovers') }}</p>
             <ul class="space-y-1">

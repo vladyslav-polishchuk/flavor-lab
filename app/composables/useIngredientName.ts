@@ -14,13 +14,11 @@ export interface NamedIngredient {
 export function useIngredientName() {
   const { locale } = useI18n()
 
-  /** The name to show: the current language's, else the name as typed. */
   function ingredientName(ing: NamedIngredient | null | undefined): string {
     if (!ing) return ''
     return ing.translations?.[locale.value as LocaleCode] || ing.name
   }
 
-  /** Every name an ingredient goes by, in any language. */
   function allNames(ing: NamedIngredient): string[] {
     return [ing.name, ...Object.values(ing.translations ?? {})].filter((n): n is string => !!n)
   }
@@ -41,13 +39,11 @@ export function useIngredientName() {
     )
   }
 
-  /** Whether any of the ingredient's names contains `query` (for search boxes). */
   function nameIncludes(ing: NamedIngredient, query: string): boolean {
     const q = query.trim().toLowerCase()
     return !q || allNames(ing).some((n) => n.toLowerCase().includes(q))
   }
 
-  /** Sort comparator by the shown name, in the current language's order. */
   function byIngredientName(a: NamedIngredient, b: NamedIngredient): number {
     return ingredientName(a).localeCompare(ingredientName(b), locale.value, {
       sensitivity: 'base',

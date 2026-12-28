@@ -7,19 +7,9 @@ export interface IngredientPriceInput {
   price: number
   quantity?: number
   unit?: string | null
-  // When the caller has already resolved the catalog ingredient, pass its id to
-  // avoid a redundant lookup/insert.
   ingredientId?: string
 }
 
-/**
- * Set the typical price for an ingredient. Price now lives directly on the
- * `ingredients` row (single source of truth), so we resolve the ingredient by
- * name (creating it if needed) and update its `price` / `price_quantity` /
- * `price_unit` columns.
- *
- * Returns the resolved `ingredient_id`; throws an H3 error on failure.
- */
 export async function upsertIngredientPrice(
   client: SupabaseClient,
   houseId: string,
@@ -57,7 +47,6 @@ export interface RecipeIngredientLike {
   unit: string | null
 }
 
-/** Build a lookup of catalog prices keyed by canonical ingredient id. */
 export function priceIndex(prices: CatalogPrice[]): Map<string, CatalogPrice> {
   const map = new Map<string, CatalogPrice>()
   for (const p of prices) {

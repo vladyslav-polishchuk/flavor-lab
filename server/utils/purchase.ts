@@ -34,7 +34,6 @@ export function round(value: number): number {
   return Math.round(value * 1000) / 1000
 }
 
-/** An ingredient row's pack size, or null when it is sold loose. */
 export function packOf(
   row: { pack_quantity?: unknown; pack_unit?: string | null } | null | undefined,
 ): Amount | null {
@@ -44,7 +43,6 @@ export function packOf(
   return { quantity, unit: countUnit(row.pack_unit) }
 }
 
-/** An ingredient row's stock, or null when there is none. */
 export function stockOf(
   row: { stock_quantity?: unknown; stock_unit?: string | null } | null | undefined,
 ): Amount | null {
@@ -53,7 +51,6 @@ export function stockOf(
   return { quantity, unit: countUnit(row.stock_unit) }
 }
 
-/** Stock expressed in `unit`; 0 when there is none or it can't be compared (e.g. pieces vs g). */
 export function stockIn(stock: Amount | null, unit: string): number {
   if (!stock) return 0
   return convertQuantity(stock.quantity, stock.unit, unit) ?? 0

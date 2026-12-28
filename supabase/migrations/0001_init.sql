@@ -173,7 +173,6 @@ create table public.ingredients (
   created_at     timestamptz not null default now()
 );
 
--- Recipe line items: which catalog ingredient, how much, in what unit.
 create table public.recipe_ingredients (
   id            uuid primary key default gen_random_uuid(),
   recipe_id     uuid not null references public.recipes (id) on delete cascade,
@@ -267,9 +266,7 @@ create table public.meal_plan_entries (
   house_id    uuid not null references public.houses (id) on delete cascade,
   date        date not null check (date between date '2024-01-01' and date '2024-01-14'),
   meal        text not null check (meal in ('breakfast', 'lunch', 'dinner', 'snack')),
-  -- Deleting a recipe removes it from the plan as well.
   recipe_id   uuid references public.recipes (id) on delete cascade,
-  -- Deleting an ingredient removes its product entries as well.
   ingredient_id uuid references public.ingredients (id) on delete cascade,
   quantity    numeric check (quantity is null or quantity > 0),
   unit        text references public.units (code),

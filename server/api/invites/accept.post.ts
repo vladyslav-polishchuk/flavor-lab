@@ -2,8 +2,6 @@ import { getClient, requireUser } from '../../utils/db'
 import { HOUSE_COOKIE } from '../../utils/house'
 import { acceptInviteSchema } from '../../utils/schemas'
 
-// Accept an invite: adds the current user to the invite's house with its role
-// (see accept_house_invite() in SQL), then makes that house active.
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)

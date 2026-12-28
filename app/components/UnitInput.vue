@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// A unit picker restricted to the fixed, canonical unit list. Free-typed values
-// are not allowed; users can only choose from the translatable options (or the
-// blank "no unit" option).
 defineProps<{
   inputId?: string
   placeholder?: string

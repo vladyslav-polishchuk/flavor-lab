@@ -17,8 +17,6 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  // Load the house price catalog once (prices live on ingredient rows) and
-  // estimate each recipe's cost. Only rows with a price set are priceable.
   const { data: prices, error: priceErr } = await client
     .from('ingredients')
     .select('id, price, price_quantity, price_unit')
@@ -36,8 +34,6 @@ export default defineEventHandler(async (event) => {
   )
   const hasCatalog = (prices ?? []).length > 0
 
-  // Pantry stock (for the "cook now" highlight) and cook history (for the
-  // per-recipe counters) are loaded once for the whole house.
   const { data: stockRows, error: stockErr } = await client
     .from('ingredients')
     .select('id, stock_quantity, stock_unit')
@@ -73,12 +69,10 @@ export default defineEventHandler(async (event) => {
       reheatTimeMinutes: r.reheat_time_minutes,
       created_at: r.created_at,
       ingredientCount: lines.length,
-      // Only surface a cost when the catalog can price at least one ingredient.
       estimatedCost: hasCatalog && priced > 0 ? total : null,
       costIsPartial: partial,
       currency: house.currency,
       imageUrls: (r.image_paths ?? []).map(toUrl),
-      // Whether current stock covers every measurable ingredient.
       canCookNow: canCookRecipe(lines, stock),
       cookedThisMonth: counts.thisMonth,
       cookedTotal: counts.total,

@@ -38,7 +38,6 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
 
   let rows = memberships ?? []
 
-  // Defensive: ensure the user always has at least one house to work with.
   if (rows.length === 0) {
     const { data: hid, error: rpcError } = await client.rpc('ensure_personal_house')
     if (rpcError) {
@@ -53,7 +52,6 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
     ]
   }
 
-  // The cookie is validated against membership below, so it's safe to read.
   const requested = getCookie(event, HOUSE_COOKIE)
 
   const chosen =

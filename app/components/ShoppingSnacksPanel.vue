@@ -295,7 +295,6 @@ async function add() {
 
 <template>
   <div class="space-y-3">
-    <!-- Which week: this week counts from today, next week in full. -->
     <fieldset class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
       <legend class="sr-only">{{ t('shoppingList.snacksWeek') }}</legend>
       <label

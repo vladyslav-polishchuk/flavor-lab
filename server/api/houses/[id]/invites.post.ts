@@ -2,15 +2,12 @@ import { randomBytes } from 'node:crypto'
 import { getClient, requireUser } from '../../../utils/db'
 import { createInviteSchema } from '../../../utils/schemas'
 
-// Create a shareable invite link for a house with a given role. Owners only
-// (enforced by the invites_insert RLS policy).
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const client = await getClient(event)
   const houseId = getRouterParam(event, 'id')
   const body = createInviteSchema.parse(await readBody(event))
 
-  // Opaque, unguessable, URL-safe token generated entirely server-side.
   const token = randomBytes(24).toString('base64url')
 
   const { data, error } = await client

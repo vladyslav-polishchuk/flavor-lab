@@ -1,6 +1,6 @@
 import { getClient, requireUser } from '../../../utils/db'
 
-// Delete a house (and all its data via ON DELETE CASCADE). Owners only (RLS).
+// ON DELETE CASCADE removes all of the house's data. Owners only (RLS).
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)

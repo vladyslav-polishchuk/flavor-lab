@@ -7,13 +7,11 @@ export interface RecipeLineLike {
   unit: string | null
 }
 
-/** Pantry stock for a single ingredient. */
 export interface StockEntry {
   quantity: number
   unit: string | null
 }
 
-/** Build a lookup of pantry stock keyed by canonical ingredient id. */
 export function stockIndex(
   rows: Array<{ id: string; stock_quantity: number | null; stock_unit: string | null }>,
 ): Map<string, StockEntry> {
@@ -28,13 +26,6 @@ export function stockIndex(
   return map
 }
 
-/**
- * Whether a recipe can be cooked right now from current stock. Lines with no
- * quantity are treated as available (nothing measurable to consume). A recipe
- * is cookable only when every measurable line has a matching stock entry whose
- * amount (converted into the stock unit) covers what the recipe needs. Lines
- * with incompatible units or no stock entry make the recipe not cookable.
- */
 export function canCookRecipe(lines: RecipeLineLike[], stock: Map<string, StockEntry>): boolean {
   for (const line of lines) {
     if (line.quantity === null || line.quantity === undefined || line.quantity <= 0) continue
@@ -50,15 +41,10 @@ export function canCookRecipe(lines: RecipeLineLike[], stock: Map<string, StockE
   return true
 }
 
-/** Start of the current month in UTC. */
 export function startOfMonthUtc(now: Date = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
 }
 
-/**
- * Count how many times a recipe was cooked in total and this (UTC) month from a
- * flat list of cook-log rows.
- */
 export function cookCounts(
   logs: Array<{ recipe_id: string; cooked_at: string }>,
   recipeId: string,

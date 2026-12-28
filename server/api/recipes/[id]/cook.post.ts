@@ -4,13 +4,9 @@ import { cookCounts } from '../../../utils/cooking'
 import { convertQuantity } from '../../../utils/units'
 
 /**
- * Mark a recipe as just cooked: decrement pantry stock by the recipe amounts
- * and record a cook-log entry.
- *
  * Stock is clamped at 0 for shortfalls and lines whose units are incompatible
  * with the stock unit (or that have no measurable quantity) are skipped, so the
- * action never blocks. The cook-log row is what powers the "this month" and
- * total counters.
+ * action never blocks.
  */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -18,7 +14,6 @@ export default defineEventHandler(async (event) => {
   const client = await getClient(event)
   const id = getRouterParam(event, 'id')
 
-  // Confirm the recipe belongs to the active house and load its lines.
   const { data: recipe, error: recipeErr } = await client
     .from('recipes')
     .select('id, house_id, recipe_ingredients(ingredient_id, quantity, unit)')
@@ -35,7 +30,6 @@ export default defineEventHandler(async (event) => {
     unit: string | null
   }>
 
-  // Decrement stock per line (read-modify-write).
   for (const line of lines) {
     if (
       !line.ingredient_id ||
@@ -56,7 +50,6 @@ export default defineEventHandler(async (event) => {
     if (!existing) continue
 
     const needed = convertQuantity(line.quantity, line.unit, existing.stock_unit)
-    // Skip lines we can't safely convert (incompatible units / unknown unit).
     if (needed === null) continue
 
     const nextQty = Math.max(0, Number(existing.stock_quantity ?? 0) - needed)
@@ -73,7 +66,6 @@ export default defineEventHandler(async (event) => {
     .insert({ house_id: house.id, recipe_id: id, created_by: user.id })
   if (logErr) throw createError({ statusCode: 500, statusMessage: logErr.message })
 
-  // Return fresh counters so the client can update without a full refetch.
   const { data: logs, error: logsErr } = await client
     .from('cook_logs')
     .select('recipe_id, cooked_at')

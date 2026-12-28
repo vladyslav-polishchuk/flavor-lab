@@ -58,13 +58,11 @@ export interface MealPlanEntry {
   batch: { meals: number; portions: number } | null
 }
 
-/** Batch details looked up for a set of rows (see `loadBatchContext`). */
 interface BatchContext {
   sources: Map<string, { id: string; date: string; meal: Meal }>
   batches: Map<string, { meals: number; portions: number }>
 }
 
-/** Portions of a recipe row, falling back to the house default for its slot. */
 function rowPortions(
   house: ActiveHouse,
   row: { recipe_id: string | null; portions: number | null; date: string; meal: string },
@@ -124,7 +122,6 @@ async function loadBatchContext(
   return { sources, batches }
 }
 
-/** Flatten `MEAL_PLAN_SELECT` rows into the shape the client expects. */
 export async function toMealPlanEntries(
   client: SupabaseClient,
   house: ActiveHouse,
@@ -314,7 +311,6 @@ export async function normalizeBatch(
   )
 }
 
-/** Make `newCookId` the cooking of a batch and point `others` at it. */
 async function promote(
   client: SupabaseClient,
   houseId: string,
@@ -394,7 +390,6 @@ export async function nextPosition(
   return data?.length ? data[0]!.position + 1 : 0
 }
 
-/** Shift a `YYYY-MM-DD` date by whole days (calendar math, no time zones). */
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
@@ -407,7 +402,6 @@ export function mondayOf(date: string): string {
   return addDays(date, -((day + 6) % 7))
 }
 
-/** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 }

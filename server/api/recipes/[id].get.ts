@@ -31,8 +31,6 @@ export default defineEventHandler(async (event) => {
     (path) => client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl,
   )
 
-  // Prices live on the ingredient rows; load the house catalog for per-ingredient
-  // + total costs. Only rows with a price set are priceable.
   const { data: prices, error: priceErr } = await client
     .from('ingredients')
     .select('id, price, price_quantity, price_unit')
@@ -50,8 +48,6 @@ export default defineEventHandler(async (event) => {
   )
   const hasCatalog = (prices ?? []).length > 0
 
-  // Pantry stock (for the "cook now" state / per-line availability) and cook
-  // history (for the counters).
   const { data: stockRows, error: stockErr } = await client
     .from('ingredients')
     .select('id, stock_quantity, stock_unit')
@@ -67,8 +63,6 @@ export default defineEventHandler(async (event) => {
   if (logsErr) throw createError({ statusCode: 500, statusMessage: logsErr.message })
   const counts = cookCounts(logs ?? [], id as string)
 
-  // Flatten the recipe lines to the name-based shape the client expects, while
-  // pricing by canonical ingredient id.
   const lines = (data.recipe_ingredients ?? []).map((ri: any) => ({
     ingredientId: ri.ingredient_id,
     quantity: ri.quantity,
@@ -78,8 +72,6 @@ export default defineEventHandler(async (event) => {
   const ingredients = (data.recipe_ingredients ?? []).map((ri: any) => {
     const line = { ingredientId: ri.ingredient_id, quantity: ri.quantity, unit: ri.unit }
     const entry = index.get(ri.ingredient_id)
-    // Whether current stock covers this line. Lines without a measurable
-    // quantity are considered available.
     const stockEntry = stock.get(ri.ingredient_id)
     let inStock = true
     if (ri.quantity !== null && ri.quantity !== undefined && ri.quantity > 0) {
@@ -93,12 +85,9 @@ export default defineEventHandler(async (event) => {
       translations: cleanTranslations(ri.ingredients?.translations),
       quantity: ri.quantity,
       unit: ri.unit,
-      // Catalog price reference for inline auto-fill in the form and for
-      // rendering the full calculation (price per priceQuantity priceUnit).
       priceValue: entry?.price ?? null,
       priceQuantity: entry?.quantity ?? null,
       priceUnit: entry?.unit ?? null,
-      // Estimated cost of this line in the recipe (unit-converted).
       cost: ingredientCost(line, index),
       inStock,
     }
@@ -108,7 +97,6 @@ export default defineEventHandler(async (event) => {
 
   return {
     ...data,
-    // Expose camelCase alongside the raw snake_case column for the client.
     cookingTimeMinutes: data.cooking_time_minutes,
     reheatTimeMinutes: data.reheat_time_minutes,
     videoUrl: data.video_url,

@@ -11,12 +11,6 @@ import { cleanTranslations } from './translations'
  *
  * Creating a row requires the caller to be a house owner (enforced by RLS);
  * callers that only need to *read* prices/stock never reach this helper.
- *
- * Note: `.ilike` is a case-insensitive pattern match, so a name containing
- * PostgREST wildcard characters (`%`, `_`) could match more broadly than
- * intended. Ingredient names are short, user-entered labels (not used to build
- * any query/file path), so this only affects catalog de-duplication, never
- * security; we escape the wildcards anyway to keep matching exact.
  */
 export async function resolveIngredient(
   client: SupabaseClient,
@@ -125,15 +119,12 @@ function escapeIlike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
-/** Columns to select when returning a combined ingredient (names, stock, price, pack, shelf life, category, snack facets). */
 export const INGREDIENT_COLUMNS =
   'id, name, translations, stock_quantity, stock_unit, price, price_quantity, price_unit, pack_quantity, pack_unit, shelf_life_days, category, snack_kind, serving_quantity, serving_unit, icon, created_at'
 
-/** Flatten a DB ingredient row to the camelCase shape the client expects. */
 export function shapeIngredient(row: any) {
   return {
     id: row.id,
-    // The name as first typed, and per language (see `useIngredientName`).
     name: row.name,
     translations: cleanTranslations(row.translations),
     stockQuantity: Number(row.stock_quantity ?? 0),
@@ -141,7 +132,6 @@ export function shapeIngredient(row: any) {
     price: row.price ?? null,
     priceQuantity: row.price_quantity ?? null,
     priceUnit: row.price_unit ?? null,
-    // How it's sold: a pack the shopping list buys in whole; null = loose.
     packQuantity:
       row.pack_quantity === null || row.pack_quantity === undefined
         ? null
@@ -159,16 +149,11 @@ export function shapeIngredient(row: any) {
         : Number(row.serving_quantity),
     servingUnit: row.serving_unit ?? null,
     icon: row.icon ?? null,
-    // What one planned serving costs (see `defaultServing`); null = can't price.
     servingCost: servingCost(row),
     createdAt: row.created_at,
   }
 }
 
-/**
- * Where a category comes on the shopping list: the order of
- * `INGREDIENT_CATEGORIES`, with uncategorized ("other") items last.
- */
 export function categoryRank(category: string | null | undefined): number {
   const i = INGREDIENT_CATEGORIES.indexOf(category as any)
   return i === -1 ? INGREDIENT_CATEGORIES.length : i
@@ -191,10 +176,6 @@ export function packPatch(body: {
   return { pack_quantity: body.packQuantity, pack_unit: body.packUnit || 'pieces' }
 }
 
-/**
- * DB columns for the Snack & Treat facets present in a create/patch body
- * (`undefined` = leave as is, `null` = clear).
- */
 export function snackPatch(body: {
   snackKind?: 'snack' | 'treat' | null
   servingQuantity?: number | null
@@ -235,7 +216,6 @@ export function defaultServing(ing: {
   return { quantity: null, unit: null }
 }
 
-/** Estimated cost of one default serving of an ingredient row, or null. */
 function servingCost(row: any): number | null {
   if (row.price === null || row.price === undefined) return null
   const { quantity, unit } = defaultServing(row)

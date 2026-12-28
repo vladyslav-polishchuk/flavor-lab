@@ -6,8 +6,6 @@ import { shoppingItemCreateSchema } from '../../utils/schemas'
 import { packOf } from '../../utils/purchase'
 
 /**
- * Manually add an item to the shopping list.
- *
  * The item is an existing ingredient (`ingredientId`, checked against the
  * house) or a new one created from `name`, so that checking the item off later
  * can update pantry stock uniformly — whether it's a cooking ingredient (milk)
@@ -22,7 +20,6 @@ import { packOf } from '../../utils/purchase'
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
-  // Input is validated/sanitized via zod before any use (see schemas.ts).
   const body = shoppingItemCreateSchema.parse(await readBody(event))
 
   const ingredientId = (await resolveIngredientLines(client, house.id, [body]))[0]!

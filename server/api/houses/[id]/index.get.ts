@@ -1,8 +1,6 @@
 import { getClient, requireUser } from '../../../utils/db'
 import { normalizeMealPortions } from '#shared/utils/mealPortions'
 
-// House detail: name, the caller's role, the member list and (owners only) the
-// active invite links.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const client = await getClient(event)

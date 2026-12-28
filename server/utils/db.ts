@@ -2,10 +2,7 @@ import type { H3Event } from 'h3'
 import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 
 /**
- * Returns the authenticated user or throws a 401. Every data route should call
- * this first so we never operate on behalf of an anonymous caller.
- *
- * Note: `serverSupabaseUser` resolves the decoded JWT claims, where the user id
+ * `serverSupabaseUser` resolves the decoded JWT claims, where the user id
  * lives under `sub` (there is no top-level `id`). We normalize the shape here so
  * callers can rely on `user.id`, and we fail closed if `sub` is ever missing.
  */

@@ -69,7 +69,6 @@ export default defineEventHandler(async (event) => {
       ...row,
       date,
     }))
-    // Snacks & treats: only the products and recipes that were picked.
     if ('snacks' in body) {
       const pickedProducts = new Set(body.snacks.ingredientIds)
       const pickedRecipes = new Set(body.snacks.recipeIds)
@@ -101,8 +100,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // A recipe listed several times (e.g. planned for two dinners in the meal
-  // plan) needs its ingredients once per occurrence.
   const occurrences = new Map<string, number>()
   for (const id of recipeIds) occurrences.set(id, (occurrences.get(id) ?? 0) + 1)
 
@@ -133,7 +130,6 @@ export default defineEventHandler(async (event) => {
     ...productLines.map((l) => ({ ...l, times: 1, recipe_id: null })),
   ]
 
-  // Pantry stock and pack sizes live on the ingredient rows.
   const { data: catalog, error: stockErr } = await client
     .from('ingredients')
     .select('id, stock_quantity, stock_unit, pack_quantity, pack_unit')
@@ -143,7 +139,6 @@ export default defineEventHandler(async (event) => {
   for (const row of catalog ?? [])
     catalogById.set(row.id, { stock: stockOf(row), pack: packOf(row) })
 
-  // `week`: the meal-plan week of a planned product (null for recipe lines).
   type Line = {
     quantity: number | null
     unit: string | null
@@ -161,7 +156,6 @@ export default defineEventHandler(async (event) => {
 
   const compatible = (a: string | null, b: string | null) => convertQuantity(1, a, b) !== null
 
-  // Group recipe lines per ingredient, then per convertible unit family.
   const groupsByIngredient = new Map<string, Group[]>()
   const unquantified = new Map<string, Line[]>()
   for (const ing of ingredients) {
@@ -203,7 +197,6 @@ export default defineEventHandler(async (event) => {
   for (const [ingredientId, lines] of unquantified) {
     const existing = groupsByIngredient.get(ingredientId)
     if (existing) {
-      // The recipe still needs this ingredient, so credit it on the item.
       for (const id of recipeIdSet(lines)) existing[0]!.recipeIds.add(id)
       for (const week of weekSet(lines)) existing[0]!.snackWeeks.add(week)
       continue
@@ -218,7 +211,6 @@ export default defineEventHandler(async (event) => {
     ])
   }
 
-  // The stored state of a list item, as read and as written.
   type ItemState = {
     quantity: number | null
     unit: string | null
@@ -256,7 +248,6 @@ export default defineEventHandler(async (event) => {
       existingByIngredient.set(item.ingredient_id, list)
     }
   }
-  // Pending changes to existing items, keyed by item id.
   const updates = new Map<string, ItemState>()
   const current = (item: ExistingItem): ItemState => updates.get(item.id) ?? item
   const mergedRecipeIds = (item: ExistingItem, ids: string[]) => [
@@ -280,7 +271,6 @@ export default defineEventHandler(async (event) => {
       // Unquantified-only group ("salt to taste"): any stock covers it,
       // otherwise buy one pack (or an unmeasured "just buy it" item).
       if (lines.every((l) => l.quantity === null)) {
-        // Already on the list in some form: just credit the recipes there.
         const onList = existing[0]
         if (onList) {
           updates.set(onList.id, {
@@ -414,12 +404,10 @@ function priorNeed(
   return 0
 }
 
-/** Distinct meal-plan weeks of some lines (only planned products have one). */
 function weekSet(lines: Array<{ week: string | null }>): Set<string> {
   return new Set(lines.map((l) => l.week).filter((w): w is string => !!w))
 }
 
-/** Distinct recipe ids of some lines (planned single products have none). */
 function recipeIdSet(lines: Array<{ recipeId: string | null }>): Set<string> {
   return new Set(lines.map((l) => l.recipeId).filter((id): id is string => !!id))
 }

@@ -91,7 +91,6 @@ interface CatalogIngredient extends NamedIngredient {
 }
 const { data: catalog } = useFetch<CatalogIngredient[]>('/api/ingredients', { default: () => [] })
 const catalogById = computed(() => new Map((catalog.value ?? []).map((c) => [c.id, c])))
-// The autocomplete list on the name inputs, in the current language.
 const catalogOptions = computed(() =>
   [...(catalog.value ?? [])]
     .sort(byIngredientName)
@@ -104,8 +103,6 @@ function linkIngredient(row: IngredientRow) {
   row.ingredientId = findByName(catalog.value ?? [], row.name)?.id ?? null
 }
 
-// Fill a row's price (value + reference quantity + unit) from its linked
-// ingredient when no price has been entered yet.
 function autofillPrice(row: IngredientRow) {
   if (row.price !== null && row.price !== undefined) return
   const entry = row.ingredientId ? catalogById.value.get(row.ingredientId) : undefined
@@ -229,7 +226,6 @@ function onSubmit() {
           quantity: i.quantity === null || Number.isNaN(i.quantity) ? null : Number(i.quantity),
           unit: i.unit?.trim() ? i.unit.trim() : null,
           price,
-          // Only meaningful when a price is set; default the reference to 1.
           priceQuantity:
             price === null
               ? null

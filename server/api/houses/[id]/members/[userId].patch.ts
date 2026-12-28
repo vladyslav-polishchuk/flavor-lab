@@ -1,8 +1,6 @@
 import { getClient, requireUser } from '../../../../utils/db'
 import { updateMemberRoleSchema } from '../../../../utils/schemas'
 
-// Change a member's role (owner <-> viewer). Owners only (RLS). We refuse to
-// demote the last owner so a house can never be left without one.
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)

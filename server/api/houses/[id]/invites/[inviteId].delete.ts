@@ -1,6 +1,5 @@
 import { getClient, requireUser } from '../../../../utils/db'
 
-// Revoke (delete) an invite link. Owners only (RLS).
 export default defineEventHandler(async (event) => {
   await requireUser(event)
   const client = await getClient(event)

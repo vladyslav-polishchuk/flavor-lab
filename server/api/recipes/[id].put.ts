@@ -32,7 +32,6 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  // Simplest correct approach: replace the ingredient set wholesale.
   const { error: delError } = await client.from('recipe_ingredients').delete().eq('recipe_id', id)
   if (delError) throw createError({ statusCode: 500, statusMessage: delError.message })
 
@@ -47,8 +46,6 @@ export default defineEventHandler(async (event) => {
     if (insError) throw createError({ statusCode: 500, statusMessage: insError.message })
   }
 
-  // Reusable prices: a price entered on a line is stored on that ingredient,
-  // so the same price applies to every recipe using it.
   for (const [i, ing] of body.ingredients.entries()) {
     if (ing.price !== null && ing.price !== undefined) {
       await upsertIngredientPrice(client, house.id, {

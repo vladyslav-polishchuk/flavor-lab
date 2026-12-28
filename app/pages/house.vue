@@ -255,7 +255,6 @@ function roleLabel(role: 'owner' | 'viewer') {
       {{ errorMsg }}
     </p>
 
-    <!-- Your houses -->
     <section class="card space-y-4">
       <h2 class="font-semibold text-slate-900">{{ t('house.yourHouses') }}</h2>
       <ul class="divide-y divide-slate-100">
@@ -305,7 +304,6 @@ function roleLabel(role: 'owner' | 'viewer') {
       </form>
     </section>
 
-    <!-- Active house detail -->
     <section v-if="detail" class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -337,7 +335,6 @@ function roleLabel(role: 'owner' | 'viewer') {
         {{ t('house.viewerNotice') }}
       </p>
 
-      <!-- Currency (owners only) -->
       <div v-if="isOwner" class="card space-y-3">
         <div>
           <h3 class="font-semibold text-slate-900">{{ t('house.currencyTitle') }}</h3>
@@ -359,7 +356,6 @@ function roleLabel(role: 'owner' | 'viewer') {
         </div>
       </div>
 
-      <!-- Who eats when (owners only) -->
       <div v-if="isOwner" class="card space-y-3">
         <div>
           <h3 class="font-semibold text-slate-900">{{ t('house.portionsTitle') }}</h3>
@@ -402,7 +398,6 @@ function roleLabel(role: 'owner' | 'viewer') {
         </p>
       </div>
 
-      <!-- Invite links (owners only) -->
       <div v-if="isOwner" class="card space-y-4">
         <div>
           <h3 class="font-semibold text-slate-900">{{ t('house.inviteTitle') }}</h3>
@@ -454,7 +449,6 @@ function roleLabel(role: 'owner' | 'viewer') {
         <p v-else class="text-sm text-slate-400">{{ t('house.noInvites') }}</p>
       </div>
 
-      <!-- Members -->
       <div class="card space-y-3">
         <h3 class="font-semibold text-slate-900">{{ t('house.membersTitle') }}</h3>
         <ul class="divide-y divide-slate-100">

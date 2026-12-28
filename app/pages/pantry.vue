@@ -62,7 +62,6 @@ function scheduleSave(item: PantryIngredient) {
   )
 }
 
-/** Send a pending debounced save right away (if any). */
 function flushSave(id: string) {
   const timer = saveTimers.get(id)
   if (!timer) return
@@ -72,7 +71,6 @@ function flushSave(id: string) {
   if (item) void saveStock(item)
 }
 
-// Flush pending saves so nothing is lost on navigation/unmount.
 onBeforeUnmount(() => {
   for (const id of [...saveTimers.keys()]) flushSave(id)
 })
@@ -306,7 +304,6 @@ const priceOptions = computed(() => [
     </div>
 
     <template v-else>
-      <!-- Filter & sort panel -->
       <section class="card space-y-3 p-4" :aria-label="t('pantry.filtersToggle')">
         <div class="flex gap-2">
           <input

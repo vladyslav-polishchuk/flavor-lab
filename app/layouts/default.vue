@@ -14,7 +14,6 @@ const nav = computed(() => [
 
 const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
 
-// House switcher (shared fetch with pages via useHouse composable).
 const { houses, activeHouseId } = useHouse()
 const switching = ref(false)
 
@@ -35,7 +34,6 @@ async function signOut() {
   await navigateTo('/login')
 }
 
-// User profile dropdown menu.
 const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 

@@ -50,9 +50,7 @@ export function convertQuantity(
   const fromMeta = metaFor(fromUnit)
   const toMeta = metaFor(toUnit)
 
-  // Both unitless: nothing to convert.
   if (!fromMeta && !toMeta) return qty
-  // One side has a unit and the other doesn't, or dimensions differ: can't compare.
   if (!fromMeta || !toMeta) return null
   if (fromMeta.dim !== toMeta.dim) return null
   if (toMeta.factor === 0) return null
@@ -79,8 +77,6 @@ export function convertibleCost(
   const recipeMeta = metaFor(recipeUnit)
   const priceMeta = metaFor(priceUnit)
 
-  // When either side has no unit, fall back to a plain per-quantity price only
-  // if both sides are unitless; otherwise we can't safely convert.
   if (!recipeMeta && !priceMeta) {
     const refQty = priceQty > 0 ? priceQty : 1
     return price * (recipeQty / refQty)
