@@ -63,7 +63,7 @@ const initial = computed(() => ({
     priceUnit: i.priceUnit ?? null,
   })),
   images: (recipe.value?.imageUrls ?? []).map((url: string, idx: number) => ({
-    path: recipe.value?.imagePaths?.[idx] ?? '',
+    path: recipe.value?.imagePaths[idx] ?? '',
     url,
   })),
 }))

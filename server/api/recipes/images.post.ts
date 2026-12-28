@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const form = await readMultipartFormData(event)
   const file = form?.find((part) => part.name === 'image' && part.filename)
 
-  if (!file || !file.data) {
+  if (!file) {
     throw createError({ statusCode: 400, statusMessage: 'No image uploaded.' })
   }
 

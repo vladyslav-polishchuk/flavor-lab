@@ -252,7 +252,10 @@ export const mealPlanEntryPatchSchema = z
     portions: z.number().int().min(1).max(MAX_PORTIONS).optional(),
     leftoverOf: z.string().uuid().nullable().optional(),
   })
-  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' })
+  // `<unknown>`: TypeScript leaves `undefined` out of the values of optional keys.
+  .refine((v) => Object.values<unknown>(v).some((x) => x !== undefined), {
+    message: 'Nothing to update',
+  })
 
 export const mealPlanEntryDeleteSchema = z.object({
   leftovers: z.enum(['keep', 'delete']).default('keep'),

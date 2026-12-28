@@ -1,11 +1,6 @@
 import { getClient, requireUser } from '../../utils/db'
 import { getActiveHouse } from '../../utils/house'
-import {
-  estimateRecipeCost,
-  ingredientCost,
-  priceIndex,
-  type CatalogPrice,
-} from '../../utils/prices'
+import { estimateRecipeCost, ingredientCost, priceIndex } from '../../utils/prices'
 import { canCookRecipe, cookCounts, stockIndex } from '../../utils/cooking'
 import { convertQuantity } from '../../utils/units'
 import { cleanTranslations } from '../../utils/translations'
@@ -27,7 +22,7 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw createError({ statusCode: 404, statusMessage: 'Recipe not found' })
 
-  const imagePaths: string[] = data.image_paths ?? []
+  const imagePaths = data.image_paths
   const imageUrls = imagePaths.map(
     (path) => client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl,
   )
@@ -40,21 +35,21 @@ export default defineEventHandler(async (event) => {
   if (priceErr) throw createError({ statusCode: 500, statusMessage: priceErr.message })
 
   const index = priceIndex(
-    (prices ?? []).map((p) => ({
+    prices.map((p) => ({
       ingredientId: p.id,
       price: p.price,
       quantity: p.price_quantity,
       unit: p.price_unit,
-    })) as CatalogPrice[],
+    })),
   )
-  const hasCatalog = (prices ?? []).length > 0
+  const hasCatalog = prices.length > 0
 
   const { data: stockRows, error: stockErr } = await client
     .from('ingredients')
     .select('id, stock_quantity, stock_unit')
     .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
-  const stock = stockIndex(stockRows ?? [])
+  const stock = stockIndex(stockRows)
 
   const { data: logs, error: logsErr } = await client
     .from('cook_logs')
@@ -62,28 +57,28 @@ export default defineEventHandler(async (event) => {
     .eq('house_id', house.id)
     .eq('recipe_id', id)
   if (logsErr) throw createError({ statusCode: 500, statusMessage: logsErr.message })
-  const counts = cookCounts(logs ?? [], id as string)
+  const counts = cookCounts(logs, id)
 
-  const lines = (data.recipe_ingredients ?? []).map((ri) => ({
+  const lines = data.recipe_ingredients.map((ri) => ({
     ingredientId: ri.ingredient_id,
     quantity: ri.quantity,
     unit: ri.unit,
   }))
 
-  const ingredients = (data.recipe_ingredients ?? []).map((ri) => {
+  const ingredients = data.recipe_ingredients.map((ri) => {
     const line = { ingredientId: ri.ingredient_id, quantity: ri.quantity, unit: ri.unit }
     const entry = index.get(ri.ingredient_id)
     const stockEntry = stock.get(ri.ingredient_id)
     let inStock = true
-    if (ri.quantity !== null && ri.quantity !== undefined && ri.quantity > 0) {
+    if (ri.quantity !== null && ri.quantity > 0) {
       const needed = stockEntry ? convertQuantity(ri.quantity, ri.unit, stockEntry.unit) : null
       inStock = needed !== null && stockEntry !== undefined && stockEntry.quantity >= needed
     }
     return {
       id: ri.id,
       ingredientId: ri.ingredient_id,
-      name: ri.ingredients?.name ?? null,
-      translations: cleanTranslations(ri.ingredients?.translations),
+      name: ri.ingredients.name,
+      translations: cleanTranslations(ri.ingredients.translations),
       quantity: ri.quantity,
       unit: ri.unit,
       priceValue: entry?.price ?? null,

@@ -87,7 +87,9 @@ const {
 
 // Leftovers of a dish cooked earlier need no shopping.
 const snackEntries = computed(() =>
-  entries.value.filter((e) => e.meal === 'snack' && !e.leftoverOf && (e.ingredient || e.recipe)),
+  entries.value.filter(
+    (e) => e.meal === 'snack' && !e.leftoverOf && (e.ingredient !== null || e.recipe !== null),
+  ),
 )
 const inWeek = (w: (typeof weeks)[number]) =>
   snackEntries.value.filter((e) => e.date >= w.from && e.date <= w.to)

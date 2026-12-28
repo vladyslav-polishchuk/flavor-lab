@@ -25,7 +25,7 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
     throw createError({ statusCode: 500, statusMessage: error.message })
   }
 
-  const [first, ...rest]: HouseMembership[] = memberships ?? []
+  const [first, ...rest]: HouseMembership[] = memberships
   if (first) {
     return pickActiveHouse([first, ...rest], {
       requestedId: getCookie(event, HOUSE_COOKIE),
@@ -37,10 +37,10 @@ export async function getActiveHouse(event: H3Event): Promise<ActiveHouse> {
   if (rpcError) {
     throw createError({ statusCode: 500, statusMessage: rpcError.message })
   }
-  return pickActiveHouse(
-    [{ house_id: houseId as string, role: 'owner', houses: { created_by: user.id } }],
-    { requestedId: undefined, userId: user.id },
-  )
+  return pickActiveHouse([{ house_id: houseId, role: 'owner', houses: { created_by: user.id } }], {
+    requestedId: undefined,
+    userId: user.id,
+  })
 }
 
 /**

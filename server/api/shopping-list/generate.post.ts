@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
     if ('snacks' in body) query = query.eq('meal', 'snack')
     const { data, error: planErr } = await query
     if (planErr) throw createError({ statusCode: 500, statusMessage: planErr.message })
-    let planned = repeatOnDays(data ?? [], range.from, range.to).map(({ row, date }) => ({
+    let planned = repeatOnDays(data, range.from, range.to).map(({ row, date }) => ({
       ...row,
       date,
     }))
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
       .select('ingredient_id, quantity, unit, recipe_id')
       .in('recipe_id', [...new Set(recipeIds)])
     if (ingErr) throw createError({ statusCode: 500, statusMessage: ingErr.message })
-    recipeLines = data ?? []
+    recipeLines = data
   }
 
   const { data: catalog, error: stockErr } = await client
@@ -105,7 +105,7 @@ export default defineEventHandler(async (event) => {
     .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
   const pantry = new Map<string, PantryState>()
-  for (const row of catalog ?? []) pantry.set(row.id, { stock: stockOf(row), pack: packOf(row) })
+  for (const row of catalog) pantry.set(row.id, { stock: stockOf(row), pack: packOf(row) })
 
   // Append mode merges into the unchecked recipe items already on the list.
   // Checked items are bought (already counted in pantry stock) and manual items
@@ -121,13 +121,11 @@ export default defineEventHandler(async (event) => {
       .eq('source', 'recipe')
       .eq('checked', false)
     if (existErr) throw createError({ statusCode: 500, statusMessage: existErr.message })
-    for (const item of existing ?? []) {
+    for (const item of existing) {
       listed.push({
         ...item,
         quantity: numOrNull(item.quantity),
         need_quantity: numOrNull(item.need_quantity),
-        recipe_ids: item.recipe_ids ?? [],
-        snack_weeks: item.snack_weeks ?? [],
       })
     }
   }

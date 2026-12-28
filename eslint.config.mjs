@@ -1,12 +1,15 @@
 // @ts-check
 import vueI18n from '@intlify/eslint-plugin-vue-i18n'
+import vitest from '@vitest/eslint-plugin'
 import prettier from 'eslint-config-prettier/flat'
+import tseslint from 'typescript-eslint'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
 // `withNuxt` comes from the @nuxt/eslint module: it already knows about Vue,
 // TypeScript and Nuxt's auto-imports. Formatting is left entirely to Prettier,
 // so `eslint-config-prettier` goes last to switch off any rule that would fight it.
 export default withNuxt(
+  { name: 'flavor-lab/ignores', ignores: ['shared/types/database.types.ts'] },
   {
     name: 'flavor-lab/general',
     rules: {
@@ -29,12 +32,22 @@ export default withNuxt(
       },
     },
     rules: {
+      ...tseslint.configs.recommendedTypeCheckedOnly.at(-1)?.rules,
       // Warnings, not errors, until the existing `any`s are replaced with the
       // generated `Database` types; `--max-warnings` keeps the count from growing.
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-misused-promises': 'error',
-      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'warn',
+      '@typescript-eslint/no-unsafe-assignment': 'warn',
+      '@typescript-eslint/no-unsafe-call': 'warn',
+      '@typescript-eslint/no-unsafe-member-access': 'warn',
+      '@typescript-eslint/no-unsafe-return': 'warn',
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      // `||` on a string deliberately treats '' as missing (e.g. a blank unit
+      // means "pieces"); the bug worth catching is a 0 swallowed by `||`.
+      '@typescript-eslint/prefer-nullish-coalescing': [
+        'error',
+        { ignorePrimitives: { string: true } },
+      ],
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
@@ -55,6 +68,15 @@ export default withNuxt(
       'vue/no-unused-refs': 'error',
       'vue/no-useless-v-bind': 'error',
       'vue/prefer-true-attribute-shorthand': 'error',
+    },
+  },
+  {
+    name: 'flavor-lab/tests',
+    files: ['test/**/*.ts'],
+    plugins: { vitest },
+    rules: {
+      ...vitest.configs.recommended.rules,
+      'vitest/no-disabled-tests': 'error',
     },
   },
   ...i18nConfig(),

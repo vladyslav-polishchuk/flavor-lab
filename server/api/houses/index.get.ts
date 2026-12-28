@@ -20,19 +20,19 @@ export default defineEventHandler(async (event) => {
   if (countErr) throw createError({ statusCode: 500, statusMessage: countErr.message })
 
   const counts = new Map<string, number>()
-  for (const row of allMembers ?? []) {
+  for (const row of allMembers) {
     counts.set(row.house_id, (counts.get(row.house_id) ?? 0) + 1)
   }
 
-  const houses = (mine ?? [])
+  const houses = mine
     .map((row) => ({
-      id: row.houses?.id as string,
-      name: row.houses?.name as string,
+      id: row.houses.id,
+      name: row.houses.name,
       role: row.role as 'owner' | 'viewer',
-      isOwnHouse: row.houses?.created_by === user.id,
-      memberCount: counts.get(row.houses?.id) ?? 1,
-      createdAt: row.houses?.created_at as string,
-      isActive: row.houses?.id === active.id,
+      isOwnHouse: row.houses.created_by === user.id,
+      memberCount: counts.get(row.houses.id) ?? 1,
+      createdAt: row.houses.created_at,
+      isActive: row.houses.id === active.id,
     }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 

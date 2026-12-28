@@ -13,5 +13,5 @@ export default defineEventHandler(async (event) => {
     .order('name', { ascending: true })
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  return (data ?? []).map(shapeIngredient)
+  return data.map(shapeIngredient)
 })

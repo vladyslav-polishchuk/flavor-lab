@@ -1,6 +1,6 @@
 import { getClient } from '../../utils/db'
 import { getActiveHouse } from '../../utils/house'
-import { estimateRecipeCost, priceIndex, type CatalogPrice } from '../../utils/prices'
+import { estimateRecipeCost, priceIndex } from '../../utils/prices'
 import { canCookRecipe, cookCounts, stockIndex } from '../../utils/cooking'
 
 export default defineEventHandler(async (event) => {
@@ -25,41 +25,40 @@ export default defineEventHandler(async (event) => {
   if (priceErr) throw createError({ statusCode: 500, statusMessage: priceErr.message })
 
   const index = priceIndex(
-    (prices ?? []).map((p) => ({
+    prices.map((p) => ({
       ingredientId: p.id,
       price: p.price,
       quantity: p.price_quantity,
       unit: p.price_unit,
-    })) as CatalogPrice[],
+    })),
   )
-  const hasCatalog = (prices ?? []).length > 0
+  const hasCatalog = prices.length > 0
 
   const { data: stockRows, error: stockErr } = await client
     .from('ingredients')
     .select('id, stock_quantity, stock_unit')
     .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
-  const stock = stockIndex(stockRows ?? [])
+  const stock = stockIndex(stockRows)
 
   const { data: logs, error: logsErr } = await client
     .from('cook_logs')
     .select('recipe_id, cooked_at')
     .eq('house_id', house.id)
   if (logsErr) throw createError({ statusCode: 500, statusMessage: logsErr.message })
-  const cookLogs = logs ?? []
   const now = new Date()
 
   const toUrl = (path: string) =>
     client.storage.from('recipe-images').getPublicUrl(path).data.publicUrl
 
-  return (data ?? []).map((r) => {
-    const lines = (r.recipe_ingredients ?? []).map((ri) => ({
+  return data.map((r) => {
+    const lines = r.recipe_ingredients.map((ri) => ({
       ingredientId: ri.ingredient_id,
       quantity: ri.quantity,
       unit: ri.unit,
     }))
     const { total, partial, priced } = estimateRecipeCost(lines, index)
-    const counts = cookCounts(cookLogs, r.id, now)
+    const counts = cookCounts(logs, r.id, now)
     return {
       id: r.id,
       title: r.title,
@@ -72,7 +71,7 @@ export default defineEventHandler(async (event) => {
       estimatedCost: hasCatalog && priced > 0 ? total : null,
       costIsPartial: partial,
       currency: house.currency,
-      imageUrls: (r.image_paths ?? []).map(toUrl),
+      imageUrls: r.image_paths.map(toUrl),
       canCookNow: canCookRecipe(lines, stock),
       cookedThisMonth: counts.thisMonth,
       cookedTotal: counts.total,

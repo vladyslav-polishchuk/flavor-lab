@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
 
   // Titles of the recipes the items are needed for. A recipe deleted since the
   // list was generated simply drops out.
-  const recipeIds = [...new Set((data ?? []).flatMap((item) => item.recipe_ids ?? []))]
+  const recipeIds = [...new Set(data.flatMap((item) => item.recipe_ids))]
   const titles = new Map<string, string>()
   if (recipeIds.length > 0) {
     const { data: recipes, error: recipeErr } = await client
@@ -30,27 +30,27 @@ export default defineEventHandler(async (event) => {
       .eq('house_id', house.id)
       .in('id', recipeIds)
     if (recipeErr) throw createError({ statusCode: 500, statusMessage: recipeErr.message })
-    for (const r of recipes ?? []) titles.set(r.id, r.title)
+    for (const r of recipes) titles.set(r.id, r.title)
   }
 
   // Sorted the way the shop is walked: by category (uncategorized last), then by name.
-  return (data ?? [])
+  return data
     .map((item) => ({
       id: item.id,
       ingredientId: item.ingredient_id,
-      name: item.ingredients?.name ?? '',
-      translations: cleanTranslations(item.ingredients?.translations),
-      category: (item.ingredients?.category ?? null) as string | null,
+      name: item.ingredients.name,
+      translations: cleanTranslations(item.ingredients.translations),
+      category: item.ingredients.category,
       quantity: item.quantity === null ? null : Number(item.quantity),
       unit: item.unit,
       checked: item.checked,
       source: item.source,
       ...coverage(item),
-      recipes: ((item.recipe_ids ?? []) as string[])
+      recipes: item.recipe_ids
         .filter((id) => titles.has(id))
         .map((id) => ({ id, title: titles.get(id)! })),
       // Mondays of the meal-plan weeks whose snacks & treats this buys for.
-      snackWeeks: (item.snack_weeks ?? []) as string[],
+      snackWeeks: item.snack_weeks,
       unitPrice: unitPrice(item.unit, item.ingredients),
       created_at: item.created_at,
     }))
@@ -104,7 +104,7 @@ function unitPrice(
   unit: string | null,
   ing: { price: number | null; price_quantity: number | null; price_unit: string | null } | null,
 ): number | null {
-  if (!ing || ing.price === null || ing.price === undefined) return null
+  if (!ing || ing.price === null) return null
   return convertibleCost(
     1,
     unit?.trim() || 'pieces',

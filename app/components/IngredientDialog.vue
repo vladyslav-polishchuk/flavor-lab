@@ -39,22 +39,41 @@ const isEdit = computed(() => props.ingredient !== null)
 const emptyTranslations = () =>
   Object.fromEntries(LOCALE_CODES.map((code) => [code, ''])) as Record<LocaleCode, string>
 
-const form = reactive({
-  name: '',
+interface IngredientForm {
+  name: string
   // Empty = not set: shows the original name.
+  translations: Record<LocaleCode, string>
+  category: IngredientCategory | null
+  stockQuantity: number | null
+  stockUnit: string
+  price: number | null
+  priceQuantity: number | null
+  priceUnit: string
+  packQuantity: number | null
+  packUnit: string
+  shelfValue: number | null
+  shelfPeriod: ShelfLifePeriod
+  snackKind: SnackKind | null
+  servingQuantity: number | null
+  servingUnit: string
+  icon: string
+}
+
+const form = reactive<IngredientForm>({
+  name: '',
   translations: emptyTranslations(),
-  category: null as IngredientCategory | null,
-  stockQuantity: 0 as number | null,
+  category: null,
+  stockQuantity: 0,
   stockUnit: '',
-  price: null as number | null,
-  priceQuantity: 1 as number | null,
+  price: null,
+  priceQuantity: 1,
   priceUnit: '',
-  packQuantity: null as number | null,
+  packQuantity: null,
   packUnit: '',
-  shelfValue: null as number | null,
-  shelfPeriod: 'days' as ShelfLifePeriod,
-  snackKind: null as SnackKind | null,
-  servingQuantity: null as number | null,
+  shelfValue: null,
+  shelfPeriod: 'days',
+  snackKind: null,
+  servingQuantity: null,
   servingUnit: '',
   icon: '',
 })
@@ -109,7 +128,7 @@ const duplicate = computed(() =>
 // Shelf life in days, or null when left empty. NaN = invalid input.
 const shelfLifeDays = computed<number | null>(() => {
   const v = form.shelfValue
-  if (v === null || v === undefined || (v as unknown) === '') return null
+  if (v === null || (v as unknown) === '') return null
   if (!Number.isFinite(v) || v <= 0) return Number.NaN
   return Math.max(1, Math.round(v * SHELF_LIFE_PERIODS[form.shelfPeriod]))
 })
@@ -158,9 +177,7 @@ const canSubmit = computed(
 )
 
 function num(value: number | null): number | null {
-  return value === null || value === undefined || (value as unknown) === '' || Number.isNaN(value)
-    ? null
-    : Number(value)
+  return value === null || (value as unknown) === '' || Number.isNaN(value) ? null : Number(value)
 }
 
 async function submit() {

@@ -21,25 +21,12 @@ export default defineEventHandler(async (event) => {
     .eq('id', id)
     .eq('house_id', house.id)
     .single()
-  if (recipeErr || !recipe) {
+  if (recipeErr) {
     throw createError({ statusCode: 404, statusMessage: 'Recipe not found' })
   }
 
-  const lines = (recipe.recipe_ingredients ?? []) as Array<{
-    ingredient_id: string
-    quantity: number | null
-    unit: string | null
-  }>
-
-  for (const line of lines) {
-    if (
-      !line.ingredient_id ||
-      line.quantity === null ||
-      line.quantity === undefined ||
-      line.quantity <= 0
-    ) {
-      continue
-    }
+  for (const line of recipe.recipe_ingredients) {
+    if (!line.ingredient_id || line.quantity === null || line.quantity <= 0) continue
 
     const { data: existing, error: selectErr } = await client
       .from('ingredients')
@@ -51,7 +38,7 @@ export default defineEventHandler(async (event) => {
     if (!existing) continue
 
     const next = takeFromStock(
-      { quantity: Number(existing.stock_quantity ?? 0), unit: existing.stock_unit ?? null },
+      { quantity: Number(existing.stock_quantity), unit: existing.stock_unit },
       { quantity: line.quantity, unit: line.unit },
     )
     if (!next) continue
@@ -76,6 +63,6 @@ export default defineEventHandler(async (event) => {
     .eq('recipe_id', id)
   if (logsErr) throw createError({ statusCode: 500, statusMessage: logsErr.message })
 
-  const counts = cookCounts(logs ?? [], id as string)
+  const counts = cookCounts(logs, id)
   return { cookedThisMonth: counts.thisMonth, cookedTotal: counts.total }
 })

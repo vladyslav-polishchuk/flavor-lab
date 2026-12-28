@@ -17,10 +17,10 @@ export function stockIndex(
 ): Map<string, StockEntry> {
   const map = new Map<string, StockEntry>()
   for (const row of rows) {
-    if (!row?.id) continue
+    if (!row.id) continue
     map.set(row.id, {
       quantity: Number(row.stock_quantity ?? 0),
-      unit: row.stock_unit ?? null,
+      unit: row.stock_unit,
     })
   }
   return map
@@ -28,7 +28,7 @@ export function stockIndex(
 
 export function canCookRecipe(lines: RecipeLineLike[], stock: Map<string, StockEntry>): boolean {
   for (const line of lines) {
-    if (line.quantity === null || line.quantity === undefined || line.quantity <= 0) continue
+    if (line.quantity === null || line.quantity <= 0) continue
     if (!line.ingredientId) return false
 
     const entry = stock.get(line.ingredientId)

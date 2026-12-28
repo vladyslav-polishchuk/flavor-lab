@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const { data: houseId, error } = await client.rpc('create_house', { _name: body.name })
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  setCookie(event, HOUSE_COOKIE, houseId as string, {
+  setCookie(event, HOUSE_COOKIE, houseId, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',

@@ -2,6 +2,8 @@
 // Lightweight, reusable table with click-to-sort headers and a slot per column.
 // Filtering is intentionally left to the parent (pass already-filtered `rows`);
 // this component only owns column layout, sort state, and empty rendering.
+export type SortValue = string | number | boolean | null | undefined
+
 export interface DataTableColumn<Row> {
   key: string
   label: string
@@ -10,7 +12,7 @@ export interface DataTableColumn<Row> {
   headerClass?: string
   cellClass?: string
   // How to derive the value used for sorting (defaults to `row[key]`).
-  sortAccessor?: (row: Row) => unknown
+  sortAccessor?: (row: Row) => SortValue
 }
 
 const props = withDefaults(
@@ -43,8 +45,8 @@ function toggleSort(col: DataTableColumn<T>) {
   }
 }
 
-function sortValue(col: DataTableColumn<T>, row: T): unknown {
-  return col.sortAccessor ? col.sortAccessor(row) : row[col.key]
+function sortValue(col: DataTableColumn<T>, row: T): SortValue {
+  return col.sortAccessor ? col.sortAccessor(row) : (row[col.key] as SortValue)
 }
 
 const sortedRows = computed<T[]>(() => {

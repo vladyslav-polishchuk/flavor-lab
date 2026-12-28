@@ -24,6 +24,6 @@ export default defineEventHandler(async (event) => {
     .order('created_at', { ascending: true })
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
-  const cycle = await toMealPlanEntries(client, house, data ?? [])
+  const cycle = await toMealPlanEntries(client, house, data)
   return repeatOnDays(cycle, from, to).map(({ row, date }) => onDay(row, date))
 })

@@ -21,18 +21,16 @@ export function useHouse() {
       houses: [] as HouseSummary[],
       activeHouseId: '',
       activeCurrency: 'USD',
-      activeMealPortions: DEFAULT_MEAL_PORTIONS as MealPortions,
+      activeMealPortions: DEFAULT_MEAL_PORTIONS,
     }),
     immediate: !!user.value,
     watch: [user],
   })
 
-  const houses = computed<HouseSummary[]>(() => data.value?.houses ?? [])
-  const activeHouseId = computed(() => data.value?.activeHouseId ?? '')
-  const currency = computed(() => data.value?.activeCurrency ?? 'USD')
-  const mealPortions = computed<MealPortions>(
-    () => data.value?.activeMealPortions ?? DEFAULT_MEAL_PORTIONS,
-  )
+  const houses = computed<HouseSummary[]>(() => data.value.houses)
+  const activeHouseId = computed(() => data.value.activeHouseId)
+  const currency = computed(() => data.value.activeCurrency)
+  const mealPortions = computed<MealPortions>(() => data.value.activeMealPortions)
   const activeRole = computed<'owner' | 'viewer'>(
     () => houses.value.find((h) => h.isActive)?.role ?? 'owner',
   )

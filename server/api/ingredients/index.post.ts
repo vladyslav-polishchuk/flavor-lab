@@ -22,12 +22,12 @@ export default defineEventHandler(async (event) => {
   if (body.stockQuantity !== undefined && body.stockQuantity !== null) {
     patch.stock_quantity = body.stockQuantity
   }
-  if (body.stockUnit !== undefined) patch.stock_unit = body.stockUnit ?? null
+  if (body.stockUnit !== undefined) patch.stock_unit = body.stockUnit
   if (body.price !== undefined) patch.price = body.price
   if (body.priceQuantity !== undefined && body.priceQuantity !== null) {
     patch.price_quantity = body.priceQuantity
   }
-  if (body.priceUnit !== undefined) patch.price_unit = body.priceUnit ?? null
+  if (body.priceUnit !== undefined) patch.price_unit = body.priceUnit
   if (body.shelfLifeDays !== undefined) patch.shelf_life_days = body.shelfLifeDays
   if (body.category !== undefined) patch.category = body.category
   Object.assign(patch, snackPatch(body), packPatch(body))

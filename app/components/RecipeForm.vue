@@ -93,23 +93,21 @@ interface CatalogIngredient extends NamedIngredient {
   priceUnit: string | null
 }
 const { data: catalog } = useFetch<CatalogIngredient[]>('/api/ingredients', { default: () => [] })
-const catalogById = computed(() => new Map((catalog.value ?? []).map((c) => [c.id, c])))
+const catalogById = computed(() => new Map(catalog.value.map((c) => [c.id, c])))
 const catalogOptions = computed(() =>
-  [...(catalog.value ?? [])]
-    .sort(byIngredientName)
-    .map((c) => ({ id: c.id, label: ingredientName(c) })),
+  [...catalog.value].sort(byIngredientName).map((c) => ({ id: c.id, label: ingredientName(c) })),
 )
 
 // Link a row to the catalog ingredient named as typed (in any language, case
 // ignored), or unlink it when the text names none: a new ingredient.
 function linkIngredient(row: IngredientRow) {
-  row.ingredientId = findByName(catalog.value ?? [], row.name)?.id ?? null
+  row.ingredientId = findByName(catalog.value, row.name)?.id ?? null
 }
 
 function autofillPrice(row: IngredientRow) {
-  if (row.price !== null && row.price !== undefined) return
+  if (row.price !== null) return
   const entry = row.ingredientId ? catalogById.value.get(row.ingredientId) : undefined
-  if (!entry || entry.price === null || entry.price === undefined) return
+  if (!entry || entry.price === null) return
   row.price = entry.price
   row.priceQuantity = entry.priceQuantity && entry.priceQuantity > 0 ? entry.priceQuantity : 1
   row.priceUnit = entry.priceUnit ?? ''
@@ -219,15 +217,12 @@ function onSubmit() {
     ingredients: ingredients.value
       .filter((i) => i.name.trim().length > 0)
       .map((i) => {
-        const price =
-          i.price === null || i.price === undefined || Number.isNaN(i.price)
-            ? null
-            : Number(i.price)
+        const price = i.price === null || Number.isNaN(i.price) ? null : Number(i.price)
         return {
           ingredientId: i.ingredientId,
           name: i.name.trim(),
           quantity: i.quantity === null || Number.isNaN(i.quantity) ? null : Number(i.quantity),
-          unit: i.unit?.trim() ? i.unit.trim() : null,
+          unit: i.unit.trim() || null,
           price,
           priceQuantity:
             price === null
@@ -235,7 +230,7 @@ function onSubmit() {
               : i.priceQuantity && i.priceQuantity > 0
                 ? Number(i.priceQuantity)
                 : 1,
-          priceUnit: price === null ? null : i.priceUnit?.trim() ? i.priceUnit.trim() : null,
+          priceUnit: price === null ? null : i.priceUnit.trim() || null,
         }
       }),
     imagePaths: images.value.map((i) => i.path),

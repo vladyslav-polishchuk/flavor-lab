@@ -87,7 +87,7 @@ export async function resolveIngredientLines(
       .eq('house_id', houseId)
       .in('id', givenIds)
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    if ((data ?? []).length !== givenIds.length) {
+    if (data.length !== givenIds.length) {
       throw createError({ statusCode: 400, statusMessage: 'Unknown ingredient' })
     }
   }
@@ -186,7 +186,7 @@ export function snackPatch(body: {
   const patch: TablesUpdate<'ingredients'> = {}
   if (body.snackKind !== undefined) patch.snack_kind = body.snackKind
   if (body.servingQuantity !== undefined) patch.serving_quantity = body.servingQuantity
-  if (body.servingUnit !== undefined) patch.serving_unit = body.servingUnit ?? null
+  if (body.servingUnit !== undefined) patch.serving_unit = body.servingUnit
   if (body.icon !== undefined) patch.icon = body.icon
   return patch
 }
@@ -206,13 +206,13 @@ export function defaultServing(ing: {
   price_unit: string | null
 }): { quantity: number | null; unit: string | null } {
   if (ing.serving_quantity && Number(ing.serving_quantity) > 0) {
-    return { quantity: Number(ing.serving_quantity), unit: ing.serving_unit ?? null }
+    return { quantity: Number(ing.serving_quantity), unit: ing.serving_unit }
   }
   if (ing.pack_quantity && Number(ing.pack_quantity) > 0) {
     return { quantity: Number(ing.pack_quantity), unit: ing.pack_unit ?? null }
   }
   if (ing.price !== null && ing.price_quantity && Number(ing.price_quantity) > 0) {
-    return { quantity: Number(ing.price_quantity), unit: ing.price_unit ?? null }
+    return { quantity: Number(ing.price_quantity), unit: ing.price_unit }
   }
   return { quantity: null, unit: null }
 }

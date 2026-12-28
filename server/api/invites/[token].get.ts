@@ -14,8 +14,8 @@ export default defineEventHandler(async (event) => {
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Invite not found' })
 
   return {
-    houseName: row.house_name as string,
+    houseName: row.house_name,
     role: row.role as 'owner' | 'viewer',
-    valid: row.valid as boolean,
+    valid: row.valid,
   }
 })

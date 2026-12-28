@@ -15,9 +15,9 @@ export default defineEventHandler(async (event) => {
     .eq('house_id', houseId)
   if (memErr) throw createError({ statusCode: 500, statusMessage: memErr.message })
 
-  const target = (members ?? []).find((m) => m.user_id === targetUserId)
+  const target = members.find((m) => m.user_id === targetUserId)
   if (target?.role === 'owner') {
-    const ownerCount = (members ?? []).filter((m) => m.role === 'owner').length
+    const ownerCount = members.filter((m) => m.role === 'owner').length
     if (ownerCount <= 1) {
       throw createError({
         statusCode: 400,

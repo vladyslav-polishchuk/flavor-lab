@@ -28,9 +28,13 @@ const UNIT_META: Record<UnitCode, UnitMeta> = {
   pieces: { dim: 'count', factor: 1 },
 }
 
+function isUnitCode(unit: string): unit is UnitCode {
+  return Object.hasOwn(UNIT_META, unit)
+}
+
 function metaFor(unit: string | null | undefined): UnitMeta | null {
-  const key = (unit?.trim() || 'pieces') as UnitCode
-  return UNIT_META[key] ?? null
+  const key = unit?.trim() || 'pieces'
+  return isUnitCode(key) ? UNIT_META[key] : null
 }
 
 /**

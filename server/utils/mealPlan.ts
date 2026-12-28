@@ -99,7 +99,7 @@ async function loadBatchContext(
       .eq('house_id', house.id)
       .in('id', missingSources)
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    for (const r of data ?? []) sources.set(r.id, { id: r.id, date: r.date, meal: r.meal as Meal })
+    for (const r of data) sources.set(r.id, { id: r.id, date: r.date, meal: r.meal as Meal })
   }
 
   const batches = new Map<string, { meals: number; portions: number }>()
@@ -112,8 +112,8 @@ async function loadBatchContext(
       .eq('house_id', house.id)
       .in('leftover_of', cookIds)
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    for (const r of data ?? []) {
-      const batch = batches.get(r.leftover_of!)
+    for (const r of data) {
+      const batch = batches.get(r.leftover_of)
       if (!batch) continue
       batch.meals += 1
       batch.portions += rowPortions(house, r) ?? 0
@@ -346,7 +346,7 @@ export async function normalizeBatch(
     .eq('house_id', houseId)
     .or(`id.eq.${cookId},leftover_of.eq.${cookId}`)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  const handover = moveCookingToEarliest(data ?? [], cookId)
+  const handover = moveCookingToEarliest(data, cookId)
   if (handover) await applyHandover(client, houseId, handover)
 }
 
@@ -382,7 +382,7 @@ export async function releaseLeftovers(
     .eq('house_id', houseId)
     .in('leftover_of', ids)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  for (const handover of handOverLeftovers(ids, data ?? [])) {
+  for (const handover of handOverLeftovers(ids, data)) {
     await applyHandover(client, houseId, handover)
   }
 }
@@ -406,7 +406,7 @@ export async function nextPosition(
     .order('position', { ascending: false })
     .limit(1)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  return data?.length ? data[0]!.position + 1 : 0
+  return data[0] ? data[0].position + 1 : 0
 }
 
 export function addDays(date: string, days: number): string {
@@ -447,7 +447,7 @@ export async function clearRange(
   await releaseLeftovers(
     client,
     houseId,
-    (data ?? []).map((r) => r.id),
+    data.map((r) => r.id),
   )
 
   const { error } = await client

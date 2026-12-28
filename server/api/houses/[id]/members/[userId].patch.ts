@@ -17,8 +17,8 @@ export default defineEventHandler(async (event) => {
       .eq('role', 'owner')
     if (ownersErr) throw createError({ statusCode: 500, statusMessage: ownersErr.message })
 
-    const isDemotingAnOwner = (owners ?? []).some((o) => o.user_id === targetUserId)
-    if (isDemotingAnOwner && (owners ?? []).length <= 1) {
+    const isDemotingAnOwner = owners.some((o) => o.user_id === targetUserId)
+    if (isDemotingAnOwner && owners.length <= 1) {
       throw createError({
         statusCode: 400,
         statusMessage: 'A house must keep at least one owner.',

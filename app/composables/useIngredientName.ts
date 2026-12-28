@@ -1,4 +1,4 @@
-import type { LocaleCode, NameTranslations } from '#shared/utils/locales'
+import type { NameTranslations } from '#shared/utils/locales'
 
 /** Anything carrying an ingredient's names, as the API returns them. */
 export interface NamedIngredient {
@@ -16,7 +16,7 @@ export function useIngredientName() {
 
   function ingredientName(ing: NamedIngredient | null | undefined): string {
     if (!ing) return ''
-    return ing.translations?.[locale.value as LocaleCode] || ing.name
+    return ing.translations?.[locale.value] || ing.name
   }
 
   function allNames(ing: NamedIngredient): string[] {

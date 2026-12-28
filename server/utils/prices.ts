@@ -50,7 +50,7 @@ export interface RecipeIngredientLike {
 export function priceIndex(prices: CatalogPrice[]): Map<string, CatalogPrice> {
   const map = new Map<string, CatalogPrice>()
   for (const p of prices) {
-    if (p?.ingredientId) map.set(p.ingredientId, p)
+    if (p.ingredientId) map.set(p.ingredientId, p)
   }
   return map
 }
@@ -65,7 +65,7 @@ export function ingredientCost(
   ing: RecipeIngredientLike,
   index: Map<string, CatalogPrice>,
 ): number | null {
-  if (!ing?.ingredientId) return null
+  if (!ing.ingredientId) return null
   const entry = index.get(ing.ingredientId)
   if (!entry) return null
 

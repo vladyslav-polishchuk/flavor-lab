@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: error.message })
   }
 
-  setCookie(event, HOUSE_COOKIE, houseId as string, {
+  setCookie(event, HOUSE_COOKIE, houseId, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',

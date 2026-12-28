@@ -168,7 +168,7 @@ const upcomingRange = computed(() => {
 const upcomingCount = computed(
   () =>
     periodEntries.value.filter(
-      (e) => (e.recipe || e.ingredient) && !e.leftoverOf && e.date >= today,
+      (e) => (e.recipe !== null || e.ingredient !== null) && !e.leftoverOf && e.date >= today,
     ).length,
 )
 
@@ -195,9 +195,7 @@ const FALLBACK_PORTION_COST = 30
 
 // Each recipe's estimated cost (the whole batch, from ingredient prices), and
 // the recipes some of whose ingredients have no price yet.
-const recipeCosts = computed(
-  () => new Map(recipes.value.map((r) => [r.id, r.estimatedCost ?? null])),
-)
+const recipeCosts = computed(() => new Map(recipes.value.map((r) => [r.id, r.estimatedCost])))
 const partiallyPriced = computed(
   () => new Set(recipes.value.filter((r) => r.costIsPartial).map((r) => r.id)),
 )
@@ -325,7 +323,12 @@ function sameDish(e: MealPlanEntry): NewDish {
 
 // --- Adding / removing ------------------------------------------------------
 
-const picker = reactive({ open: false, busy: false, date: today, meal: 'breakfast' as Meal })
+const picker = reactive<{ open: boolean; busy: boolean; date: string; meal: Meal }>({
+  open: false,
+  busy: false,
+  date: today,
+  meal: 'breakfast',
+})
 
 function openPicker(date: string, meal: Meal) {
   errorMsg.value = ''

@@ -57,8 +57,8 @@ export default defineEventHandler(async (event) => {
 
   return {
     id: data.id,
-    name: data.ingredients?.name ?? '',
-    translations: cleanTranslations(data.ingredients?.translations),
+    name: data.ingredients.name,
+    translations: cleanTranslations(data.ingredients.translations),
     quantity: data.quantity,
     unit: data.unit,
     checked: data.checked,
