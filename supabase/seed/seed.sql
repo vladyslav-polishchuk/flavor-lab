@@ -1,27 +1,23 @@
 -- Flavor Lab - sample seed data
 -- --------------------------------------------------------------------------
--- Data now belongs to a "house" (shared kitchen) rather than a single user.
--- Every auth user automatically gets a personal house on sign-up (see the
--- on_auth_user_created trigger in the migration), so this seed simply looks up
--- that house and fills it with samples. So:
---   1. Start the app and sign in once (Google or email + password) to create your user + house.
+-- Fills one user's house with sample recipes, ingredients and a meal plan.
+-- Meant for a freshly created database (`0000_cleanup.sql` + `0001_init.sql`):
+--   1. Sign in to the app once (Google or email + password) so your user
+--      exists. Users who signed in before a reset already do.
 --   2. Set the email below to that address (or leave it blank to use the
 --      first/oldest user in the project).
 --   3. Run this file in the Supabase SQL editor.
 --
--- Re-running is safe: it clears this house's existing recipes / pantry /
--- shopping list / meal plan first, then re-inserts the samples.
---
--- Ingredients are now normalized: recipe lines, prices and pantry stock all
--- reference a shared, house-scoped `ingredients` catalog. The helper below
--- (`seed_ingredient`) upserts a catalog row by name and returns its id, so the
--- sample inserts can stay readable while still using foreign keys.
+-- Recipe lines, prices and pantry stock all reference the house's
+-- `ingredients` catalog. The helper below (`seed_ingredient`) finds or creates
+-- a catalog row by name and returns its id, so the sample inserts can stay
+-- readable while still using foreign keys.
 -- --------------------------------------------------------------------------
 
 -- Find-or-create a catalog ingredient for a house, returning its id. Matching
 -- is case-insensitive to mirror the `ingredients (house_id, lower(name))`
 -- unique index. Dropped at the end of this script.
-create or replace function public.seed_ingredient(_house uuid, _name text)
+create function public.seed_ingredient(_house uuid, _name text)
 returns uuid
 language plpgsql
 as $fn$
@@ -48,6 +44,7 @@ declare
   -- 👇 Put your login email here, or leave '' to auto-pick the first user.
   target_email text := 'gm.vpolishchuk@gmail.com';
   uid uuid;
+  uemail text;
   hid uuid;
   r_pelmeni uuid;
   r_herring uuid;
@@ -59,7 +56,6 @@ declare
   r_rice uuid;
   r_mayak uuid;
   r_sandwich uuid;
-  r_pizza uuid;
   r_carbonara uuid;
   r_tacos uuid;
   r_hearts uuid;
@@ -74,44 +70,37 @@ declare
   wk date;
 begin
   if target_email <> '' then
-    select id into uid from auth.users where email = target_email limit 1;
+    select id, email into uid, uemail from auth.users where email = target_email limit 1;
   else
-    select id into uid from auth.users order by created_at asc limit 1;
+    select id, email into uid, uemail from auth.users order by created_at asc limit 1;
   end if;
 
   if uid is null then
     raise exception 'No matching user found. Sign in to the app once, then run this seed.';
   end if;
 
-  -- Find the user's house (created by the sign-up trigger), or create one if
-  -- this user predates the trigger.
-  select h.id into hid
-  from public.houses h
-  join public.house_members m on m.house_id = h.id and m.user_id = uid
-  order by h.created_at asc
+  -- Find the user's house (created by the sign-up trigger, or by the app on
+  -- first use), or create it: a user who signed up before the database was
+  -- reset has none until they open the app.
+  select house_id into hid
+  from public.house_members
+  where user_id = uid
+  order by created_at asc
   limit 1;
 
   if hid is null then
     insert into public.houses (name, created_by) values ('My Kitchen', uid)
     returning id into hid;
     insert into public.house_members (house_id, user_id, email, role)
-    values (hid, uid, target_email, 'owner')
-    on conflict (house_id, user_id) do nothing;
+    values (hid, uid, uemail, 'owner');
   end if;
 
-  update public.houses set currency = 'PLN' where id = hid;
-  -- Who usually eats: lunch alone on weekdays, everything else for two.
+  -- Prices in PLN. Who usually eats: lunch alone on weekdays, everything else
+  -- for two.
   update public.houses
-  set meal_portions = '{"weekday": {"breakfast": 2, "lunch": 1, "dinner": 2}, "weekend": {"breakfast": 2, "lunch": 2, "dinner": 2}}'
+  set currency = 'PLN',
+      meal_portions = '{"weekday": {"breakfast": 2, "lunch": 1, "dinner": 2}, "weekend": {"breakfast": 2, "lunch": 2, "dinner": 2}}'
   where id = hid;
-
-  -- Clean slate for this house. Deleting recipes cascades to their lines;
-  -- deleting catalog ingredients cascades to recipe lines and shopping list
-  -- items that reference them. Stock and price now live on `ingredients`, so
-  -- clearing the catalog clears those too.
-  delete from public.meal_plan_entries where house_id = hid;
-  delete from public.recipes where house_id = hid;
-  delete from public.ingredients where house_id = hid;
 
   ---------------------------------------------------------------------------
   -- Recipes + ingredients
@@ -344,27 +333,6 @@ begin
     (r_sandwich, public.seed_ingredient(hid, 'Кунжут'), 1, 'tsp'),
     (r_sandwich, public.seed_ingredient(hid, 'Сіль'), 0.5, 'tsp'),
     (r_sandwich, public.seed_ingredient(hid, 'Чорний перець'), 0.25, 'tsp');
-
-  insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
-  values (
-    hid,
-    'Піца Маргарита',
-    'Класична піца з томатним соусом, моцарелою та свіжим базиліком.',
-    E'1. Дістаньте тісто з холодильника за 30 хв до готування. Розігрійте духовку на максимум (250–275 °C) разом із деком.\n2. Змішайте томатну пасту із сіллю та 1 ст. л. оливкової олії. Моцарелу порвіть руками й обсушіть паперовим рушником.\n3. На підсипаній борошном поверхні розтягніть тісто руками в коло ~30 см і перекладіть на пергамент.\n4. Розподіліть соус, лишаючи бортик 1–2 см, і викладіть моцарелу.\n5. Випікайте на гарячому деку 8–12 хв, доки бортик не підрум''яниться. Додайте листя базиліку й збризніть рештою олії.',
-    2,
-    30,
-    array['56b10742-db56-490f-bda8-931a741575f8/97a3020c-c2c7-4c7e-9549-01927d4abddf.jpg']
-  )
-  returning id into r_pizza;
-
-  insert into public.recipe_ingredients (recipe_id, ingredient_id, quantity, unit) values
-    (r_pizza, public.seed_ingredient(hid, 'Тісто для піци'), 1, 'pieces'),
-    (r_pizza, public.seed_ingredient(hid, 'Томатна паста'), 120, 'g'),
-    (r_pizza, public.seed_ingredient(hid, 'Моцарела'), 250, 'g'),
-    (r_pizza, public.seed_ingredient(hid, 'Свіжий базилік'), 1, 'pieces'),
-    (r_pizza, public.seed_ingredient(hid, 'Оливкова олія'), 2, 'tbsp'),
-    (r_pizza, public.seed_ingredient(hid, 'Борошно'), 20, 'g'),
-    (r_pizza, public.seed_ingredient(hid, 'Сіль'), 0.5, 'tsp');
 
   insert into public.recipes (house_id, title, description, instructions, servings, cooking_time_minutes, image_paths)
   values (
@@ -692,7 +660,6 @@ begin
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 5.5,  price_quantity = 500,  price_unit = 'g',      shelf_life_days =  730 where id = public.seed_ingredient(hid, 'Спагеті');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 0.6,  price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    4 where id = public.seed_ingredient(hid, 'Хліб');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 8,    price_unit = 'pieces', shelf_life_days =   30 where id = public.seed_ingredient(hid, 'Тортильї');
-  update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 7,    price_quantity = 1,    price_unit = 'pieces', shelf_life_days =    7 where id = public.seed_ingredient(hid, 'Тісто для піци');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 12,   price_quantity = 500,  price_unit = 'g',      shelf_life_days =   90 where id = public.seed_ingredient(hid, 'Пельмені');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'pieces', price = 13,   price_quantity = 10,   price_unit = 'pieces', shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Норі');
   update public.ingredients set stock_quantity = 0,    stock_unit = 'g',      price = 4,    price_quantity = 500,  price_unit = 'g',      shelf_life_days =  365 where id = public.seed_ingredient(hid, 'Вівсяні пластівці');
@@ -769,7 +736,7 @@ begin
   ---------------------------------------------------------------------------
   -- Store sections: the shopping list groups items by them, so what sits
   -- together in the shop is listed together. Everything else (bread,
-  -- tortillas, pizza dough, nori, beer, takeaway…) stays uncategorized ("Other").
+  -- tortillas, nori, beer, takeaway…) stays uncategorized ("Other").
   -- Shrimp and pelmeni are bought frozen, so they sit with the frozen goods.
   ---------------------------------------------------------------------------
   update public.ingredients set category = 'produce'
@@ -902,7 +869,6 @@ begin
   -- Meal plan: the two-week menu, which repeats forever. It is stored on the
   -- days of the reference fortnight starting Monday 2024-01-01 (see
   -- `shared/utils/mealCycle.ts`); `wk + 0` is week 1's Monday.
-  -- Lunch is mostly left empty on purpose, so there are slots to try adding dishes.
   ---------------------------------------------------------------------------
   wk := date '2024-01-01';
 
@@ -1011,7 +977,6 @@ begin
 
   -- Snack & Treat: the same routine every week. Quantities are for two people
   -- (one serving each), so they are priced and end up on the shopping list.
-  -- No treats planned for now (Kinder, ice cream and "any treat" were taken out).
   for d in 0..1 loop
     insert into public.meal_plan_entries (house_id, date, meal, ingredient_id, quantity, unit, position) values
       (hid, wk + d * 7 + 0, 'snack', public.seed_ingredient(hid, 'Горіхи (мікс)'),       60,  'g',      0),
@@ -1099,7 +1064,6 @@ begin
     ('Томати', 'Tomatoes', 'Томаты', 'Pomidory'),
     ('Томатна паста', 'Tomato paste', 'Томатная паста', 'Koncentrat pomidorowy'),
     ('Тортильї', 'Tortillas', 'Тортильи', 'Tortille'),
-    ('Тісто для піци', 'Pizza dough', 'Тесто для пиццы', 'Ciasto na pizzę'),
     ('Філе лосося', 'Salmon fillet', 'Филе лосося', 'Filet z łososia'),
     ('Фільтр для води', 'Water filter', 'Фильтр для воды', 'Filtr do wody'),
     ('Фруктовий перекус', 'Fruit snack', 'Фруктовый перекус', 'Przekąska owocowa'),
@@ -1123,4 +1087,4 @@ begin
 end $$;
 
 -- Clean up the temporary helper.
-drop function if exists public.seed_ingredient(uuid, text);
+drop function public.seed_ingredient(uuid, text);

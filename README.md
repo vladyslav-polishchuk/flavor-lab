@@ -71,13 +71,16 @@ npm install
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the SQL editor, run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
    This creates all tables, Row Level Security policies, and the
-   `recipe-images` storage bucket.
+   `recipe-images` storage bucket. To reset an existing database, run
+   [`supabase/migrations/0000_cleanup.sql`](supabase/migrations/0000_cleanup.sql)
+   first: it drops everything in the `public` schema (auth users and storage
+   are kept).
 3. Under **Authentication -> Providers**, enable **Google** for regular
    sign-in, and keep **Email** enabled for password sign-in. The app has no
    public sign-up form: email + password accounts are created by you (see
    [Test / demo accounts](#test--demo-accounts)).
 4. (Optional) After signing in to the app once, run
-   [`supabase/seed.sql`](supabase/seed.sql) in the SQL editor to load a few
+   [`supabase/seed/seed.sql`](supabase/seed/seed.sql) in the SQL editor to load a few
    sample recipes, pantry items and a starter shopping list.
 
 ### 3. Configure environment variables
