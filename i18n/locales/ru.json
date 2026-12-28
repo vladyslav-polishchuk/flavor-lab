@@ -230,9 +230,6 @@
   "mealPlan": {
     "title": "Меню",
     "plannedCount": "Запланировано {planned} из {total} приёмов пищи",
-    "prevPeriod": "Предыдущие две недели",
-    "nextPeriod": "Следующие две недели",
-    "todayButton": "Сегодня",
     "week": "Неделя {n}",
     "repeatsHint": "Повторяется каждые две недели",
     "today": "Сегодня",

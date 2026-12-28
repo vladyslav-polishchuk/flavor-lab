@@ -230,9 +230,6 @@
   "mealPlan": {
     "title": "Meal plan",
     "plannedCount": "{planned} of {total} meals planned",
-    "prevPeriod": "Previous two weeks",
-    "nextPeriod": "Next two weeks",
-    "todayButton": "Today",
     "week": "Week {n}",
     "repeatsHint": "Repeats every two weeks",
     "today": "Today",

@@ -12,9 +12,9 @@ import type { NameTranslations } from '#shared/utils/locales'
 // holds the day's snack and allowed treat; its picker offers the pantry
 // ingredients tagged as snacks / treats, one serving per click, so they are
 // priced and land on the shopping list like recipe ingredients. The visible period
-// is one round of the cycle (it starts on week 1's Monday) and lives in
-// `?start=YYYY-MM-DD`, so it can be bookmarked and the browser back button
-// walks through periods: the dates change, the menu doesn't.
+// is the current round of the cycle (it starts on week 1's Monday); there is
+// no paging, since every round shows the same menu. Links from the shopping
+// list may still open another round with `?start=YYYY-MM-DD`.
 //
 // A dish is either cooked in its slot (🔥) or leftovers of a batch cooked
 // earlier (♨️, e.g. Sunday's chili on Monday): only the cooking puts
@@ -64,7 +64,6 @@ const { canEdit, mealPortions } = useHouse()
 const { format, formatAmountCeil } = useCurrency()
 const { unitLabel } = useUnits()
 const route = useRoute()
-const router = useRouter()
 
 const today = toIsoDate(new Date())
 const currentStart = cycleStartOf(today)
@@ -97,13 +96,6 @@ const busy = ref(false)
 
 function fail(err: any) {
   errorMsg.value = err?.statusMessage || err?.data?.statusMessage || err?.message || t('mealPlan.couldNotSave')
-}
-
-// --- Period navigation ------------------------------------------------------
-
-function goTo(newStart: string) {
-  errorMsg.value = ''
-  router.push({ query: newStart === currentStart ? {} : { start: newStart } })
 }
 
 const weeks = computed(() =>
@@ -706,29 +698,6 @@ const pickerProducts = computed(() => {
           {{ formatRange(start, end) }}
           <span class="text-slate-400">· 🔁 {{ t('mealPlan.repeatsHint') }}</span>
         </p>
-      </div>
-      <div class="flex items-center gap-1">
-        <button
-          type="button"
-          class="btn-secondary px-3"
-          :aria-label="t('mealPlan.prevPeriod')"
-          :title="t('mealPlan.prevPeriod')"
-          @click="goTo(addDaysIso(start, -DAYS))"
-        >
-          ‹
-        </button>
-        <button type="button" class="btn-secondary" :disabled="start === currentStart" @click="goTo(currentStart)">
-          {{ t('mealPlan.todayButton') }}
-        </button>
-        <button
-          type="button"
-          class="btn-secondary px-3"
-          :aria-label="t('mealPlan.nextPeriod')"
-          :title="t('mealPlan.nextPeriod')"
-          @click="goTo(addDaysIso(start, DAYS))"
-        >
-          ›
-        </button>
       </div>
     </div>
 

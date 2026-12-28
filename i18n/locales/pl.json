@@ -230,9 +230,6 @@
   "mealPlan": {
     "title": "Jadłospis",
     "plannedCount": "Zaplanowano {planned} z {total} posiłków",
-    "prevPeriod": "Poprzednie dwa tygodnie",
-    "nextPeriod": "Następne dwa tygodnie",
-    "todayButton": "Dziś",
     "week": "Tydzień {n}",
     "repeatsHint": "Powtarza się co dwa tygodnie",
     "today": "Dziś",
