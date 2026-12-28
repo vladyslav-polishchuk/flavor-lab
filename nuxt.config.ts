@@ -54,6 +54,7 @@ export default defineNuxtConfig({
           content: 'Recipes, meal plans, pantry stock and smart shopping lists.',
         },
       ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
 })
