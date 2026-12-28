@@ -1,0 +1,8 @@
+.nuxt
+.output
+.nitro
+.cache
+dist
+node_modules
+package-lock.json
+supabase/seed/images

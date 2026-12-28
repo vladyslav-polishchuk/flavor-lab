@@ -65,7 +65,10 @@ interface BatchContext {
 }
 
 /** Portions of a recipe row, falling back to the house default for its slot. */
-function rowPortions(house: ActiveHouse, row: { recipe_id: string | null; portions: number | null; date: string; meal: string }) {
+function rowPortions(
+  house: ActiveHouse,
+  row: { recipe_id: string | null; portions: number | null; date: string; meal: string },
+) {
   if (!row.recipe_id) return null
   return row.portions ?? defaultPortions(house.mealPortions, row.date, row.meal)
 }
@@ -74,11 +77,19 @@ function rowPortions(house: ActiveHouse, row: { recipe_id: string | null; portio
  * Where the leftovers among `rows` are cooked, and the size of every batch
  * cooked in `rows`, including leftover meals outside them.
  */
-async function loadBatchContext(client: SupabaseClient, house: ActiveHouse, rows: any[]): Promise<BatchContext> {
+async function loadBatchContext(
+  client: SupabaseClient,
+  house: ActiveHouse,
+  rows: any[],
+): Promise<BatchContext> {
   const byId = new Map(rows.map((r) => [r.id as string, r]))
   const cookIds = rows.filter((r) => r.recipe_id && !r.leftover_of).map((r) => r.id as string)
   const missingSources = [
-    ...new Set(rows.map((r) => r.leftover_of as string | null).filter((id): id is string => !!id && !byId.has(id))),
+    ...new Set(
+      rows
+        .map((r) => r.leftover_of as string | null)
+        .filter((id): id is string => !!id && !byId.has(id)),
+    ),
   ]
 
   const sources = new Map<string, { id: string; date: string; meal: Meal }>()
@@ -94,7 +105,8 @@ async function loadBatchContext(client: SupabaseClient, house: ActiveHouse, rows
   }
 
   const batches = new Map<string, { meals: number; portions: number }>()
-  for (const id of cookIds) batches.set(id, { meals: 1, portions: rowPortions(house, byId.get(id))! })
+  for (const id of cookIds)
+    batches.set(id, { meals: 1, portions: rowPortions(house, byId.get(id))! })
   if (cookIds.length) {
     const { data, error } = await client
       .from('meal_plan_entries')
@@ -113,7 +125,11 @@ async function loadBatchContext(client: SupabaseClient, house: ActiveHouse, rows
 }
 
 /** Flatten `MEAL_PLAN_SELECT` rows into the shape the client expects. */
-export async function toMealPlanEntries(client: SupabaseClient, house: ActiveHouse, rows: any[]): Promise<MealPlanEntry[]> {
+export async function toMealPlanEntries(
+  client: SupabaseClient,
+  house: ActiveHouse,
+  rows: any[],
+): Promise<MealPlanEntry[]> {
   const ctx = await loadBatchContext(client, house, rows)
   return rows.map((row) => toMealPlanEntry(client, house, row, ctx))
 }
@@ -152,7 +168,9 @@ export function onDay(entry: MealPlanEntry, date: string): MealPlanEntry {
   return {
     ...entry,
     date,
-    leftoverOf: entry.leftoverOf ? { ...entry.leftoverOf, date: addDays(entry.leftoverOf.date, offset) } : null,
+    leftoverOf: entry.leftoverOf
+      ? { ...entry.leftoverOf, date: addDays(entry.leftoverOf.date, offset) }
+      : null,
   }
 }
 
@@ -161,7 +179,11 @@ export function onDay(entry: MealPlanEntry, date: string): MealPlanEntry {
  * (inclusive), in day order: a row shows once on each day that maps onto its
  * cycle day.
  */
-export function repeatOnDays<T extends { date: string }>(rows: T[], from: string, to: string): Array<{ row: T; date: string }> {
+export function repeatOnDays<T extends { date: string }>(
+  rows: T[],
+  from: string,
+  to: string,
+): Array<{ row: T; date: string }> {
   const byCycleDay = new Map<string, T[]>()
   for (const row of rows) {
     const list = byCycleDay.get(row.date) ?? []
@@ -178,11 +200,17 @@ export function repeatOnDays<T extends { date: string }>(rows: T[], from: string
 /** The distinct cycle days the real days from `from` to `to` (inclusive) show. */
 export function cycleDatesIn(from: string, to: string): string[] {
   const dates = new Set<string>()
-  for (let date = from; date <= to && dates.size < CYCLE_DAYS; date = addDays(date, 1)) dates.add(toCycleDate(date))
+  for (let date = from; date <= to && dates.size < CYCLE_DAYS; date = addDays(date, 1))
+    dates.add(toCycleDate(date))
   return [...dates]
 }
 
-function toMealPlanEntry(client: SupabaseClient, house: ActiveHouse, row: any, ctx: BatchContext): MealPlanEntry {
+function toMealPlanEntry(
+  client: SupabaseClient,
+  house: ActiveHouse,
+  row: any,
+  ctx: BatchContext,
+): MealPlanEntry {
   const recipe = row.recipes
   const ing = row.ingredients
   const firstImage: string | undefined = recipe?.image_paths?.[0]
@@ -218,7 +246,13 @@ function toMealPlanEntry(client: SupabaseClient, house: ActiveHouse, row: any, c
     unit: row.unit ?? null,
     estimatedCost:
       ing && ing.price !== null && ing.price !== undefined
-        ? convertibleCost(quantity, row.unit, Number(ing.price), Number(ing.price_quantity ?? 1), ing.price_unit)
+        ? convertibleCost(
+            quantity,
+            row.unit,
+            Number(ing.price),
+            Number(ing.price_quantity ?? 1),
+            ing.price_unit,
+          )
         : null,
     portions: rowPortions(house, row),
     leftoverOf: row.leftover_of ? (ctx.sources.get(row.leftover_of) ?? null) : null,
@@ -254,7 +288,11 @@ export async function cookingEntryOf(
  * added) before the cooking, it becomes the cooking and every other meal of
  * the batch points at it.
  */
-export async function normalizeBatch(client: SupabaseClient, houseId: string, cookId: string): Promise<void> {
+export async function normalizeBatch(
+  client: SupabaseClient,
+  houseId: string,
+  cookId: string,
+): Promise<void> {
   const { data, error } = await client
     .from('meal_plan_entries')
     .select('id, date, meal, position, leftover_of')
@@ -264,13 +302,25 @@ export async function normalizeBatch(client: SupabaseClient, houseId: string, co
   const meals = data ?? []
   if (meals.length < 2) return
   // The current cooking wins ties (same slot), so nothing flips needlessly.
-  const first = [...meals].sort((a, b) => compareSlots(a, b) || (a.id === cookId ? -1 : b.id === cookId ? 1 : 0))[0]!
+  const first = [...meals].sort(
+    (a, b) => compareSlots(a, b) || (a.id === cookId ? -1 : b.id === cookId ? 1 : 0),
+  )[0]!
   if (first.id === cookId) return
-  await promote(client, houseId, first.id, meals.map((m) => m.id).filter((id) => id !== first.id))
+  await promote(
+    client,
+    houseId,
+    first.id,
+    meals.map((m) => m.id).filter((id) => id !== first.id),
+  )
 }
 
 /** Make `newCookId` the cooking of a batch and point `others` at it. */
-async function promote(client: SupabaseClient, houseId: string, newCookId: string, others: string[]) {
+async function promote(
+  client: SupabaseClient,
+  houseId: string,
+  newCookId: string,
+  others: string[],
+) {
   const { error: cookErr } = await client
     .from('meal_plan_entries')
     .update({ leftover_of: null })
@@ -291,7 +341,11 @@ async function promote(client: SupabaseClient, houseId: string, newCookId: strin
  * that stay in the plan keep their meals, the earliest of them becoming the
  * cooking ("cook it on Monday instead"), so no meal silently loses its dish.
  */
-export async function releaseLeftovers(client: SupabaseClient, houseId: string, ids: string[]): Promise<void> {
+export async function releaseLeftovers(
+  client: SupabaseClient,
+  houseId: string,
+  ids: string[],
+): Promise<void> {
   if (!ids.length) return
   const deleting = new Set(ids)
   const { data, error } = await client
@@ -309,7 +363,12 @@ export async function releaseLeftovers(client: SupabaseClient, houseId: string, 
   }
   for (const list of bySource.values()) {
     list.sort(compareSlots)
-    await promote(client, houseId, list[0]!.id, list.slice(1).map((r) => r.id))
+    await promote(
+      client,
+      houseId,
+      list[0]!.id,
+      list.slice(1).map((r) => r.id),
+    )
   }
 }
 
@@ -359,7 +418,12 @@ export function daysBetween(from: string, to: string): number {
  * meals on other days of dishes cooked on these days stay (see
  * `releaseLeftovers`).
  */
-export async function clearRange(client: SupabaseClient, houseId: string, from: string, to: string): Promise<void> {
+export async function clearRange(
+  client: SupabaseClient,
+  houseId: string,
+  from: string,
+  to: string,
+): Promise<void> {
   const dates = cycleDatesIn(from, to)
   const { data, error: readErr } = await client
     .from('meal_plan_entries')
@@ -367,8 +431,16 @@ export async function clearRange(client: SupabaseClient, houseId: string, from: 
     .eq('house_id', houseId)
     .in('date', dates)
   if (readErr) throw createError({ statusCode: 500, statusMessage: readErr.message })
-  await releaseLeftovers(client, houseId, (data ?? []).map((r) => r.id))
+  await releaseLeftovers(
+    client,
+    houseId,
+    (data ?? []).map((r) => r.id),
+  )
 
-  const { error } = await client.from('meal_plan_entries').delete().eq('house_id', houseId).in('date', dates)
+  const { error } = await client
+    .from('meal_plan_entries')
+    .delete()
+    .eq('house_id', houseId)
+    .in('date', dates)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 }

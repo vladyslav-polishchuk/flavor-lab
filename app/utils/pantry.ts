@@ -43,7 +43,16 @@ export type SnackKind = 'snack' | 'treat'
  */
 // Roughly the walk through a shop, ending at the freezers so frozen goods
 // go into the cart last.
-export const INGREDIENT_CATEGORIES = ['produce', 'meat', 'dairy', 'grains', 'cooking', 'snacks', 'household', 'frozen'] as const
+export const INGREDIENT_CATEGORIES = [
+  'produce',
+  'meat',
+  'dairy',
+  'grains',
+  'cooking',
+  'snacks',
+  'household',
+  'frozen',
+] as const
 export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number]
 
 /** Emoji per category; `other` is for ingredients without one. */
@@ -103,8 +112,10 @@ export function shelfLifeBucket(days: number | null): ShelfLifeBucket {
  * unmeasured. Mirrors `defaultServing` on the server.
  */
 export function servingOf(i: PantryIngredient): { quantity: number | null; unit: string | null } {
-  if (i.servingQuantity && i.servingQuantity > 0) return { quantity: i.servingQuantity, unit: i.servingUnit }
+  if (i.servingQuantity && i.servingQuantity > 0)
+    return { quantity: i.servingQuantity, unit: i.servingUnit }
   if (i.packQuantity && i.packQuantity > 0) return { quantity: i.packQuantity, unit: i.packUnit }
-  if (i.price !== null && i.priceQuantity && i.priceQuantity > 0) return { quantity: i.priceQuantity, unit: i.priceUnit }
+  if (i.price !== null && i.priceQuantity && i.priceQuantity > 0)
+    return { quantity: i.priceQuantity, unit: i.priceUnit }
   return { quantity: null, unit: null }
 }

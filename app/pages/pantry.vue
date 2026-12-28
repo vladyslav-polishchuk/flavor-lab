@@ -41,7 +41,8 @@ async function saveStock(item: PantryIngredient) {
       },
     })
   } catch (err: any) {
-    errorMsg.value = err?.data?.statusMessage || err?.statusMessage || err?.message || t('common.somethingWrong')
+    errorMsg.value =
+      err?.data?.statusMessage || err?.statusMessage || err?.message || t('common.somethingWrong')
   }
 }
 
@@ -130,14 +131,17 @@ async function onSaved(saved: PantryIngredient) {
   clearTimeout(highlightTimer)
   highlightTimer = setTimeout(() => (highlightId.value = null), 2000)
   await nextTick()
-  document.getElementById(`pantry-${saved.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  document
+    .getElementById(`pantry-${saved.id}`)
+    ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 }
 
 // --- Filters & sorting ---
 
 type StockFilter = 'all' | 'in' | 'out'
 type PriceFilter = 'all' | 'priced' | 'unpriced'
-type SortKey = 'name-asc' | 'name-desc' | 'category' | 'in-stock' | 'shelf-asc' | 'shelf-desc' | 'newest'
+type SortKey =
+  'name-asc' | 'name-desc' | 'category' | 'in-stock' | 'shelf-asc' | 'shelf-desc' | 'newest'
 
 const search = ref('')
 const stockFilter = ref<StockFilter>('all')
@@ -181,12 +185,19 @@ const baseFiltered = computed(() => {
   return items.value.filter((it) => {
     if (q && !nameIncludes(it, q)) return false
     if (categoryFilter.value === 'none' && it.category) return false
-    if (categoryFilter.value && categoryFilter.value !== 'none' && it.category !== categoryFilter.value) return false
-    if (shelfFilter.value !== 'all' && shelfLifeBucket(it.shelfLifeDays) !== shelfFilter.value) return false
+    if (
+      categoryFilter.value &&
+      categoryFilter.value !== 'none' &&
+      it.category !== categoryFilter.value
+    )
+      return false
+    if (shelfFilter.value !== 'all' && shelfLifeBucket(it.shelfLifeDays) !== shelfFilter.value)
+      return false
     if (priceFilter.value === 'priced' && it.price === null) return false
     if (priceFilter.value === 'unpriced' && it.price !== null) return false
     if (unitFilter.value === 'none' && it.stockUnit) return false
-    if (unitFilter.value && unitFilter.value !== 'none' && it.stockUnit !== unitFilter.value) return false
+    if (unitFilter.value && unitFilter.value !== 'none' && it.stockUnit !== unitFilter.value)
+      return false
     return true
   })
 })
@@ -204,7 +215,11 @@ const stockTabs = computed(() => [
 
 const visibleItems = computed(() => {
   const list = baseFiltered.value.filter((it) =>
-    stockFilter.value === 'in' ? it.stockQuantity > 0 : stockFilter.value === 'out' ? it.stockQuantity <= 0 : true,
+    stockFilter.value === 'in'
+      ? it.stockQuantity > 0
+      : stockFilter.value === 'out'
+        ? it.stockQuantity <= 0
+        : true,
   )
   const byName = byIngredientName
   // Items without a shelf life always go last, whichever direction.
@@ -248,7 +263,10 @@ const shelfOptions = computed(() => [
 
 const categoryOptions = computed(() => [
   { value: '', label: t('pantry.categoryAny') },
-  ...INGREDIENT_CATEGORIES.map((c) => ({ value: c, label: `${CATEGORY_ICONS[c]} ${t(`categories.${c}`)}` })),
+  ...INGREDIENT_CATEGORIES.map((c) => ({
+    value: c,
+    label: `${CATEGORY_ICONS[c]} ${t(`categories.${c}`)}`,
+  })),
   { value: 'none', label: t('pantry.categoryUnset') },
 ])
 
@@ -306,14 +324,21 @@ const priceOptions = computed(() => [
             @click="showFilters = !showFilters"
           >
             ⚙️
-            <span v-if="activeFilterCount" class="rounded-full bg-emerald-600 px-1.5 text-xs text-white">
+            <span
+              v-if="activeFilterCount"
+              class="rounded-full bg-emerald-600 px-1.5 text-xs text-white"
+            >
               {{ activeFilterCount }}
             </span>
             <span class="sr-only">{{ t('pantry.filtersToggle') }}</span>
           </button>
         </div>
 
-        <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="radiogroup" :aria-label="t('pantry.stockLabel')">
+        <div
+          class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+          role="radiogroup"
+          :aria-label="t('pantry.stockLabel')"
+        >
           <button
             v-for="tab in stockTabs"
             :key="tab.value"
@@ -329,7 +354,10 @@ const priceOptions = computed(() => [
             @click="stockFilter = tab.value"
           >
             {{ tab.label }}
-            <span class="tabular-nums" :class="stockFilter === tab.value ? 'text-emerald-100' : 'text-slate-400'">
+            <span
+              class="tabular-nums"
+              :class="stockFilter === tab.value ? 'text-emerald-100' : 'text-slate-400'"
+            >
               {{ tab.count }}
             </span>
           </button>
@@ -343,25 +371,35 @@ const priceOptions = computed(() => [
           <div>
             <label class="label text-xs" for="pantry-sort">{{ t('pantry.sortLabel') }}</label>
             <select id="pantry-sort" v-model="sortKey" class="input">
-              <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in sortOptions" :key="o.value" :value="o.value">
+                {{ o.label }}
+              </option>
             </select>
           </div>
           <div>
-            <label class="label text-xs" for="pantry-category">{{ t('pantry.filterCategory') }}</label>
+            <label class="label text-xs" for="pantry-category">{{
+              t('pantry.filterCategory')
+            }}</label>
             <select id="pantry-category" v-model="categoryFilter" class="input">
-              <option v-for="o in categoryOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in categoryOptions" :key="o.value" :value="o.value">
+                {{ o.label }}
+              </option>
             </select>
           </div>
           <div>
             <label class="label text-xs" for="pantry-shelf">{{ t('pantry.filterShelf') }}</label>
             <select id="pantry-shelf" v-model="shelfFilter" class="input">
-              <option v-for="o in shelfOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in shelfOptions" :key="o.value" :value="o.value">
+                {{ o.label }}
+              </option>
             </select>
           </div>
           <div>
             <label class="label text-xs" for="pantry-price">{{ t('pantry.filterPrice') }}</label>
             <select id="pantry-price" v-model="priceFilter" class="input">
-              <option v-for="o in priceOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in priceOptions" :key="o.value" :value="o.value">
+                {{ o.label }}
+              </option>
             </select>
           </div>
           <div>
@@ -375,7 +413,9 @@ const priceOptions = computed(() => [
         </div>
 
         <div class="flex items-center justify-between text-sm text-slate-500">
-          <span>{{ t('pantry.showing', { shown: visibleItems.length, total: items.length }) }}</span>
+          <span>{{
+            t('pantry.showing', { shown: visibleItems.length, total: items.length })
+          }}</span>
           <button
             v-if="anyFilter"
             type="button"

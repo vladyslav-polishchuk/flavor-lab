@@ -12,8 +12,7 @@ const nav = computed(() => [
   { to: '/shopping-list', label: t('nav.shoppingList') },
 ])
 
-const isActive = (to: string) =>
-  to === '/' ? route.path === '/' : route.path.startsWith(to)
+const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
 
 // House switcher (shared fetch with pages via useHouse composable).
 const { houses, activeHouseId } = useHouse()
@@ -42,9 +41,7 @@ const menuRef = ref<HTMLElement | null>(null)
 
 // OAuth providers (e.g. Google) populate user_metadata with the person's
 // name and avatar. Email + password users won't have these, so fall back to email.
-const metadata = computed<Record<string, any>>(
-  () => user.value?.user_metadata ?? {},
-)
+const metadata = computed<Record<string, any>>(() => user.value?.user_metadata ?? {})
 
 const displayName = computed(() => {
   const m = metadata.value
@@ -99,9 +96,11 @@ onBeforeUnmount(() => {
             :key="item.to"
             :to="item.to"
             class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
-            :class="isActive(item.to)
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'text-slate-600 hover:bg-slate-100'"
+            :class="
+              isActive(item.to)
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'text-slate-600 hover:bg-slate-100'
+            "
           >
             {{ item.label }}
           </NuxtLink>
@@ -130,7 +129,9 @@ onBeforeUnmount(() => {
             class="absolute right-0 z-20 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
           >
             <div class="flex items-center gap-3 border-b border-slate-100 px-3 py-2">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-600 text-sm font-semibold text-white">
+              <div
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-600 text-sm font-semibold text-white"
+              >
                 <img
                   v-if="avatarUrl"
                   :src="avatarUrl"
@@ -141,7 +142,10 @@ onBeforeUnmount(() => {
                 <span v-else>{{ userInitial }}</span>
               </div>
               <div class="min-w-0">
-                <p v-if="displayName && displayName !== user?.email" class="truncate text-sm font-medium text-slate-900">
+                <p
+                  v-if="displayName && displayName !== user?.email"
+                  class="truncate text-sm font-medium text-slate-900"
+                >
                   {{ displayName }}
                 </p>
                 <p v-else class="text-xs text-slate-400">{{ t('account.signedInAs') }}</p>
@@ -200,9 +204,11 @@ onBeforeUnmount(() => {
           :key="item.to"
           :to="item.to"
           class="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition"
-          :class="isActive(item.to)
-            ? 'bg-emerald-50 text-emerald-700'
-            : 'text-slate-600 hover:bg-slate-100'"
+          :class="
+            isActive(item.to)
+              ? 'bg-emerald-50 text-emerald-700'
+              : 'text-slate-600 hover:bg-slate-100'
+          "
         >
           {{ item.label }}
         </NuxtLink>

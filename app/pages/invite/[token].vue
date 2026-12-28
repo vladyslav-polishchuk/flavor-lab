@@ -42,7 +42,8 @@ async function accept() {
     // Full reload so the whole app picks up the newly active house.
     reloadNuxtApp({ force: true, path: '/' })
   } catch (err: any) {
-    errorMsg.value = err?.statusMessage || err?.data?.statusMessage || err?.message || t('invite.couldNotJoin')
+    errorMsg.value =
+      err?.statusMessage || err?.data?.statusMessage || err?.message || t('invite.couldNotJoin')
     joining.value = false
   }
 }

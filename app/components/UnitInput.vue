@@ -2,15 +2,15 @@
 // A unit picker restricted to the fixed, canonical unit list. Free-typed values
 // are not allowed; users can only choose from the translatable options (or the
 // blank "no unit" option).
-const model = defineModel<string>({ default: '' })
-
-const { t } = useI18n()
-const { unitOptions } = useUnits()
-
 defineProps<{
   inputId?: string
   placeholder?: string
 }>()
+
+const model = defineModel<string>({ default: '' })
+
+const { t } = useI18n()
+const { unitOptions } = useUnits()
 </script>
 
 <template>

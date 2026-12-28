@@ -134,8 +134,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
       >
         <div class="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
-          <img v-if="imageUrl" :src="imageUrl" alt="" class="h-12 w-12 shrink-0 rounded-lg object-cover" />
-          <span v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xl">🍽</span>
+          <img
+            v-if="imageUrl"
+            :src="imageUrl"
+            alt=""
+            class="h-12 w-12 shrink-0 rounded-lg object-cover"
+          />
+          <span
+            v-else
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xl"
+            >🍽</span
+          >
           <div class="min-w-0 flex-1">
             <NuxtLink
               :to="`/recipes/${recipeId}`"
@@ -144,7 +153,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               {{ title }}
             </NuxtLink>
             <p class="text-sm text-slate-500">{{ subheading }}</p>
-            <p v-if="facts?.length" class="mt-0.5 text-xs text-slate-500">{{ facts.join(' · ') }}</p>
+            <p v-if="facts?.length" class="mt-0.5 text-xs text-slate-500">
+              {{ facts.join(' · ') }}
+            </p>
           </div>
           <button
             type="button"
@@ -156,14 +167,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </button>
         </div>
 
-        <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4" :class="{ 'pointer-events-none opacity-60': busy }">
+        <div
+          class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4"
+          :class="{ 'pointer-events-none opacity-60': busy }"
+        >
           <!-- Cooked here / leftovers -->
           <div class="space-y-2">
             <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
               <button
                 type="button"
                 class="rounded-lg px-3 py-1.5 transition"
-                :class="cooking ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                :class="
+                  cooking
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700'
+                "
                 @click="!cooking && emit('cookHere')"
               >
                 🔥 {{ t('mealPlan.cookHere') }}
@@ -171,16 +189,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <button
                 type="button"
                 class="rounded-lg px-3 py-1.5 transition disabled:cursor-not-allowed disabled:opacity-50"
-                :class="!cooking ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                :class="
+                  !cooking
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700'
+                "
                 :disabled="cooking && cookOptions.length === 0"
-                :title="cooking && cookOptions.length === 0 ? t('mealPlan.noEarlierCooking') : undefined"
+                :title="
+                  cooking && cookOptions.length === 0 ? t('mealPlan.noEarlierCooking') : undefined
+                "
                 @click="cooking && pickedCook && emit('leftoverOf', pickedCook)"
               >
                 ♨️ {{ t('mealPlan.leftovers') }}
               </button>
             </div>
             <div v-if="cooking && cookOptions.length > 1" class="flex items-center gap-2 text-sm">
-              <label class="shrink-0 text-slate-500" for="leftover-of">{{ t('mealPlan.leftoversFromLabel') }}</label>
+              <label class="shrink-0 text-slate-500" for="leftover-of">{{
+                t('mealPlan.leftoversFromLabel')
+              }}</label>
               <select id="leftover-of" v-model="pickedCook" class="input py-1">
                 <option v-for="o in cookOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
               </select>
@@ -207,7 +233,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               >
                 −
               </button>
-              <span class="w-12 text-center text-sm font-semibold text-slate-900">👤 {{ portions }}</span>
+              <span class="w-12 text-center text-sm font-semibold text-slate-900"
+                >👤 {{ portions }}</span
+              >
               <button
                 type="button"
                 class="btn-secondary h-8 w-8 p-0"
@@ -224,10 +252,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <div v-if="cooking" class="space-y-2">
             <div class="flex items-baseline justify-between gap-3">
               <p class="text-sm font-medium text-slate-700">{{ t('mealPlan.batchTitle') }}</p>
-              <p v-if="servings" class="text-xs text-slate-500">{{ t('mealPlan.batchMakes', { count: servings }) }}</p>
+              <p v-if="servings" class="text-xs text-slate-500">
+                {{ t('mealPlan.batchMakes', { count: servings }) }}
+              </p>
             </div>
             <ul class="divide-y divide-slate-100 rounded-xl ring-1 ring-inset ring-slate-200">
-              <li v-for="m in batchMeals" :key="m.id" class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+              <li
+                v-for="m in batchMeals"
+                :key="m.id"
+                class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
+              >
                 <span :class="m.cooking ? 'text-slate-900' : 'text-slate-600'">
                   {{ m.cooking ? '🔥' : '♨️' }} {{ m.label }}
                 </span>
@@ -236,7 +270,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </ul>
             <p v-if="portionsLeft === null" class="text-xs text-slate-500">
               {{ t('mealPlan.servingsUnknown') }}
-              <NuxtLink :to="`/recipes/${recipeId}`" class="font-medium text-emerald-700 underline underline-offset-2">
+              <NuxtLink
+                :to="`/recipes/${recipeId}`"
+                class="font-medium text-emerald-700 underline underline-offset-2"
+              >
                 {{ t('mealPlan.openRecipe') }}
               </NuxtLink>
             </p>
@@ -268,20 +305,38 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 </label>
               </li>
             </ul>
-            <button type="button" class="btn-primary w-full" :disabled="!chosen.length || busy" @click="addChosen">
-              ♨️ {{ t('mealPlan.addLeftovers', { count: chosen.length, portions: chosenPortions }) }}
+            <button
+              type="button"
+              class="btn-primary w-full"
+              :disabled="!chosen.length || busy"
+              @click="addChosen"
+            >
+              ♨️
+              {{ t('mealPlan.addLeftovers', { count: chosen.length, portions: chosenPortions }) }}
             </button>
           </div>
         </div>
 
         <div class="border-t border-slate-100 px-5 py-3">
           <div v-if="confirmingRemove && hasLeftovers" class="space-y-2">
-            <p class="text-sm text-slate-700">{{ t('mealPlan.removeWithLeftoversQuestion', { count: batchMeals.length - 1 }) }}</p>
+            <p class="text-sm text-slate-700">
+              {{ t('mealPlan.removeWithLeftoversQuestion', { count: batchMeals.length - 1 }) }}
+            </p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-secondary" :disabled="busy" @click="emit('remove', 'keep')">
+              <button
+                type="button"
+                class="btn-secondary"
+                :disabled="busy"
+                @click="emit('remove', 'keep')"
+              >
                 {{ t('mealPlan.removeKeepLeftovers') }}
               </button>
-              <button type="button" class="btn-danger" :disabled="busy" @click="emit('remove', 'delete')">
+              <button
+                type="button"
+                class="btn-danger"
+                :disabled="busy"
+                @click="emit('remove', 'delete')"
+              >
                 {{ t('mealPlan.removeWithLeftovers') }}
               </button>
               <button type="button" class="btn-secondary ml-auto" @click="confirmingRemove = false">

@@ -5,7 +5,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-08-01',
   devtools: { enabled: true },
 
-  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss', '@nuxtjs/i18n'],
+  modules: ['@nuxt/eslint', '@nuxtjs/supabase', '@nuxtjs/tailwindcss', '@nuxtjs/i18n'],
 
   css: ['~/assets/css/main.css'],
 
@@ -44,7 +44,10 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Recipes, meal plans, pantry stock and smart shopping lists.' },
+        {
+          name: 'description',
+          content: 'Recipes, meal plans, pantry stock and smart shopping lists.',
+        },
       ],
     },
   },

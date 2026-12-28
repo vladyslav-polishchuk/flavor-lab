@@ -2,7 +2,12 @@ import { defaultPortions } from '#shared/utils/mealPortions'
 import { toCycleDate } from '#shared/utils/mealCycle'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
-import { cookingEntryOf, nextPosition, normalizeBatch, readMealPlanEntry } from '../../utils/mealPlan'
+import {
+  cookingEntryOf,
+  nextPosition,
+  normalizeBatch,
+  readMealPlanEntry,
+} from '../../utils/mealPlan'
 import { mealPlanEntryPatchSchema } from '../../utils/schemas'
 
 /**
@@ -45,7 +50,10 @@ export default defineEventHandler(async (event) => {
     patch.date = date
     patch.meal = meal
     patch.position = await nextPosition(client, house.id, date, meal)
-    if (current.portions !== null && current.portions === defaultPortions(house.mealPortions, current.date, current.meal)) {
+    if (
+      current.portions !== null &&
+      current.portions === defaultPortions(house.mealPortions, current.date, current.meal)
+    ) {
       patch.portions = defaultPortions(house.mealPortions, date, meal)
     }
   }
@@ -58,7 +66,10 @@ export default defineEventHandler(async (event) => {
   } else if (body.leftoverOf !== undefined) {
     const cook = await cookingEntryOf(client, house.id, body.leftoverOf)
     if (!cook || cook.recipe_id !== current.recipe_id) {
-      throw createError({ statusCode: 400, statusMessage: 'Leftovers must come from the same dish' })
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Leftovers must come from the same dish',
+      })
     }
     if (cook.id === current.id) {
       throw createError({ statusCode: 400, statusMessage: 'A dish cannot be leftovers of itself' })
@@ -75,7 +86,11 @@ export default defineEventHandler(async (event) => {
   }
 
   if (Object.keys(patch).length) {
-    const { error } = await client.from('meal_plan_entries').update(patch).eq('id', id).eq('house_id', house.id)
+    const { error } = await client
+      .from('meal_plan_entries')
+      .update(patch)
+      .eq('id', id)
+      .eq('house_id', house.id)
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   }
 

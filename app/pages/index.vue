@@ -54,7 +54,12 @@ const stats = computed(() => [
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <NuxtLink v-for="s in stats" :key="s.label" :to="s.to" class="card transition hover:shadow-md">
+      <NuxtLink
+        v-for="s in stats"
+        :key="s.label"
+        :to="s.to"
+        class="card transition hover:shadow-md"
+      >
         <div class="flex items-center justify-between">
           <span class="text-3xl">{{ s.icon }}</span>
           <span class="text-3xl font-bold text-slate-900">{{ s.value }}</span>
@@ -66,7 +71,10 @@ const stats = computed(() => [
     <div class="card space-y-4">
       <div class="flex items-center justify-between gap-3">
         <h2 class="font-semibold text-slate-900">🗓 {{ t('dashboard.todayMenu') }}</h2>
-        <NuxtLink to="/meal-plan" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
+        <NuxtLink
+          to="/meal-plan"
+          class="text-sm font-medium text-emerald-700 hover:text-emerald-800"
+        >
           {{ hasTodayPlan ? t('dashboard.openPlan') : t('dashboard.planMenu') }}
         </NuxtLink>
       </div>
@@ -84,7 +92,10 @@ const stats = computed(() => [
                 alt=""
                 class="h-9 w-9 shrink-0 rounded-md object-cover"
               />
-              <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white">
+              <span
+                v-else
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white"
+              >
                 {{ d.recipe ? '🍽' : productIcon(d.ingredient) }}
               </span>
               <span v-if="d.recipe" class="min-w-0 leading-tight">
@@ -95,7 +106,11 @@ const stats = computed(() => [
                   {{ d.recipe.title }}
                 </NuxtLink>
                 <span class="block text-xs text-slate-400">
-                  {{ d.leftoverOf ? `♨️ ${t('mealPlan.leftoversWarmUp')}` : `🔥 ${t('mealPlan.cookHere')}` }}
+                  {{
+                    d.leftoverOf
+                      ? `♨️ ${t('mealPlan.leftoversWarmUp')}`
+                      : `🔥 ${t('mealPlan.cookHere')}`
+                  }}
                 </span>
               </span>
               <span v-else-if="d.ingredient" class="line-clamp-2 text-slate-800">

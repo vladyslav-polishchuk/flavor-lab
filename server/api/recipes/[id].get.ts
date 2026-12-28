@@ -18,7 +18,9 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, instructions, servings, cooking_time_minutes, reheat_time_minutes, created_at, image_paths, video_url, recipe_ingredients(id, ingredient_id, quantity, unit, ingredients(name, translations))')
+    .select(
+      'id, title, description, instructions, servings, cooking_time_minutes, reheat_time_minutes, created_at, image_paths, video_url, recipe_ingredients(id, ingredient_id, quantity, unit, ingredients(name, translations))',
+    )
     .eq('id', id)
     .single()
 

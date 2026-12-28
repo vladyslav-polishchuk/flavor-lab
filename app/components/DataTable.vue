@@ -70,11 +70,7 @@ const sortedRows = computed<T[]>(() => {
 })
 
 function alignClass(col: DataTableColumn<T>): string {
-  return col.align === 'right'
-    ? 'text-right'
-    : col.align === 'center'
-      ? 'text-center'
-      : 'text-left'
+  return col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
 }
 
 function ariaSort(col: DataTableColumn<T>): 'ascending' | 'descending' | 'none' {
@@ -93,7 +89,11 @@ function ariaSort(col: DataTableColumn<T>): 'ascending' | 'descending' | 'none' 
             :key="col.key"
             scope="col"
             :aria-sort="ariaSort(col)"
-            :class="['whitespace-nowrap px-4 py-2.5 font-medium text-slate-500', alignClass(col), col.headerClass]"
+            :class="[
+              'whitespace-nowrap px-4 py-2.5 font-medium text-slate-500',
+              alignClass(col),
+              col.headerClass,
+            ]"
           >
             <button
               v-if="col.sortable"
@@ -102,7 +102,9 @@ function ariaSort(col: DataTableColumn<T>): 'ascending' | 'descending' | 'none' 
               @click="toggleSort(col)"
             >
               <span>{{ col.label }}</span>
-              <span v-if="sortKey === col.key" class="text-emerald-600">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
+              <span v-if="sortKey === col.key" class="text-emerald-600">{{
+                sortDir === 'asc' ? '▲' : '▼'
+              }}</span>
               <span v-else class="text-slate-300">↕</span>
             </button>
             <span v-else>{{ col.label }}</span>

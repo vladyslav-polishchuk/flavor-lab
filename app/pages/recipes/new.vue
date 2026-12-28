@@ -30,6 +30,11 @@ async function create(payload: any) {
     <p v-if="!canEdit" class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
       {{ t('house.viewerReadonly') }}
     </p>
-    <RecipeForm v-else :saving="saving" :submit-label="t('recipeNew.createRecipe')" @submit="create" />
+    <RecipeForm
+      v-else
+      :saving="saving"
+      :submit-label="t('recipeNew.createRecipe')"
+      @submit="create"
+    />
   </div>
 </template>

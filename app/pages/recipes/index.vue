@@ -9,7 +9,9 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
   <div class="space-y-6">
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold text-slate-900">{{ t('recipes.title') }}</h1>
-      <NuxtLink v-if="canEdit" to="/recipes/new" class="btn-primary">{{ t('recipes.newRecipe') }}</NuxtLink>
+      <NuxtLink v-if="canEdit" to="/recipes/new" class="btn-primary">{{
+        t('recipes.newRecipe')
+      }}</NuxtLink>
     </div>
 
     <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
@@ -40,12 +42,17 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
             </div>
           </NuxtLink>
           <div class="flex items-start justify-between gap-2">
-            <NuxtLink :to="`/recipes/${r.id}`" class="text-lg font-semibold text-slate-900 hover:text-emerald-700">
+            <NuxtLink
+              :to="`/recipes/${r.id}`"
+              class="text-lg font-semibold text-slate-900 hover:text-emerald-700"
+            >
               {{ r.title }}
             </NuxtLink>
             <span
               class="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-medium"
-              :class="r.canCookNow ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+              :class="
+                r.canCookNow ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+              "
             >
               <template v-if="r.canCookNow">✅ {{ t('recipes.cookNow') }}</template>
               <template v-else>🛒 {{ t('recipes.notEnough') }}</template>
@@ -59,7 +66,12 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
             v-if="r.estimatedCost !== null && r.estimatedCost !== undefined"
             class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700"
           >
-            💰 {{ r.costIsPartial ? t('recipes.estimatedCostApprox', { amount: formatAmountCeil(r.estimatedCost) }) : t('recipes.estimatedCost', { amount: formatAmountCeil(r.estimatedCost) }) }}
+            💰
+            {{
+              r.costIsPartial
+                ? t('recipes.estimatedCostApprox', { amount: formatAmountCeil(r.estimatedCost) })
+                : t('recipes.estimatedCost', { amount: formatAmountCeil(r.estimatedCost) })
+            }}
           </span>
           <span
             v-if="r.cookingTimeMinutes"
@@ -87,7 +99,8 @@ const { data: recipes, pending } = await useFetch('/api/recipes', { default: () 
           <span
             class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700"
           >
-            👨‍🍳 {{ t('recipes.cookedThisMonth', { count: r.cookedThisMonth }) }} · {{ t('recipes.cookedTotal', { count: r.cookedTotal }) }}
+            👨‍🍳 {{ t('recipes.cookedThisMonth', { count: r.cookedThisMonth }) }} ·
+            {{ t('recipes.cookedTotal', { count: r.cookedTotal }) }}
           </span>
         </div>
       </div>

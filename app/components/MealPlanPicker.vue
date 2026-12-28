@@ -123,10 +123,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </button>
         </div>
 
-        <div v-if="products" class="max-h-[40vh] space-y-3 overflow-y-auto border-b border-slate-100 px-5 py-4">
+        <div
+          v-if="products"
+          class="max-h-[40vh] space-y-3 overflow-y-auto border-b border-slate-100 px-5 py-4"
+        >
           <template v-for="group in products" :key="group.title">
             <div v-if="group.items.length">
-              <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ group.title }}</p>
+              <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                {{ group.title }}
+              </p>
               <div class="flex flex-wrap gap-1.5">
                 <button
                   v-for="item in group.items"
@@ -144,21 +149,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                   <span aria-hidden="true">{{ item.icon }}</span>
                   <span>{{ item.name }}</span>
                   <span v-if="item.hint" class="text-xs opacity-60">{{ item.hint }}</span>
-                  <span v-if="item.inStock" class="text-xs text-emerald-600" aria-hidden="true">✓</span>
+                  <span v-if="item.inStock" class="text-xs text-emerald-600" aria-hidden="true"
+                    >✓</span
+                  >
                 </button>
               </div>
             </div>
           </template>
           <p v-if="products.every((g) => g.items.length === 0)" class="text-sm text-slate-500">
             {{ productsEmptyHint }}
-            <NuxtLink to="/pantry" class="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800">
+            <NuxtLink
+              to="/pantry"
+              class="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
+            >
               {{ t('mealPlan.openPantry') }}
             </NuxtLink>
           </p>
         </div>
 
         <div v-if="fridge?.length" class="space-y-1.5 border-b border-slate-100 px-5 py-3">
-          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">♨️ {{ t('mealPlan.inTheFridge') }}</p>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            ♨️ {{ t('mealPlan.inTheFridge') }}
+          </p>
           <button
             v-for="f in fridge"
             :key="f.id"
@@ -166,8 +178,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             class="flex w-full items-center gap-3 rounded-xl border border-dashed border-orange-200 bg-orange-50/60 px-2 py-1.5 text-left transition hover:bg-orange-100/70 focus:bg-orange-100/70 focus:outline-none"
             @click="emit('leftover', f.id)"
           >
-            <img v-if="f.imageUrl" :src="f.imageUrl" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" />
-            <span v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">🍽</span>
+            <img
+              v-if="f.imageUrl"
+              :src="f.imageUrl"
+              alt=""
+              class="h-9 w-9 shrink-0 rounded-lg object-cover"
+            />
+            <span
+              v-else
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white"
+              >🍽</span
+            >
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-medium text-slate-900">{{ f.title }}</span>
               <span class="block text-xs text-slate-500">
@@ -210,18 +231,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 alt=""
                 class="h-11 w-11 shrink-0 rounded-lg object-cover"
               />
-              <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xl">🍽</span>
+              <span
+                v-else
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xl"
+                >🍽</span
+              >
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-slate-900">{{ r.title }}</span>
                 <span class="flex gap-2 text-xs text-slate-400">
-                  <span v-if="r.cookingTimeMinutes">⏱ {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}</span>
+                  <span v-if="r.cookingTimeMinutes"
+                    >⏱ {{ t('recipes.cookingTime', { count: r.cookingTimeMinutes }) }}</span
+                  >
                   <span
                     v-if="r.estimatedCost !== null && r.estimatedCost !== undefined"
                     :title="r.costIsPartial ? t('mealPlan.costPartialHint') : undefined"
                   >
                     💰 {{ formatAmountCeil(r.estimatedCost) }}{{ r.costIsPartial ? '+' : '' }}
                   </span>
-                  <span v-if="r.canCookNow" class="text-emerald-600">✅ {{ t('mealPlan.inStock') }}</span>
+                  <span v-if="r.canCookNow" class="text-emerald-600"
+                    >✅ {{ t('mealPlan.inStock') }}</span
+                  >
                 </span>
               </span>
               <span
@@ -235,7 +264,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <li v-if="recipes.length === 0" class="px-2 py-6 text-center text-sm text-slate-500">
             {{ t('mealPlan.noRecipes') }}
           </li>
-          <li v-else-if="filtered.length === 0" class="px-2 py-6 text-center text-sm text-slate-500">
+          <li
+            v-else-if="filtered.length === 0"
+            class="px-2 py-6 text-center text-sm text-slate-500"
+          >
             {{ t('mealPlan.noRecipeMatches') }}
           </li>
         </ul>

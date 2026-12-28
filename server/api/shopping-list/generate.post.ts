@@ -44,7 +44,12 @@ export default defineEventHandler(async (event) => {
   let recipeIds: string[]
   // Products planned directly in the meal plan (e.g. 30 g of nuts as a
   // snack), with the week (its Monday) they are planned in.
-  let productLines: Array<{ ingredient_id: string; quantity: number | null; unit: string | null; week: string }> = []
+  let productLines: Array<{
+    ingredient_id: string
+    quantity: number | null
+    unit: string | null
+    week: string
+  }> = []
   if ('recipeIds' in body) {
     recipeIds = body.recipeIds
   } else {
@@ -60,13 +65,20 @@ export default defineEventHandler(async (event) => {
     if ('snacks' in body) query = query.eq('meal', 'snack')
     const { data, error: planErr } = await query
     if (planErr) throw createError({ statusCode: 500, statusMessage: planErr.message })
-    let planned = repeatOnDays(data ?? [], range.from, range.to).map(({ row, date }) => ({ ...row, date }))
+    let planned = repeatOnDays(data ?? [], range.from, range.to).map(({ row, date }) => ({
+      ...row,
+      date,
+    }))
     // Snacks & treats: only the products and recipes that were picked.
     if ('snacks' in body) {
       const pickedProducts = new Set(body.snacks.ingredientIds)
       const pickedRecipes = new Set(body.snacks.recipeIds)
       planned = planned.filter((e) =>
-        e.ingredient_id ? pickedProducts.has(e.ingredient_id) : e.recipe_id ? pickedRecipes.has(e.recipe_id) : false,
+        e.ingredient_id
+          ? pickedProducts.has(e.ingredient_id)
+          : e.recipe_id
+            ? pickedRecipes.has(e.recipe_id)
+            : false,
       )
     }
     recipeIds = planned.filter((e) => e.recipe_id).map((e) => e.recipe_id as string)
@@ -94,7 +106,12 @@ export default defineEventHandler(async (event) => {
   const occurrences = new Map<string, number>()
   for (const id of recipeIds) occurrences.set(id, (occurrences.get(id) ?? 0) + 1)
 
-  let recipeLines: Array<{ ingredient_id: string; quantity: number | null; unit: string | null; recipe_id: string }> = []
+  let recipeLines: Array<{
+    ingredient_id: string
+    quantity: number | null
+    unit: string | null
+    recipe_id: string
+  }> = []
   if (occurrences.size > 0) {
     const { data, error: ingErr } = await client
       .from('recipe_ingredients')
@@ -123,13 +140,24 @@ export default defineEventHandler(async (event) => {
     .eq('house_id', house.id)
   if (stockErr) throw createError({ statusCode: 500, statusMessage: stockErr.message })
   const catalogById = new Map<string, { stock: Amount | null; pack: Amount | null }>()
-  for (const row of catalog ?? []) catalogById.set(row.id, { stock: stockOf(row), pack: packOf(row) })
+  for (const row of catalog ?? [])
+    catalogById.set(row.id, { stock: stockOf(row), pack: packOf(row) })
 
   // `week`: the meal-plan week of a planned product (null for recipe lines).
-  type Line = { quantity: number | null; unit: string | null; recipeId: string | null; week: string | null }
+  type Line = {
+    quantity: number | null
+    unit: string | null
+    recipeId: string | null
+    week: string | null
+  }
   // Lines of one ingredient whose units are mutually convertible, plus the
   // recipes and snack weeks they come from (shown on the list as "for: …").
-  type Group = { ingredientId: string; lines: Line[]; recipeIds: Set<string>; snackWeeks: Set<string> }
+  type Group = {
+    ingredientId: string
+    lines: Line[]
+    recipeIds: Set<string>
+    snackWeeks: Set<string>
+  }
 
   const compatible = (a: string | null, b: string | null) => convertQuantity(1, a, b) !== null
 
@@ -181,7 +209,12 @@ export default defineEventHandler(async (event) => {
       continue
     }
     groupsByIngredient.set(ingredientId, [
-      { ingredientId, lines: [lines[0]!], recipeIds: recipeIdSet(lines), snackWeeks: weekSet(lines) },
+      {
+        ingredientId,
+        lines: [lines[0]!],
+        recipeIds: recipeIdSet(lines),
+        snackWeeks: weekSet(lines),
+      },
     ])
   }
 
@@ -204,7 +237,9 @@ export default defineEventHandler(async (event) => {
   if (body.mode === 'append') {
     const { data: existing, error: existErr } = await client
       .from('shopping_list_items')
-      .select('id, ingredient_id, quantity, unit, covered, need_quantity, need_unit, recipe_ids, snack_weeks')
+      .select(
+        'id, ingredient_id, quantity, unit, covered, need_quantity, need_unit, recipe_ids, snack_weeks',
+      )
       .eq('house_id', house.id)
       .eq('source', 'recipe')
       .eq('checked', false)
@@ -224,7 +259,9 @@ export default defineEventHandler(async (event) => {
   // Pending changes to existing items, keyed by item id.
   const updates = new Map<string, ItemState>()
   const current = (item: ExistingItem): ItemState => updates.get(item.id) ?? item
-  const mergedRecipeIds = (item: ExistingItem, ids: string[]) => [...new Set([...current(item).recipe_ids, ...ids])]
+  const mergedRecipeIds = (item: ExistingItem, ids: string[]) => [
+    ...new Set([...current(item).recipe_ids, ...ids]),
+  ]
   const mergedWeeks = (item: ExistingItem, weeks: string[]) =>
     [...new Set([...current(item).snack_weeks, ...weeks])].sort()
 
@@ -255,8 +292,8 @@ export default defineEventHandler(async (event) => {
         }
         addRow(ingredientId, {
           covered: stock !== null,
-          quantity: stock ? null : pack?.quantity ?? null,
-          unit: stock ? null : pack?.unit ?? lines[0]!.unit,
+          quantity: stock ? null : (pack?.quantity ?? null),
+          unit: stock ? null : (pack?.unit ?? lines[0]!.unit),
           need_quantity: null,
           need_unit: null,
           recipe_ids,
@@ -291,9 +328,11 @@ export default defineEventHandler(async (event) => {
         const had = !s.covered && s.quantity !== null ? s : null
         let next: Pick<ItemState, 'covered' | 'quantity' | 'unit'>
         if (plan.covered) {
-          next = had ? { covered: false, quantity: had.quantity, unit: had.unit } : { covered: true, quantity: null, unit: null }
+          next = had
+            ? { covered: false, quantity: had.quantity, unit: had.unit }
+            : { covered: true, quantity: null, unit: null }
         } else {
-          const kept = had ? convertQuantity(had.quantity, had.unit, plan.unit) ?? 0 : 0
+          const kept = had ? (convertQuantity(had.quantity, had.unit, plan.unit) ?? 0) : 0
           next = { covered: false, quantity: round(Math.max(plan.quantity, kept)), unit: plan.unit }
         }
         updates.set(match.id, {
@@ -343,7 +382,11 @@ export default defineEventHandler(async (event) => {
     if (insErr) throw createError({ statusCode: 500, statusMessage: insErr.message })
   }
 
-  return { count: rows.length, updated: updates.size, covered: rows.filter((r) => r.covered).length }
+  return {
+    count: rows.length,
+    updated: updates.size,
+    covered: rows.filter((r) => r.covered).length,
+  }
 })
 
 /**
@@ -351,10 +394,21 @@ export default defineEventHandler(async (event) => {
  * needs were tracked only know their amount to buy, which was the shortfall
  * after stock, so stock is added back to recover the need.
  */
-function priorNeed(item: { need_quantity: number | null; need_unit: string | null; quantity: number | null; unit: string | null; covered: boolean }, unit: string, stock: Amount | null): number {
-  if (item.need_quantity !== null) return convertQuantity(item.need_quantity, item.need_unit, unit) ?? 0
+function priorNeed(
+  item: {
+    need_quantity: number | null
+    need_unit: string | null
+    quantity: number | null
+    unit: string | null
+    covered: boolean
+  },
+  unit: string,
+  stock: Amount | null,
+): number {
+  if (item.need_quantity !== null)
+    return convertQuantity(item.need_quantity, item.need_unit, unit) ?? 0
   if (item.quantity !== null && !item.covered) {
-    const have = stock ? convertQuantity(stock.quantity, stock.unit, unit) ?? 0 : 0
+    const have = stock ? (convertQuantity(stock.quantity, stock.unit, unit) ?? 0) : 0
     return (convertQuantity(item.quantity, countUnit(item.unit), unit) ?? 0) + have
   }
   return 0

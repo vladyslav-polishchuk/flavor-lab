@@ -23,10 +23,17 @@ const { t } = useI18n()
 <template>
   <li class="flex items-center gap-2 py-2.5 pl-4 pr-2">
     <div class="min-w-0 flex-1">
-      <p class="break-words font-medium leading-snug" :class="tone === 'low' ? 'text-slate-800' : 'text-slate-500'">
+      <p
+        class="break-words font-medium leading-snug"
+        :class="tone === 'low' ? 'text-slate-800' : 'text-slate-500'"
+      >
         {{ name }}
       </p>
-      <p v-if="detail" class="mt-0.5 text-xs" :class="tone === 'low' ? 'text-amber-700' : 'text-slate-400'">
+      <p
+        v-if="detail"
+        class="mt-0.5 text-xs"
+        :class="tone === 'low' ? 'text-amber-700' : 'text-slate-400'"
+      >
         {{ detail }}
       </p>
     </div>
@@ -44,7 +51,7 @@ const { t } = useI18n()
       <button
         type="button"
         class="btn-secondary shrink-0 px-3 py-1.5"
-        :class="tone === 'low' ? 'ring-amber-300 text-amber-800 hover:bg-amber-50' : ''"
+        :class="tone === 'low' ? 'text-amber-800 ring-amber-300 hover:bg-amber-50' : ''"
         :aria-label="`${t('shoppingList.addToList')}: ${name} ${buyLabel}`"
         :disabled="busy"
         @click="emit('buy')"

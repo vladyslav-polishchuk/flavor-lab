@@ -49,10 +49,7 @@ function onQuantityChange(event: Event) {
 <template>
   <article
     class="card flex flex-col gap-3 p-4 transition"
-    :class="[
-      inStock ? '' : 'bg-slate-50/70',
-      highlighted ? 'ring-2 ring-emerald-400' : '',
-    ]"
+    :class="[inStock ? '' : 'bg-slate-50/70', highlighted ? 'ring-2 ring-emerald-400' : '']"
   >
     <header class="flex items-start justify-between gap-2">
       <h3
@@ -134,7 +131,7 @@ function onQuantityChange(event: Event) {
       <button
         v-else-if="canEdit"
         type="button"
-        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 border border-dashed border-slate-300 text-slate-400 hover:border-slate-400 hover:text-slate-600"
+        class="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-slate-400 hover:border-slate-400 hover:text-slate-600"
         @click="emit('edit')"
       >
         ⏳ {{ t('pantry.setShelfLife') }}
@@ -149,7 +146,7 @@ function onQuantityChange(event: Event) {
       <button
         v-else-if="canEdit"
         type="button"
-        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 border border-dashed border-slate-300 text-slate-400 hover:border-slate-400 hover:text-slate-600"
+        class="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-slate-400 hover:border-slate-400 hover:text-slate-600"
         @click="emit('edit')"
       >
         💰 {{ t('pantry.setPrice') }}
@@ -158,11 +155,17 @@ function onQuantityChange(event: Event) {
       <span
         v-if="item.snackKind"
         class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ring-1 ring-inset"
-        :class="item.snackKind === 'treat' ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-lime-50 text-lime-800 ring-lime-200'"
+        :class="
+          item.snackKind === 'treat'
+            ? 'bg-rose-50 text-rose-700 ring-rose-200'
+            : 'bg-lime-50 text-lime-800 ring-lime-200'
+        "
       >
         {{ item.icon || SNACK_KIND_ICONS[item.snackKind] }}
         {{ t(`pantry.snackKinds.${item.snackKind}`) }}
-        <template v-if="item.servingQuantity">· {{ item.servingQuantity }} {{ unitLabel(item.servingUnit) }}</template>
+        <template v-if="item.servingQuantity"
+          >· {{ item.servingQuantity }} {{ unitLabel(item.servingUnit) }}</template
+        >
       </span>
     </div>
   </article>

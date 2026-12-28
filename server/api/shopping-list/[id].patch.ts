@@ -35,7 +35,9 @@ export default defineEventHandler(async (event) => {
   // stock delta and keep the check/uncheck transition idempotent.
   const { data: current, error: loadErr } = await client
     .from('shopping_list_items')
-    .select('id, ingredient_id, quantity, unit, checked, stock_applied, covered, need_quantity, need_unit')
+    .select(
+      'id, ingredient_id, quantity, unit, checked, stock_applied, covered, need_quantity, need_unit',
+    )
     .eq('id', id)
     .eq('house_id', house.id)
     .single()
@@ -104,7 +106,9 @@ async function buyCovered(
   const pack = packOf(ing)
   const stock = outOfStock ? null : stockOf(ing)
   const need =
-    item.need_quantity === null ? null : { quantity: Number(item.need_quantity), unit: countUnit(item.need_unit) }
+    item.need_quantity === null
+      ? null
+      : { quantity: Number(item.need_quantity), unit: countUnit(item.need_unit) }
   const plan = need ? planPurchase(need, stock, pack) : null
 
   let amount: { quantity: number | null; unit: string | null }

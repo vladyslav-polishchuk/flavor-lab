@@ -9,7 +9,9 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('recipes')
-    .select('id, title, description, servings, cooking_time_minutes, reheat_time_minutes, created_at, image_paths, recipe_ingredients(ingredient_id, quantity, unit)')
+    .select(
+      'id, title, description, servings, cooking_time_minutes, reheat_time_minutes, created_at, image_paths, recipe_ingredients(ingredient_id, quantity, unit)',
+    )
     .eq('house_id', house.id)
     .order('created_at', { ascending: false })
 

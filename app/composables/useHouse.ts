@@ -31,7 +31,9 @@ export function useHouse() {
   const activeHouseId = computed(() => data.value?.activeHouseId ?? '')
   const currency = computed(() => data.value?.activeCurrency ?? 'USD')
   // Who usually eats which meal (house defaults for new meal-plan dishes).
-  const mealPortions = computed<MealPortions>(() => data.value?.activeMealPortions ?? DEFAULT_MEAL_PORTIONS)
+  const mealPortions = computed<MealPortions>(
+    () => data.value?.activeMealPortions ?? DEFAULT_MEAL_PORTIONS,
+  )
   const activeRole = computed<'owner' | 'viewer'>(
     () => houses.value.find((h) => h.isActive)?.role ?? 'owner',
   )

@@ -3,7 +3,12 @@ import { toCycleDate } from '#shared/utils/mealCycle'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { defaultServing } from '../../utils/ingredients'
-import { cookingEntryOf, nextPosition, normalizeBatch, readMealPlanEntry } from '../../utils/mealPlan'
+import {
+  cookingEntryOf,
+  nextPosition,
+  normalizeBatch,
+  readMealPlanEntry,
+} from '../../utils/mealPlan'
 import { mealPlanEntryCreateSchema } from '../../utils/schemas'
 
 /**
@@ -34,7 +39,8 @@ export default defineEventHandler(async (event) => {
   if (body.leftoverOf) {
     // Leftovers always point at the cooking, never at another leftover.
     const cook = await cookingEntryOf(client, house.id, body.leftoverOf)
-    if (!cook?.recipe_id) throw createError({ statusCode: 404, statusMessage: 'Cooked dish not found' })
+    if (!cook?.recipe_id)
+      throw createError({ statusCode: 404, statusMessage: 'Cooked dish not found' })
     recipeId = cook.recipe_id
     leftoverOf = cook.id
   }
@@ -43,12 +49,16 @@ export default defineEventHandler(async (event) => {
   if (body.ingredientId) {
     const { data: ing } = await client
       .from('ingredients')
-      .select('id, serving_quantity, serving_unit, pack_quantity, pack_unit, price, price_quantity, price_unit')
+      .select(
+        'id, serving_quantity, serving_unit, pack_quantity, pack_unit, price, price_quantity, price_unit',
+      )
       .eq('id', body.ingredientId)
       .eq('house_id', house.id)
       .maybeSingle()
     if (!ing) throw createError({ statusCode: 404, statusMessage: 'Ingredient not found' })
-    amount = body.quantity ? { quantity: body.quantity, unit: body.unit ?? null } : defaultServing(ing)
+    amount = body.quantity
+      ? { quantity: body.quantity, unit: body.unit ?? null }
+      : defaultServing(ing)
   }
 
   const { data, error } = await client
@@ -60,7 +70,9 @@ export default defineEventHandler(async (event) => {
       recipe_id: recipeId,
       ingredient_id: body.ingredientId ?? null,
       leftover_of: leftoverOf,
-      portions: recipeId ? (body.portions ?? defaultPortions(house.mealPortions, date, body.meal)) : null,
+      portions: recipeId
+        ? (body.portions ?? defaultPortions(house.mealPortions, date, body.meal))
+        : null,
       quantity: amount.quantity,
       unit: amount.unit,
       position: await nextPosition(client, house.id, date, body.meal),

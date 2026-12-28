@@ -27,7 +27,10 @@ export default defineEventHandler(async (event) => {
 
   const ingredientId = (await resolveIngredientLines(client, house.id, [body]))[0]!
 
-  let amount: { quantity: number | null; unit: string | null } = { quantity: body.quantity ?? null, unit: body.unit ?? null }
+  let amount: { quantity: number | null; unit: string | null } = {
+    quantity: body.quantity ?? null,
+    unit: body.unit ?? null,
+  }
   if (amount.quantity === null) {
     const { data: ing, error: ingErr } = await client
       .from('ingredients')

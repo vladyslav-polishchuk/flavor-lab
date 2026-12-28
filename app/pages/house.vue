@@ -130,10 +130,21 @@ const { refresh: refreshHouseSummary } = useHouse()
 const DAY_KINDS = ['weekday', 'weekend'] as const
 const savedPortions = ref(false)
 
-async function changePortions(kind: (typeof DAY_KINDS)[number], meal: (typeof PORTION_MEALS)[number], raw: string) {
+async function changePortions(
+  kind: (typeof DAY_KINDS)[number],
+  meal: (typeof PORTION_MEALS)[number],
+  raw: string,
+) {
   const current = detail.value?.mealPortions
   const value = Math.round(Number(raw))
-  if (!current || !Number.isFinite(value) || value < 1 || value > MAX_PORTIONS || current[kind][meal] === value) return
+  if (
+    !current ||
+    !Number.isFinite(value) ||
+    value < 1 ||
+    value > MAX_PORTIONS ||
+    current[kind][meal] === value
+  )
+    return
   const mealPortions: MealPortions = {
     weekday: { ...current.weekday },
     weekend: { ...current.weekend },
@@ -240,7 +251,9 @@ function roleLabel(role: 'owner' | 'viewer') {
       <p class="mt-1 text-slate-500">{{ t('house.subtitle') }}</p>
     </div>
 
-    <p v-if="errorMsg" class="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{{ errorMsg }}</p>
+    <p v-if="errorMsg" class="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">
+      {{ errorMsg }}
+    </p>
 
     <!-- Your houses -->
     <section class="card space-y-4">
@@ -276,7 +289,10 @@ function roleLabel(role: 'owner' | 'viewer') {
         </li>
       </ul>
 
-      <form class="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row" @submit.prevent="createHouse">
+      <form
+        class="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row"
+        @submit.prevent="createHouse"
+      >
         <input
           v-model="newHouseName"
           class="input flex-1"
@@ -298,11 +314,15 @@ function roleLabel(role: 'owner' | 'viewer') {
             <button class="btn-primary" :disabled="busy || !renameValue.trim()" @click="saveRename">
               {{ busy ? t('common.saving') : t('house.save') }}
             </button>
-            <button class="btn-secondary" @click="renaming = false">{{ t('common.cancel') }}</button>
+            <button class="btn-secondary" @click="renaming = false">
+              {{ t('common.cancel') }}
+            </button>
           </template>
           <template v-else>
             <h2 class="text-xl font-bold text-slate-900">{{ detail.name }}</h2>
-            <button v-if="isOwner" class="btn-secondary" @click="startRename">{{ t('house.rename') }}</button>
+            <button v-if="isOwner" class="btn-secondary" @click="startRename">
+              {{ t('house.rename') }}
+            </button>
           </template>
         </div>
         <span
@@ -376,7 +396,9 @@ function roleLabel(role: 'owner' | 'viewer') {
         </table>
         <p class="text-xs text-slate-500">
           {{ t('house.portionsHint') }}
-          <span v-if="savedPortions" class="text-emerald-700">✓ {{ t('house.portionsSaved') }}</span>
+          <span v-if="savedPortions" class="text-emerald-700"
+            >✓ {{ t('house.portionsSaved') }}</span
+          >
         </p>
       </div>
 
@@ -408,10 +430,14 @@ function roleLabel(role: 'owner' | 'viewer') {
           >
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                <span
+                  class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+                >
                   {{ roleLabel(inv.role) }}
                 </span>
-                <span v-if="inv.expired" class="text-xs font-medium text-red-500">{{ t('house.expired') }}</span>
+                <span v-if="inv.expired" class="text-xs font-medium text-red-500">{{
+                  t('house.expired')
+                }}</span>
               </div>
               <p class="mt-1 truncate font-mono text-xs text-slate-400">{{ inv.url }}</p>
             </div>
@@ -447,7 +473,9 @@ function roleLabel(role: 'owner' | 'viewer') {
                   class="input h-9 w-auto py-0 pr-8 text-sm"
                   :value="m.role"
                   :disabled="busy"
-                  @change="changeRole(m, ($event.target as HTMLSelectElement).value as 'owner' | 'viewer')"
+                  @change="
+                    changeRole(m, ($event.target as HTMLSelectElement).value as 'owner' | 'viewer')
+                  "
                 >
                   <option value="viewer">{{ t('house.roleViewer') }}</option>
                   <option value="owner">{{ t('house.roleOwner') }}</option>

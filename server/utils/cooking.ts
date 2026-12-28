@@ -35,10 +35,7 @@ export function stockIndex(
  * amount (converted into the stock unit) covers what the recipe needs. Lines
  * with incompatible units or no stock entry make the recipe not cookable.
  */
-export function canCookRecipe(
-  lines: RecipeLineLike[],
-  stock: Map<string, StockEntry>,
-): boolean {
+export function canCookRecipe(lines: RecipeLineLike[], stock: Map<string, StockEntry>): boolean {
   for (const line of lines) {
     if (line.quantity === null || line.quantity === undefined || line.quantity <= 0) continue
     if (!line.ingredientId) return false

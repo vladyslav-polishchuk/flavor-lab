@@ -49,7 +49,10 @@ export function useIngredientName() {
 
   /** Sort comparator by the shown name, in the current language's order. */
   function byIngredientName(a: NamedIngredient, b: NamedIngredient): number {
-    return ingredientName(a).localeCompare(ingredientName(b), locale.value, { sensitivity: 'base', numeric: true })
+    return ingredientName(a).localeCompare(ingredientName(b), locale.value, {
+      sensitivity: 'base',
+      numeric: true,
+    })
   }
 
   return { ingredientName, findByName, nameIncludes, byIngredientName }

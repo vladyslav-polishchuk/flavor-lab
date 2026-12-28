@@ -41,7 +41,8 @@ const { unitLabel } = useUnits()
 
 const isEdit = computed(() => props.ingredient !== null)
 
-const emptyTranslations = () => Object.fromEntries(LOCALE_CODES.map((code) => [code, ''])) as Record<LocaleCode, string>
+const emptyTranslations = () =>
+  Object.fromEntries(LOCALE_CODES.map((code) => [code, ''])) as Record<LocaleCode, string>
 
 const form = reactive({
   name: '',
@@ -108,7 +109,9 @@ watch(
 )
 
 // Existing ingredient going by the same name in any language (create mode only).
-const duplicate = computed(() => (isEdit.value ? null : findByName(props.existing, form.name) ?? null))
+const duplicate = computed(() =>
+  isEdit.value ? null : (findByName(props.existing, form.name) ?? null),
+)
 
 // Shelf life in days, or null when left empty. NaN = invalid input.
 const shelfLifeDays = computed<number | null>(() => {
@@ -144,7 +147,8 @@ const priceAmount = computed(() => {
 const canCopyPriceAmount = computed(
   () =>
     priceAmount.value !== null &&
-    (num(form.packQuantity) !== priceAmount.value.quantity || form.packUnit !== priceAmount.value.unit),
+    (num(form.packQuantity) !== priceAmount.value.quantity ||
+      form.packUnit !== priceAmount.value.unit),
 )
 
 function usePriceAmount() {
@@ -154,7 +158,10 @@ function usePriceAmount() {
 }
 
 const canSubmit = computed(
-  () => !saving.value && !shelfError.value && (isEdit.value || (form.name.trim() !== '' && !duplicate.value)),
+  () =>
+    !saving.value &&
+    !shelfError.value &&
+    (isEdit.value || (form.name.trim() !== '' && !duplicate.value)),
 )
 
 /** Empty / NaN number inputs become null. */
@@ -170,7 +177,9 @@ async function submit() {
   saving.value = true
   const body = {
     // Every language is sent: an emptied one is cleared.
-    translations: Object.fromEntries(LOCALE_CODES.map((code) => [code, form.translations[code].trim() || null])),
+    translations: Object.fromEntries(
+      LOCALE_CODES.map((code) => [code, form.translations[code].trim() || null]),
+    ),
     stockQuantity: Math.max(0, num(form.stockQuantity) ?? 0),
     stockUnit: form.stockUnit || null,
     price: num(form.price),
@@ -188,7 +197,10 @@ async function submit() {
   }
   try {
     const saved = isEdit.value
-      ? await $fetch<PantryIngredient>(`/api/ingredients/${props.ingredient!.id}`, { method: 'PATCH', body })
+      ? await $fetch<PantryIngredient>(`/api/ingredients/${props.ingredient!.id}`, {
+          method: 'PATCH',
+          body,
+        })
       : await $fetch<PantryIngredient>('/api/ingredients', {
           method: 'POST',
           body: { name: form.name.trim(), ...body },
@@ -196,7 +208,10 @@ async function submit() {
     emit('saved', saved)
   } catch (err: any) {
     errorMsg.value =
-      err?.data?.statusMessage || err?.statusMessage || err?.message || t(isEdit.value ? 'common.somethingWrong' : 'pantry.couldNotAdd')
+      err?.data?.statusMessage ||
+      err?.statusMessage ||
+      err?.message ||
+      t(isEdit.value ? 'common.somethingWrong' : 'pantry.couldNotAdd')
   } finally {
     saving.value = false
   }
@@ -208,7 +223,9 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
-const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) : t('pantry.newIngredient')))
+const heading = computed(() =>
+  isEdit.value ? ingredientName(props.ingredient) : t('pantry.newIngredient'),
+)
 </script>
 
 <template>
@@ -255,7 +272,10 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
               autocomplete="off"
               :placeholder="t('pantry.itemPlaceholder')"
             />
-            <p v-if="duplicate" class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-amber-700">
+            <p
+              v-if="duplicate"
+              class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-amber-700"
+            >
               {{ t('pantry.alreadyExists', { name: ingredientName(duplicate) }) }}
               <button
                 type="button"
@@ -325,7 +345,11 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
                 class="input"
                 :aria-label="t('common.qty')"
               />
-              <UnitInput v-model="form.stockUnit" input-id="ing-stock-unit" :aria-label="t('common.unit')" />
+              <UnitInput
+                v-model="form.stockUnit"
+                input-id="ing-stock-unit"
+                :aria-label="t('common.unit')"
+              />
             </div>
           </fieldset>
 
@@ -360,7 +384,11 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
                 class="input"
                 :aria-label="t('common.qty')"
               />
-              <UnitInput v-model="form.priceUnit" input-id="ing-price-unit" :aria-label="t('common.unit')" />
+              <UnitInput
+                v-model="form.priceUnit"
+                input-id="ing-price-unit"
+                :aria-label="t('common.unit')"
+              />
             </div>
           </fieldset>
 
@@ -378,7 +406,11 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
                 :placeholder="t('pantry.packPlaceholder')"
                 :aria-label="t('pantry.sectionPack')"
               />
-              <UnitInput v-model="form.packUnit" input-id="ing-pack-unit" :aria-label="t('common.unit')" />
+              <UnitInput
+                v-model="form.packUnit"
+                input-id="ing-pack-unit"
+                :aria-label="t('common.unit')"
+              />
             </div>
             <button
               v-if="canCopyPriceAmount"
@@ -386,7 +418,11 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
               class="mt-2 rounded-full px-3 py-1 text-sm text-slate-700 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-100"
               @click="usePriceAmount"
             >
-              {{ t('pantry.packSameAsPrice', { amount: `${priceAmount!.quantity} ${unitLabel(priceAmount!.unit || 'pieces')}` }) }}
+              {{
+                t('pantry.packSameAsPrice', {
+                  amount: `${priceAmount!.quantity} ${unitLabel(priceAmount!.unit || 'pieces')}`,
+                })
+              }}
             </button>
             <p class="mt-1.5 text-xs text-slate-500">{{ t('pantry.packHint') }}</p>
           </fieldset>
@@ -406,7 +442,9 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
                 :aria-label="t('pantry.sectionShelf')"
               />
               <select v-model="form.shelfPeriod" class="input" :aria-label="t('common.unit')">
-                <option v-for="p in periodOptions" :key="p.value" :value="p.value">{{ p.label }}</option>
+                <option v-for="p in periodOptions" :key="p.value" :value="p.value">
+                  {{ p.label }}
+                </option>
               </select>
             </div>
             <div class="mt-2 flex flex-wrap gap-1.5">
@@ -455,12 +493,18 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
                 :aria-pressed="form.snackKind === kind"
                 @click="form.snackKind = kind"
               >
-                {{ kind ? `${SNACK_KIND_ICONS[kind]} ${t(`pantry.snackKinds.${kind}`)}` : t('pantry.snackKinds.none') }}
+                {{
+                  kind
+                    ? `${SNACK_KIND_ICONS[kind]} ${t(`pantry.snackKinds.${kind}`)}`
+                    : t('pantry.snackKinds.none')
+                }}
               </button>
             </div>
             <div v-if="form.snackKind" class="mt-3 grid grid-cols-[1fr_1fr_4.5rem] items-end gap-2">
               <div>
-                <label class="label text-xs" for="ing-serving">{{ t('pantry.servingLabel') }}</label>
+                <label class="label text-xs" for="ing-serving">{{
+                  t('pantry.servingLabel')
+                }}</label>
                 <input
                   id="ing-serving"
                   v-model.number="form.servingQuantity"
@@ -472,7 +516,11 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
                   :placeholder="t('pantry.servingPlaceholder')"
                 />
               </div>
-              <UnitInput v-model="form.servingUnit" input-id="ing-serving-unit" :aria-label="t('common.unit')" />
+              <UnitInput
+                v-model="form.servingUnit"
+                input-id="ing-serving-unit"
+                :aria-label="t('common.unit')"
+              />
               <div>
                 <label class="label text-xs" for="ing-icon">{{ t('pantry.iconLabel') }}</label>
                 <input
@@ -492,7 +540,9 @@ const heading = computed(() => (isEdit.value ? ingredientName(props.ingredient) 
         </div>
 
         <div class="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
-          <button type="button" class="btn-secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn-secondary" @click="emit('close')">
+            {{ t('common.cancel') }}
+          </button>
           <button type="submit" class="btn-primary" :disabled="!canSubmit">
             {{ saving ? t('common.saving') : isEdit ? t('pantry.save') : t('pantry.create') }}
           </button>

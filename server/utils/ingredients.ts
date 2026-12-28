@@ -142,12 +142,21 @@ export function shapeIngredient(row: any) {
     priceQuantity: row.price_quantity ?? null,
     priceUnit: row.price_unit ?? null,
     // How it's sold: a pack the shopping list buys in whole; null = loose.
-    packQuantity: row.pack_quantity === null || row.pack_quantity === undefined ? null : Number(row.pack_quantity),
-    packUnit: row.pack_quantity === null || row.pack_quantity === undefined ? null : row.pack_unit ?? 'pieces',
+    packQuantity:
+      row.pack_quantity === null || row.pack_quantity === undefined
+        ? null
+        : Number(row.pack_quantity),
+    packUnit:
+      row.pack_quantity === null || row.pack_quantity === undefined
+        ? null
+        : (row.pack_unit ?? 'pieces'),
     shelfLifeDays: row.shelf_life_days ?? null,
     category: (row.category ?? null) as string | null,
     snackKind: (row.snack_kind ?? null) as 'snack' | 'treat' | null,
-    servingQuantity: row.serving_quantity === null || row.serving_quantity === undefined ? null : Number(row.serving_quantity),
+    servingQuantity:
+      row.serving_quantity === null || row.serving_quantity === undefined
+        ? null
+        : Number(row.serving_quantity),
     servingUnit: row.serving_unit ?? null,
     icon: row.icon ?? null,
     // What one planned serving costs (see `defaultServing`); null = can't price.
@@ -170,7 +179,10 @@ export function categoryRank(category: string | null | undefined): number {
  * go together (a unitless pack is a count of pieces), and clearing the amount
  * makes the product loose again.
  */
-export function packPatch(body: { packQuantity?: number | null; packUnit?: string | null }): Record<string, unknown> {
+export function packPatch(body: {
+  packQuantity?: number | null
+  packUnit?: string | null
+}): Record<string, unknown> {
   if (body.packQuantity === undefined) {
     // A unit alone only means something next to an amount already stored.
     return body.packUnit ? { pack_unit: body.packUnit } : {}
@@ -227,5 +239,11 @@ export function defaultServing(ing: {
 function servingCost(row: any): number | null {
   if (row.price === null || row.price === undefined) return null
   const { quantity, unit } = defaultServing(row)
-  return convertibleCost(quantity, unit, Number(row.price), Number(row.price_quantity ?? 1), row.price_unit)
+  return convertibleCost(
+    quantity,
+    unit,
+    Number(row.price),
+    Number(row.price_quantity ?? 1),
+    row.price_unit,
+  )
 }

@@ -35,14 +35,19 @@ export function round(value: number): number {
 }
 
 /** An ingredient row's pack size, or null when it is sold loose. */
-export function packOf(row: { pack_quantity?: unknown; pack_unit?: string | null } | null | undefined): Amount | null {
+export function packOf(
+  row: { pack_quantity?: unknown; pack_unit?: string | null } | null | undefined,
+): Amount | null {
   const quantity = Number(row?.pack_quantity)
-  if (!row || row.pack_quantity === null || row.pack_quantity === undefined || !(quantity > 0)) return null
+  if (!row || row.pack_quantity === null || row.pack_quantity === undefined || !(quantity > 0))
+    return null
   return { quantity, unit: countUnit(row.pack_unit) }
 }
 
 /** An ingredient row's stock, or null when there is none. */
-export function stockOf(row: { stock_quantity?: unknown; stock_unit?: string | null } | null | undefined): Amount | null {
+export function stockOf(
+  row: { stock_quantity?: unknown; stock_unit?: string | null } | null | undefined,
+): Amount | null {
   const quantity = Number(row?.stock_quantity ?? 0)
   if (!row || !(quantity > 0)) return null
   return { quantity, unit: countUnit(row.stock_unit) }
@@ -77,7 +82,11 @@ export type PurchasePlan = { covered: true } | ({ covered: false } & Amount)
  * shortfall rounded up to whole packs. Stock in a unit that can't be compared
  * with the need counts as none.
  */
-export function planPurchase(need: Amount, stock: Amount | null, pack: Amount | null): PurchasePlan {
+export function planPurchase(
+  need: Amount,
+  stock: Amount | null,
+  pack: Amount | null,
+): PurchasePlan {
   const shortfall = round(need.quantity - stockIn(stock, need.unit))
   if (shortfall <= 0) return { covered: true }
   return { covered: false, ...roundUpToPacks({ quantity: shortfall, unit: need.unit }, pack) }

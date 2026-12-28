@@ -20,7 +20,14 @@ interface PlanEntry {
   date: string
   meal: string
   recipe: { id: string; title: string } | null
-  ingredient: { id: string; name: string; translations?: NameTranslations; icon: string | null; snackKind: SnackKind | null; inStock: boolean } | null
+  ingredient: {
+    id: string
+    name: string
+    translations?: NameTranslations
+    icon: string | null
+    snackKind: SnackKind | null
+    inStock: boolean
+  } | null
   quantity: number | null
   unit: string | null
   estimatedCost: number | null
@@ -68,7 +75,11 @@ const week = computed(() => weeks.find((w) => w.key === weekKey.value)!)
 // has nothing left (e.g. shopping on Sunday for the week ahead).
 const weekPicked = ref(false)
 
-const { data: entries, pending, error: loadError } = useFetch<PlanEntry[]>('/api/meal-plan', {
+const {
+  data: entries,
+  pending,
+  error: loadError,
+} = useFetch<PlanEntry[]>('/api/meal-plan', {
   query: { from: today, to: weeks[1]!.to },
   default: () => [],
   lazy: true,
@@ -78,7 +89,8 @@ const { data: entries, pending, error: loadError } = useFetch<PlanEntry[]>('/api
 const snackEntries = computed(() =>
   entries.value.filter((e) => e.meal === 'snack' && !e.leftoverOf && (e.ingredient || e.recipe)),
 )
-const inWeek = (w: (typeof weeks)[number]) => snackEntries.value.filter((e) => e.date >= w.from && e.date <= w.to)
+const inWeek = (w: (typeof weeks)[number]) =>
+  snackEntries.value.filter((e) => e.date >= w.from && e.date <= w.to)
 const weekCounts = computed(() => Object.fromEntries(weeks.map((w) => [w.key, inWeek(w).length])))
 
 watch(
@@ -116,7 +128,7 @@ const rows = computed<Row[]>(() => {
     const key = `${kind}:${id}`
     let row = byKey.get(key)
     if (!row) {
-      const tone: Row['tone'] = e.ingredient ? e.ingredient.snackKind ?? 'snack' : 'recipe'
+      const tone: Row['tone'] = e.ingredient ? (e.ingredient.snackKind ?? 'snack') : 'recipe'
       row = {
         key,
         kind,
@@ -149,7 +161,9 @@ const rows = computed<Row[]>(() => {
 // Picked rows. Reset to "everything not on the list yet" whenever the week or
 // what's on the list changes, but not on unrelated list edits.
 const selected = ref(new Set<string>())
-const rowsSignature = computed(() => `${week.value.key}|${rows.value.map((r) => `${r.key}:${r.status}`).join(',')}`)
+const rowsSignature = computed(
+  () => `${week.value.key}|${rows.value.map((r) => `${r.key}:${r.status}`).join(',')}`,
+)
 watch(
   rowsSignature,
   () => {
@@ -165,17 +179,23 @@ function toggle(key: string) {
   selected.value = next
 }
 
-const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.key)))
+const allSelected = computed(
+  () => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.key)),
+)
 function toggleAll() {
   selected.value = allSelected.value ? new Set() : new Set(rows.value.map((r) => r.key))
 }
 
 // Adding a row that's already on the list doubles its amount: say so.
-const pickedAgain = computed(() => rows.value.filter((r) => r.status === 'onList' && selected.value.has(r.key)).length)
+const pickedAgain = computed(
+  () => rows.value.filter((r) => r.status === 'onList' && selected.value.has(r.key)).length,
+)
 
 // --- Formatting -----------------------------------------------------------------
 
-const dayMonthFmt = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }))
+const dayMonthFmt = computed(
+  () => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }),
+)
 const narrowFmt = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'narrow' }))
 const longFmt = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'long' }))
 const formatRange = (from: string, to: string) =>
@@ -185,7 +205,9 @@ const formatRange = (from: string, to: string) =>
 
 function amountText(row: Row): string {
   return [...row.amounts]
-    .map(([unit, q]) => `${q.toLocaleString(locale.value, { maximumFractionDigits: 2 })} ${unitLabel(unit)}`.trim())
+    .map(([unit, q]) =>
+      `${q.toLocaleString(locale.value, { maximumFractionDigits: 2 })} ${unitLabel(unit)}`.trim(),
+    )
     .join(' + ')
 }
 
@@ -237,17 +259,20 @@ async function add() {
   doneMsg.value = ''
   adding.value = true
   try {
-    const result = await $fetch<{ count: number; updated: number; covered: number }>('/api/shopping-list/generate', {
-      method: 'POST',
-      body: {
-        snacks: {
-          from: week.value.from,
-          to: week.value.to,
-          ingredientIds: picked.filter((r) => r.kind === 'product').map((r) => r.id),
-          recipeIds: picked.filter((r) => r.kind === 'recipe').map((r) => r.id),
+    const result = await $fetch<{ count: number; updated: number; covered: number }>(
+      '/api/shopping-list/generate',
+      {
+        method: 'POST',
+        body: {
+          snacks: {
+            from: week.value.from,
+            to: week.value.to,
+            ingredientIds: picked.filter((r) => r.kind === 'product').map((r) => r.id),
+            recipeIds: picked.filter((r) => r.kind === 'recipe').map((r) => r.id),
+          },
         },
       },
-    })
+    )
     const changed = result.count + result.updated
     doneMsg.value = [
       t('shoppingList.snacksAdded', { count: changed }),
@@ -257,7 +282,11 @@ async function add() {
       .join(' · ')
     emit('added')
   } catch (err: any) {
-    errorMsg.value = err?.data?.statusMessage || err?.statusMessage || err?.message || t('shoppingList.couldNotGenerate')
+    errorMsg.value =
+      err?.data?.statusMessage ||
+      err?.statusMessage ||
+      err?.message ||
+      t('shoppingList.couldNotGenerate')
   } finally {
     adding.value = false
   }
@@ -273,7 +302,11 @@ async function add() {
         v-for="w in weeks"
         :key="w.key"
         class="flex cursor-pointer flex-col items-center justify-center rounded-lg px-2 py-1.5 text-center leading-tight transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500"
-        :class="weekKey === w.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+        :class="
+          weekKey === w.key
+            ? 'bg-white text-slate-900 shadow-sm'
+            : 'text-slate-600 hover:text-slate-900'
+        "
       >
         <input
           type="radio"
@@ -288,7 +321,8 @@ async function add() {
           <span
             v-if="!pending && weekCounts[w.key]"
             class="ml-0.5 rounded-full bg-emerald-50 px-1.5 text-xs font-semibold text-emerald-700"
-          >{{ weekCounts[w.key] }}</span>
+            >{{ weekCounts[w.key] }}</span
+          >
         </span>
         <span class="text-xs text-slate-500">{{ formatRange(w.from, w.to) }}</span>
       </label>
@@ -298,10 +332,16 @@ async function add() {
     <p v-else-if="loadError" class="text-sm text-red-600">{{ t('common.somethingWrong') }}</p>
 
     <!-- Nothing planned: point straight at that week in the meal plan. -->
-    <div v-else-if="rows.length === 0" class="rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center">
+    <div
+      v-else-if="rows.length === 0"
+      class="rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center"
+    >
       <p class="text-sm text-slate-500">{{ t('shoppingList.noSnacksPlanned') }}</p>
       <NuxtLink
-        :to="{ path: '/meal-plan', query: week.monday === thisMonday ? {} : { start: week.monday } }"
+        :to="{
+          path: '/meal-plan',
+          query: week.monday === thisMonday ? {} : { start: week.monday },
+        }"
         class="btn-secondary mt-3 inline-flex"
       >
         🍎 {{ t('shoppingList.planSnacks') }}
@@ -310,11 +350,18 @@ async function add() {
 
     <template v-else>
       <div class="flex items-center justify-between gap-3 text-xs">
-        <button type="button" class="font-medium text-emerald-700 hover:underline" @click="toggleAll">
+        <button
+          type="button"
+          class="font-medium text-emerald-700 hover:underline"
+          @click="toggleAll"
+        >
           {{ allSelected ? t('shoppingList.selectNone') : t('shoppingList.selectAll') }}
         </button>
         <NuxtLink
-          :to="{ path: '/meal-plan', query: week.monday === thisMonday ? {} : { start: week.monday } }"
+          :to="{
+            path: '/meal-plan',
+            query: week.monday === thisMonday ? {} : { start: week.monday },
+          }"
           class="text-slate-500 hover:text-emerald-700 hover:underline"
         >
           {{ t('shoppingList.editInMealPlan') }} →
@@ -336,13 +383,23 @@ async function add() {
             <span class="text-2xl leading-none" aria-hidden="true">{{ row.icon }}</span>
             <span class="flex min-w-0 flex-1 flex-col gap-1">
               <span class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                <span class="break-words font-medium leading-snug text-slate-900">{{ row.name }}</span>
+                <span class="break-words font-medium leading-snug text-slate-900">{{
+                  row.name
+                }}</span>
                 <span
                   v-if="row.status"
                   class="rounded-full px-2 py-0.5 text-xs font-medium"
-                  :class="row.status === 'onList' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                  :class="
+                    row.status === 'onList'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-slate-100 text-slate-500'
+                  "
                 >
-                  {{ row.status === 'onList' ? t('shoppingList.onList') : t('shoppingList.alreadyBought') }}
+                  {{
+                    row.status === 'onList'
+                      ? t('shoppingList.onList')
+                      : t('shoppingList.alreadyBought')
+                  }}
                 </span>
                 <span
                   v-else-if="row.inStock"
@@ -356,14 +413,23 @@ async function add() {
             </span>
             <!-- Mini week: which days it's planned on (count when more than once). -->
             <span class="flex shrink-0 gap-0.5" :title="plannedOn(row)">
-              <span class="sr-only">{{ t('shoppingList.plannedOn', { days: plannedOn(row) }) }}</span>
+              <span class="sr-only">{{
+                t('shoppingList.plannedOn', { days: plannedOn(row) })
+              }}</span>
               <span
                 v-for="d in strip(row)"
                 :key="d.day"
                 aria-hidden="true"
                 class="flex h-5 w-4 items-center justify-center rounded text-[10px] font-semibold uppercase sm:w-5"
-                :class="d.count > 0 ? TONE_CLASSES[row.tone] : d.past ? 'text-slate-200' : 'bg-slate-50 text-slate-300'"
-              >{{ d.count > 1 ? d.count : d.label }}</span>
+                :class="
+                  d.count > 0
+                    ? TONE_CLASSES[row.tone]
+                    : d.past
+                      ? 'text-slate-200'
+                      : 'bg-slate-50 text-slate-300'
+                "
+                >{{ d.count > 1 ? d.count : d.label }}</span
+              >
             </span>
           </label>
         </li>
@@ -385,7 +451,15 @@ async function add() {
       </button>
     </template>
 
-    <p v-if="doneMsg" role="status" class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">✓ {{ doneMsg }}</p>
-    <p v-if="errorMsg" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ errorMsg }}</p>
+    <p
+      v-if="doneMsg"
+      role="status"
+      class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+    >
+      ✓ {{ doneMsg }}
+    </p>
+    <p v-if="errorMsg" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      {{ errorMsg }}
+    </p>
   </div>
 </template>

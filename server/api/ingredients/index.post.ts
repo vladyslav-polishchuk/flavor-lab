@@ -1,7 +1,13 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { ingredientCreateSchema } from '../../utils/schemas'
-import { INGREDIENT_COLUMNS, packPatch, resolveIngredient, shapeIngredient, snackPatch } from '../../utils/ingredients'
+import {
+  INGREDIENT_COLUMNS,
+  packPatch,
+  resolveIngredient,
+  shapeIngredient,
+  snackPatch,
+} from '../../utils/ingredients'
 
 // Add/resolve an ingredient by name (owner only) and optionally set its stock,
 // price and shelf-life facets. Creating a recipe reference already

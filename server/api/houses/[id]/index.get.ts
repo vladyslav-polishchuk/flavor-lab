@@ -23,10 +23,7 @@ export default defineEventHandler(async (event) => {
     .order('created_at', { ascending: true })
   if (memErr) throw createError({ statusCode: 500, statusMessage: memErr.message })
 
-  const myRole = members?.find((m) => m.user_id === user.id)?.role as
-    | 'owner'
-    | 'viewer'
-    | undefined
+  const myRole = members?.find((m) => m.user_id === user.id)?.role as 'owner' | 'viewer' | undefined
   if (!myRole) throw createError({ statusCode: 403, statusMessage: 'Not a member of this house.' })
 
   // Invites are only visible to owners (enforced by RLS; viewers get []).

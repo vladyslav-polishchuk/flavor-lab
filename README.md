@@ -91,11 +91,11 @@ Copy `.env.example` to `.env` and fill in the values:
 cp .env.example .env
 ```
 
-| Variable                | Where to find it                                  |
-| ----------------------- | ------------------------------------------------- |
-| `SUPABASE_URL`          | Supabase -> Project Settings -> API -> Project URL |
-| `SUPABASE_KEY`          | Supabase -> Project Settings -> API -> anon key    |
-| `SUPABASE_SERVICE_KEY`  | Supabase -> Project Settings -> API -> service_role |
+| Variable               | Where to find it                                    |
+| ---------------------- | --------------------------------------------------- |
+| `SUPABASE_URL`         | Supabase -> Project Settings -> API -> Project URL  |
+| `SUPABASE_KEY`         | Supabase -> Project Settings -> API -> anon key     |
+| `SUPABASE_SERVICE_KEY` | Supabase -> Project Settings -> API -> service_role |
 
 > `SUPABASE_SERVICE_KEY` is a **server-only secret**. It is never bundled into
 > the client.
@@ -108,6 +108,30 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Code quality
+
+- **Prettier** formats everything (`.prettierrc.json`: no semicolons, single
+  quotes, 100 columns, Tailwind classes sorted automatically).
+- **ESLint** (`eslint.config.mjs`) builds on `@nuxt/eslint`, which knows about
+  Vue, TypeScript and Nuxt auto-imports. It checks code quality only; formatting
+  is left to Prettier.
+- A **pre-commit hook** (simple-git-hooks + lint-staged) lints and formats the
+  staged files. It is installed by `npm install`.
+- **CI** (`.github/workflows/ci.yml`) runs the format and lint checks on every
+  push to `main` and on pull requests.
+
+```bash
+npm run check         # format check + lint, the same as CI
+npm run lint:fix      # auto-fix lint problems
+npm run format        # format all files
+npm run typecheck     # vue-tsc; not in CI yet (see below)
+```
+
+`npm run typecheck` still reports errors because the Supabase client has no
+generated `Database` types, so query results are typed as `never`. Generate
+them with `supabase gen types typescript` into `app/types/database.types.ts` to
+fix most of them, then add the typecheck to `check` and CI.
+
 ## Test / demo accounts
 
 To give someone (a tester, or an AI agent like Claude / ChatGPT) easy access
@@ -117,7 +141,7 @@ without Google:
    enter an email + password and tick **Auto Confirm User** (no email is sent).
 2. They can now sign in on `/login` with that email and password. A personal
    house is created for them automatically on first sign-in.
-3. To let them see *your* data, open **Household** in the app, create an
+3. To let them see _your_ data, open **Household** in the app, create an
    invite link with role **Viewer** (read-only) or **Owner** (full access),
    and have them open it while signed in. They can switch between houses from
    the profile menu.

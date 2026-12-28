@@ -35,13 +35,6 @@ interface RecipePayload {
   images: RecipeImage[]
 }
 
-const { t } = useI18n()
-const { ingredientName, findByName, byIngredientName } = useIngredientName()
-const { currency } = useCurrency()
-const { unitOptions } = useUnits()
-
-const MAX_IMAGES = 3
-
 const props = defineProps<{
   initial?: Partial<RecipePayload>
   submitLabel?: string
@@ -51,6 +44,12 @@ const props = defineProps<{
 const emit = defineEmits<{
   submit: [payload: Omit<RecipePayload, 'images'> & { imagePaths: string[] }]
 }>()
+
+const { t } = useI18n()
+const { ingredientName, findByName, byIngredientName } = useIngredientName()
+const { currency } = useCurrency()
+
+const MAX_IMAGES = 3
 
 let uidCounter = 0
 function makeRow(partial?: Partial<IngredientInput>): IngredientRow {
@@ -94,7 +93,9 @@ const { data: catalog } = useFetch<CatalogIngredient[]>('/api/ingredients', { de
 const catalogById = computed(() => new Map((catalog.value ?? []).map((c) => [c.id, c])))
 // The autocomplete list on the name inputs, in the current language.
 const catalogOptions = computed(() =>
-  [...(catalog.value ?? [])].sort(byIngredientName).map((c) => ({ id: c.id, label: ingredientName(c) })),
+  [...(catalog.value ?? [])]
+    .sort(byIngredientName)
+    .map((c) => ({ id: c.id, label: ingredientName(c) })),
 )
 
 // Link a row to the catalog ingredient named as typed (in any language, case
@@ -128,7 +129,9 @@ watch(catalog, () => {
   }
 })
 
-const images = ref<RecipeImage[]>(props.initial?.images ? props.initial.images.map((i) => ({ ...i })) : [])
+const images = ref<RecipeImage[]>(
+  props.initial?.images ? props.initial.images.map((i) => ({ ...i })) : [],
+)
 const imageInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const imageError = ref('')
@@ -217,7 +220,9 @@ function onSubmit() {
       .filter((i) => i.name.trim().length > 0)
       .map((i) => {
         const price =
-          i.price === null || i.price === undefined || Number.isNaN(i.price) ? null : Number(i.price)
+          i.price === null || i.price === undefined || Number.isNaN(i.price)
+            ? null
+            : Number(i.price)
         return {
           ingredientId: i.ingredientId,
           name: i.name.trim(),
@@ -226,7 +231,11 @@ function onSubmit() {
           price,
           // Only meaningful when a price is set; default the reference to 1.
           priceQuantity:
-            price === null ? null : i.priceQuantity && i.priceQuantity > 0 ? Number(i.priceQuantity) : 1,
+            price === null
+              ? null
+              : i.priceQuantity && i.priceQuantity > 0
+                ? Number(i.priceQuantity)
+                : 1,
           priceUnit: price === null ? null : i.priceUnit?.trim() ? i.priceUnit.trim() : null,
         }
       }),
@@ -240,11 +249,22 @@ function onSubmit() {
     <div class="card space-y-4">
       <div>
         <label class="label" for="title">{{ t('recipeForm.titleLabel') }}</label>
-        <input id="title" v-model="title" required class="input" :placeholder="t('recipeForm.titlePlaceholder')" />
+        <input
+          id="title"
+          v-model="title"
+          required
+          class="input"
+          :placeholder="t('recipeForm.titlePlaceholder')"
+        />
       </div>
       <div>
         <label class="label" for="description">{{ t('recipeForm.descriptionLabel') }}</label>
-        <input id="description" v-model="description" class="input" :placeholder="t('recipeForm.descriptionPlaceholder')" />
+        <input
+          id="description"
+          v-model="description"
+          class="input"
+          :placeholder="t('recipeForm.descriptionPlaceholder')"
+        />
       </div>
       <div class="w-40">
         <label class="label" for="servings">{{ t('recipeForm.servingsLabel') }}</label>
@@ -287,7 +307,13 @@ function onSubmit() {
       </div>
       <div>
         <label class="label" for="instructions">{{ t('recipeForm.instructionsLabel') }}</label>
-        <textarea id="instructions" v-model="instructions" rows="5" class="input" :placeholder="t('recipeForm.instructionsPlaceholder')" />
+        <textarea
+          id="instructions"
+          v-model="instructions"
+          rows="5"
+          class="input"
+          :placeholder="t('recipeForm.instructionsPlaceholder')"
+        />
       </div>
       <div>
         <label class="label" for="videoUrl">{{ t('recipeForm.videoLabel') }}</label>
@@ -307,7 +333,9 @@ function onSubmit() {
       <div class="flex items-center justify-between">
         <div>
           <h2 class="font-semibold text-slate-900">{{ t('recipeForm.imagesTitle') }}</h2>
-          <p class="text-xs text-slate-400">{{ t('recipeForm.imagesSubtitle', { max: MAX_IMAGES }) }}</p>
+          <p class="text-xs text-slate-400">
+            {{ t('recipeForm.imagesSubtitle', { max: MAX_IMAGES }) }}
+          </p>
         </div>
         <div class="flex gap-2">
           <button
@@ -357,7 +385,9 @@ function onSubmit() {
           <h2 class="font-semibold text-slate-900">{{ t('recipeForm.ingredientsTitle') }}</h2>
           <p class="text-xs text-slate-400">{{ t('recipeForm.dragReorder') }}</p>
         </div>
-        <button type="button" class="btn-secondary" @click="addRow">{{ t('recipeForm.addRow') }}</button>
+        <button type="button" class="btn-secondary" @click="addRow">
+          {{ t('recipeForm.addRow') }}
+        </button>
       </div>
 
       <datalist id="recipe-ingredient-names">
@@ -396,11 +426,22 @@ function onSubmit() {
         </div>
         <div class="w-20">
           <label class="label" :for="`ing-qty-${index}`">{{ t('common.qty') }}</label>
-          <input :id="`ing-qty-${index}`" v-model.number="row.quantity" type="number" step="any" min="0" class="input" />
+          <input
+            :id="`ing-qty-${index}`"
+            v-model.number="row.quantity"
+            type="number"
+            step="any"
+            min="0"
+            class="input"
+          />
         </div>
         <div class="w-28">
           <label class="label" :for="`ing-unit-${index}`">{{ t('common.unit') }}</label>
-          <UnitInput v-model="row.unit" :input-id="`ing-unit-${index}`" :placeholder="t('recipeForm.unitPlaceholder')" />
+          <UnitInput
+            v-model="row.unit"
+            :input-id="`ing-unit-${index}`"
+            :placeholder="t('recipeForm.unitPlaceholder')"
+          />
         </div>
         <div class="w-20">
           <label class="label" :for="`ing-price-${index}`">

@@ -15,7 +15,11 @@ const { data: ingredients, refresh: refreshIngredients } = await useFetch('/api/
 })
 // `deep: true` so inline quantity edits on a row stay reactive without a full
 // refresh (which would drop input focus / reorder the list).
-const { data: list, pending, refresh } = await useFetch('/api/shopping-list', {
+const {
+  data: list,
+  pending,
+  refresh,
+} = await useFetch('/api/shopping-list', {
   default: () => [],
   deep: true,
 })
@@ -23,7 +27,9 @@ const { data: list, pending, refresh } = await useFetch('/api/shopping-list', {
 // Sorted, de-duplicated ingredient names (in the current language) for the
 // autocomplete datalist.
 const ingredientNames = computed(() => [
-  ...new Set([...(ingredients.value as any[])].sort(byIngredientName).map(ingredientName).filter(Boolean)),
+  ...new Set(
+    [...(ingredients.value as any[])].sort(byIngredientName).map(ingredientName).filter(Boolean),
+  ),
 ])
 
 // Expected price of an item: its quantity at the ingredient's catalog price.
@@ -109,7 +115,13 @@ function amountText(a: Amount | null | undefined): string {
 // and amounts edited off the pack grid.
 function packCount(item: any): number | null {
   const p = item.pack as Amount | null
-  if (!p || typeof p.quantity !== 'number' || typeof item.quantity !== 'number' || item.unit !== p.unit) return null
+  if (
+    !p ||
+    typeof p.quantity !== 'number' ||
+    typeof item.quantity !== 'number' ||
+    item.unit !== p.unit
+  )
+    return null
   if (p.unit === 'pieces' && p.quantity === 1) return null
   const n = item.quantity / p.quantity
   return Math.round(n) >= 1 && Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : null
@@ -126,8 +138,10 @@ function buyText(item: any): string {
 function needLine(item: any): string {
   const parts: string[] = []
   const need = amountText(item.need)
-  if (need && (item.covered || need !== amountText(item))) parts.push(t('shoppingList.need', { amount: need }))
-  if (item.have && (item.covered || item.need)) parts.push(t('shoppingList.have', { amount: amountText(item.have) }))
+  if (need && (item.covered || need !== amountText(item)))
+    parts.push(t('shoppingList.need', { amount: need }))
+  if (item.have && (item.covered || item.need))
+    parts.push(t('shoppingList.have', { amount: amountText(item.have) }))
   return parts.join(' · ')
 }
 
@@ -149,10 +163,14 @@ function stepPacks(item: any, delta: 1 | -1) {
 const planSource = ref<'recipes' | 'snacks'>('recipes')
 
 // "22 – 28 Dec" for the meal-plan weeks (their Mondays) an item buys snacks for.
-const weekFmt = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }))
+const weekFmt = computed(
+  () => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }),
+)
 function snackWeeksText(item: any): string {
   return ((item.snackWeeks ?? []) as string[])
-    .map((monday) => weekFmt.value.formatRange(parseIsoDate(monday)!, parseIsoDate(addDaysIso(monday, 6))!))
+    .map((monday) =>
+      weekFmt.value.formatRange(parseIsoDate(monday)!, parseIsoDate(addDaysIso(monday, 6))!),
+    )
     .join(', ')
 }
 
@@ -170,7 +188,12 @@ const hasSnackItems = computed(() => (list.value as any[]).some((i) => i.snackWe
 // Recipes whose ingredients are still on the list (unchecked), flagged on the
 // picker so adding the same recipe twice is a conscious choice.
 const recipesOnList = computed(
-  () => new Set((list.value as any[]).filter((i) => !i.checked).flatMap((i) => (i.recipes ?? []).map((r: any) => r.id))),
+  () =>
+    new Set(
+      (list.value as any[])
+        .filter((i) => !i.checked)
+        .flatMap((i) => (i.recipes ?? []).map((r: any) => r.id)),
+    ),
 )
 const errorMsg = ref('')
 
@@ -194,7 +217,10 @@ async function addItem() {
       body: {
         ingredientId: findByName(ingredients.value as any[], newItem.name)?.id ?? null,
         name: newItem.name.trim(),
-        quantity: typeof newItem.quantity === 'number' && !Number.isNaN(newItem.quantity) ? newItem.quantity : null,
+        quantity:
+          typeof newItem.quantity === 'number' && !Number.isNaN(newItem.quantity)
+            ? newItem.quantity
+            : null,
         unit: newItem.unit.trim() || null,
       },
     })
@@ -215,7 +241,10 @@ async function addItem() {
 // when the item is checked, so editing it before checking covers the
 // "needed 1, bought a 10-pack" case.
 async function updateQuantity(item: any) {
-  const qty = typeof item.quantity === 'number' && !Number.isNaN(item.quantity) ? Math.max(0, item.quantity) : null
+  const qty =
+    typeof item.quantity === 'number' && !Number.isNaN(item.quantity)
+      ? Math.max(0, item.quantity)
+      : null
   item.quantity = qty
   try {
     await $fetch(`/api/shopping-list/${item.id}`, {
@@ -312,10 +341,10 @@ async function removeAll() {
 </script>
 
 <template>
-  <!-- Mobile-first: this page is mostly used on a phone in the shop, so the
-       list comes first with large tap targets and a sticky summary bar, while
-       planning tools (generate from recipes) sit below it. -->
   <div class="space-y-4 sm:space-y-6">
+    <!-- Mobile-first: this page is mostly used on a phone in the shop, so the
+         list comes first with large tap targets and a sticky summary bar, while
+         planning tools (generate from recipes) sit below it. -->
     <div class="flex items-end justify-between gap-3">
       <div class="min-w-0">
         <h1 class="text-2xl font-bold text-slate-900">{{ t('shoppingList.title') }}</h1>
@@ -377,7 +406,9 @@ async function removeAll() {
       </button>
     </form>
 
-    <p v-if="errorMsg" role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMsg }}</p>
+    <p v-if="errorMsg" role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ errorMsg }}
+    </p>
 
     <p v-if="pending" class="text-slate-500">{{ t('common.loading') }}</p>
 
@@ -394,14 +425,22 @@ async function removeAll() {
           {{ inCart.length > 0 ? t('shoppingList.allBought') : t('shoppingList.nothingToBuy') }}
         </p>
         <template v-else>
-          <div v-for="(group, gi) in toBuyGroups" :key="group.key" :class="gi > 0 ? 'border-t border-slate-200' : ''">
+          <div
+            v-for="(group, gi) in toBuyGroups"
+            :key="group.key"
+            :class="gi > 0 ? 'border-t border-slate-200' : ''"
+          >
             <h3
               v-if="showCategoryHeadings"
               class="flex items-center gap-2 bg-slate-50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
             >
-              <span aria-hidden="true">{{ CATEGORY_ICONS[group.key as keyof typeof CATEGORY_ICONS] }}</span>
+              <span aria-hidden="true">{{
+                CATEGORY_ICONS[group.key as keyof typeof CATEGORY_ICONS]
+              }}</span>
               {{ t(`categories.${group.key}`) }}
-              <span class="font-medium normal-case tracking-normal text-slate-400">{{ group.items.length }}</span>
+              <span class="font-medium normal-case tracking-normal text-slate-400">{{
+                group.items.length
+              }}</span>
             </h3>
             <ul class="divide-y divide-slate-100">
               <li v-for="item in group.items" :key="item.id" class="flex items-center gap-2 pr-2">
@@ -423,22 +462,39 @@ async function removeAll() {
                   <span class="flex min-w-0 flex-col">
                     <span class="break-words text-base font-medium leading-snug text-slate-900">
                       {{ ingredientName(item) }}
-                      <span v-if="item.source === 'manual'" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500">
+                      <span
+                        v-if="item.source === 'manual'"
+                        class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500"
+                      >
                         {{ t('shoppingList.manualTag') }}
                       </span>
                     </span>
-                    <span v-if="needLine(item)" class="mt-0.5 text-xs text-slate-500">{{ needLine(item) }}</span>
-                    <span v-if="item.recipes?.length || item.snackWeeks?.length" class="mt-0.5 line-clamp-2 text-xs text-slate-400">
+                    <span v-if="needLine(item)" class="mt-0.5 text-xs text-slate-500">{{
+                      needLine(item)
+                    }}</span>
+                    <span
+                      v-if="item.recipes?.length || item.snackWeeks?.length"
+                      class="mt-0.5 line-clamp-2 text-xs text-slate-400"
+                    >
                       {{ t('shoppingList.forRecipes') }}
                       <template v-for="(r, i) in item.recipes" :key="r.id">
-                        <NuxtLink :to="`/recipes/${r.id}`" class="hover:text-emerald-600 hover:underline" @click.stop>{{ r.title }}</NuxtLink><template v-if="i < item.recipes.length - 1 || item.snackWeeks?.length">, </template>
+                        <NuxtLink
+                          :to="`/recipes/${r.id}`"
+                          class="hover:text-emerald-600 hover:underline"
+                          @click.stop
+                          >{{ r.title }}</NuxtLink><template
+                          v-if="i < item.recipes.length - 1 || item.snackWeeks?.length"
+                          >,
+                        </template>
                       </template>
                       <NuxtLink
                         v-if="item.snackWeeks?.length"
                         :to="{ path: '/meal-plan', query: { start: item.snackWeeks[0] } }"
                         class="hover:text-emerald-600 hover:underline"
                         @click.stop
-                      >🍎 {{ t('shoppingList.forSnacks', { weeks: snackWeeksText(item) }) }}</NuxtLink>
+                        >🍎
+                        {{ t('shoppingList.forSnacks', { weeks: snackWeeksText(item) }) }}</NuxtLink
+                      >
                     </span>
                   </span>
                 </label>
@@ -455,7 +511,10 @@ async function removeAll() {
                     >
                       −
                     </button>
-                    <span class="min-w-[4.5rem] whitespace-nowrap text-center text-sm font-medium tabular-nums text-slate-800" aria-live="polite">
+                    <span
+                      class="min-w-[4.5rem] whitespace-nowrap text-center text-sm font-medium tabular-nums text-slate-800"
+                      aria-live="polite"
+                    >
                       {{ buyText(item) }}
                     </span>
                     <button
@@ -479,12 +538,16 @@ async function removeAll() {
                       :placeholder="t('common.qty')"
                       @change="updateQuantity(item)"
                     />
-                    <span class="w-9 truncate text-sm text-slate-500">{{ unitLabel(item.unit) }}</span>
+                    <span class="w-9 truncate text-sm text-slate-500">{{
+                      unitLabel(item.unit)
+                    }}</span>
                   </div>
                   <span v-else class="text-sm text-slate-600">{{ buyText(item) }}</span>
                   <span
                     class="text-xs"
-                    :class="itemCost(item) === null ? 'text-slate-300' : 'font-medium text-slate-600'"
+                    :class="
+                      itemCost(item) === null ? 'text-slate-300' : 'font-medium text-slate-600'
+                    "
                     :title="itemCost(item) === null ? t('shoppingList.noPrice') : undefined"
                   >
                     {{ itemCost(item) === null ? '—' : formatAmount(itemCost(item)) }}
@@ -516,9 +579,17 @@ async function removeAll() {
         >
           <h2 class="font-semibold text-slate-700">
             ✓ {{ t('shoppingList.inCart') }}
-            <span class="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{{ inCart.length }}</span>
+            <span
+              class="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+              >{{ inCart.length }}</span
+            >
           </h2>
-          <span class="text-slate-400 transition" :class="showCart ? 'rotate-180' : ''" aria-hidden="true">▾</span>
+          <span
+            class="text-slate-400 transition"
+            :class="showCart ? 'rotate-180' : ''"
+            aria-hidden="true"
+            >▾</span
+          >
         </button>
         <ul v-if="showCart" class="divide-y divide-slate-100 border-t border-slate-100">
           <li v-for="item in inCart" :key="item.id" class="flex items-center gap-2 pr-2">
@@ -536,8 +607,11 @@ async function removeAll() {
               <span
                 class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
                 aria-hidden="true"
-              >✓</span>
-              <span class="min-w-0 break-words text-slate-400 line-through">{{ ingredientName(item) }}</span>
+                >✓</span
+              >
+              <span class="min-w-0 break-words text-slate-400 line-through">{{
+                ingredientName(item)
+              }}</span>
             </label>
             <div class="flex shrink-0 flex-col items-end text-xs text-slate-400">
               <span>{{ buyText(item) }}</span>
@@ -562,7 +636,10 @@ async function removeAll() {
         <div class="border-b border-amber-100 bg-amber-50 px-4 py-2.5">
           <h2 class="font-semibold text-amber-900">
             {{ t('shoppingList.runningLow') }}
-            <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ runningLow.length }}</span>
+            <span
+              class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+              >{{ runningLow.length }}</span
+            >
           </h2>
           <p class="text-xs text-amber-800/80">{{ t('shoppingList.runningLowHint') }}</p>
         </div>
@@ -592,11 +669,21 @@ async function removeAll() {
         >
           <h2 class="font-semibold text-slate-500">
             {{ t('shoppingList.atHome') }}
-            <span class="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">{{ atHome.length }}</span>
+            <span
+              class="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600"
+              >{{ atHome.length }}</span
+            >
           </h2>
-          <span class="text-slate-400 transition" :class="showAtHome ? 'rotate-180' : ''" aria-hidden="true">▾</span>
+          <span
+            class="text-slate-400 transition"
+            :class="showAtHome ? 'rotate-180' : ''"
+            aria-hidden="true"
+            >▾</span
+          >
         </button>
-        <p v-if="showAtHome" class="-mt-1.5 px-4 pb-2.5 text-xs text-slate-400">{{ t('shoppingList.atHomeHint') }}</p>
+        <p v-if="showAtHome" class="-mt-1.5 px-4 pb-2.5 text-xs text-slate-400">
+          {{ t('shoppingList.atHomeHint') }}
+        </p>
         <ul v-if="showAtHome" class="divide-y divide-slate-200/70 border-t border-slate-200/70">
           <CoveredListItem
             v-for="item in atHome"
@@ -615,22 +702,28 @@ async function removeAll() {
 
       <div v-if="canEdit" class="flex flex-wrap items-center justify-between gap-3 px-1">
         <p class="text-xs text-slate-400">{{ t('shoppingList.addedToStockHint') }}</p>
-        <button type="button" class="text-sm font-medium text-red-600 hover:underline" @click="removeAll">
+        <button
+          type="button"
+          class="text-sm font-medium text-red-600 hover:underline"
+          @click="removeAll"
+        >
           {{ t('shoppingList.deleteAll') }}
         </button>
       </div>
 
       <!-- Sticky summary: stays in reach of the thumb while scrolling. -->
       <div
-        class="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.15)] backdrop-blur sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border sm:pb-3"
+        class="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.15)] backdrop-blur sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border sm:pb-3"
       >
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
             <p class="font-semibold text-slate-900">
               💰
-              {{ costSummary.hasChecked
-                ? t('shoppingList.leftToBuy', { amount: formatAmount(costSummary.remaining) })
-                : t('shoppingList.expectedTotal', { amount: formatAmount(costSummary.total) }) }}
+              {{
+                costSummary.hasChecked
+                  ? t('shoppingList.leftToBuy', { amount: formatAmount(costSummary.remaining) })
+                  : t('shoppingList.expectedTotal', { amount: formatAmount(costSummary.total) })
+              }}
             </p>
             <p class="truncate text-xs text-slate-500">
               <template v-if="costSummary.hasChecked">
@@ -642,10 +735,15 @@ async function removeAll() {
               </template>
             </p>
           </div>
-          <span class="shrink-0 text-sm font-semibold text-emerald-700">{{ inCart.length }}/{{ shoppable }}</span>
+          <span class="shrink-0 text-sm font-semibold text-emerald-700"
+            >{{ inCart.length }}/{{ shoppable }}</span
+          >
         </div>
         <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-          <div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${progress}%` }" />
+          <div
+            class="h-full rounded-full bg-emerald-500 transition-all"
+            :style="{ width: `${progress}%` }"
+          />
         </div>
       </div>
     </template>
@@ -653,25 +751,39 @@ async function removeAll() {
     <!-- Planning: filling the list is done at home, not in the shop. Two
          sources: saved recipes, or a week's snacks & treats from the meal plan. -->
     <details v-if="canEdit" class="card group p-0" :open="list.length === 0">
-      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-slate-900 sm:px-5 [&::-webkit-details-marker]:hidden">
+      <summary
+        class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-slate-900 sm:px-5 [&::-webkit-details-marker]:hidden"
+      >
         {{ t('shoppingList.generateFrom') }}
         <span class="text-slate-400 transition group-open:rotate-180" aria-hidden="true">▾</span>
       </summary>
       <div class="border-t border-slate-100 px-4 pt-3 sm:px-5">
-        <div role="tablist" :aria-label="t('shoppingList.generateFrom')" class="flex gap-1 border-b border-slate-100">
+        <div
+          role="tablist"
+          :aria-label="t('shoppingList.generateFrom')"
+          class="flex gap-1 border-b border-slate-100"
+        >
           <button
-            v-for="tab in (['recipes', 'snacks'] as const)"
+            v-for="tab in ['recipes', 'snacks'] as const"
             :id="`plan-tab-${tab}`"
             :key="tab"
             type="button"
             role="tab"
             class="-mb-px flex-1 border-b-2 px-3 py-2 text-sm font-medium transition sm:flex-none"
-            :class="planSource === tab ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            :class="
+              planSource === tab
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            "
             :aria-selected="planSource === tab"
             :aria-controls="`plan-panel-${tab}`"
             @click="planSource = tab"
           >
-            {{ tab === 'recipes' ? `🍲 ${t('shoppingList.tabRecipes')}` : `🍎 ${t('shoppingList.tabSnacks')}` }}
+            {{
+              tab === 'recipes'
+                ? `🍲 ${t('shoppingList.tabRecipes')}`
+                : `🍎 ${t('shoppingList.tabSnacks')}`
+            }}
           </button>
         </div>
       </div>
@@ -692,40 +804,60 @@ async function removeAll() {
         class="space-y-3 px-4 py-4 sm:px-5"
       >
         <p class="text-sm text-slate-500 sm:hidden">{{ t('shoppingList.subtitle') }}</p>
-        <p v-if="recipes.length === 0" class="text-sm text-slate-500">{{ t('shoppingList.addRecipesFirst') }}</p>
+        <p v-if="recipes.length === 0" class="text-sm text-slate-500">
+          {{ t('shoppingList.addRecipesFirst') }}
+        </p>
         <div v-else class="flex flex-wrap gap-2">
           <button
             v-for="r in recipes"
             :key="r.id"
             type="button"
             class="rounded-full px-3 py-2 text-sm font-medium transition"
-            :class="selected.includes(r.id)
-              ? 'bg-emerald-600 text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+            :class="
+              selected.includes(r.id)
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            "
             :aria-pressed="selected.includes(r.id)"
             @click="toggleSelect(r.id)"
           >
             {{ r.title }}
-            <span v-if="recipesOnList.has(r.id)" class="ml-0.5 whitespace-nowrap text-xs opacity-70">· {{ t('shoppingList.onList') }}</span>
+            <span v-if="recipesOnList.has(r.id)" class="ml-0.5 whitespace-nowrap text-xs opacity-70"
+              >· {{ t('shoppingList.onList') }}</span
+            >
           </button>
         </div>
         <template v-if="hasRecipeItems">
           <fieldset class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid">
             <legend class="sr-only">{{ t('shoppingList.modeLabel') }}</legend>
             <label
-              v-for="opt in (['append', 'replace'] as const)"
+              v-for="opt in ['append', 'replace'] as const"
               :key="opt"
               class="flex cursor-pointer items-center justify-center rounded-lg px-2 py-2 text-center text-sm font-medium leading-tight transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500"
-              :class="mode === opt ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+              :class="
+                mode === opt
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              "
             >
-              <input v-model="mode" type="radio" name="generate-mode" :value="opt" class="sr-only" />
+              <input
+                v-model="mode"
+                type="radio"
+                name="generate-mode"
+                :value="opt"
+                class="sr-only"
+              />
               {{ opt === 'append' ? t('shoppingList.addToList') : t('shoppingList.replaceList') }}
             </label>
           </fieldset>
           <p class="text-xs text-slate-500">
-            {{ mode === 'append'
-              ? t('shoppingList.appendHint')
-              : hasSnackItems ? t('shoppingList.replaceHintSnacks') : t('shoppingList.replaceHint') }}
+            {{
+              mode === 'append'
+                ? t('shoppingList.appendHint')
+                : hasSnackItems
+                  ? t('shoppingList.replaceHintSnacks')
+                  : t('shoppingList.replaceHint')
+            }}
           </p>
         </template>
         <button
@@ -738,7 +870,9 @@ async function removeAll() {
           <template v-else-if="!hasRecipeItems">{{ t('shoppingList.generateList') }}</template>
           <template v-else-if="mode === 'append'">{{ t('shoppingList.addToList') }}</template>
           <template v-else>{{ t('shoppingList.replaceList') }}</template>
-          <span v-if="selected.length > 0 && !generating" class="opacity-80">({{ selected.length }})</span>
+          <span v-if="selected.length > 0 && !generating" class="opacity-80"
+            >({{ selected.length }})</span
+          >
         </button>
       </div>
     </details>

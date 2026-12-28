@@ -135,7 +135,8 @@ async function save(payload: any) {
             <span
               class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700"
             >
-              👨‍🍳 {{ t('recipes.cookedThisMonth', { count: recipe.cookedThisMonth }) }} · {{ t('recipes.cookedTotal', { count: recipe.cookedTotal }) }}
+              👨‍🍳 {{ t('recipes.cookedThisMonth', { count: recipe.cookedThisMonth }) }} ·
+              {{ t('recipes.cookedTotal', { count: recipe.cookedTotal }) }}
             </span>
           </div>
           <p v-if="recipe.description" class="text-slate-600">{{ recipe.description }}</p>
@@ -163,7 +164,14 @@ async function save(payload: any) {
             :src="`https://www.youtube-nocookie.com/embed/${youtubeId}`"
             :title="t('recipeDetail.video')"
             class="aspect-video w-full rounded-xl"
-            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allow="
+              accelerometer;
+              clipboard-write;
+              encrypted-media;
+              gyroscope;
+              picture-in-picture;
+              web-share;
+            "
             referrerpolicy="strict-origin-when-cross-origin"
             allowfullscreen
           />
@@ -172,7 +180,11 @@ async function save(payload: any) {
         <div class="card">
           <h2 class="mb-3 font-semibold text-slate-900">{{ t('recipeDetail.ingredients') }}</h2>
           <ul class="divide-y divide-slate-100">
-            <li v-for="ing in recipe.ingredients" :key="ing.id" class="flex items-center justify-between gap-3 py-2">
+            <li
+              v-for="ing in recipe.ingredients"
+              :key="ing.id"
+              class="flex items-center justify-between gap-3 py-2"
+            >
               <span class="flex items-center gap-2 text-slate-700">
                 {{ ingredientName(ing) }}
                 <span
@@ -188,7 +200,11 @@ async function save(payload: any) {
                 <template v-if="ing.cost !== null && ing.cost !== undefined">
                   <span class="text-slate-400">
                     {{ ing.quantity ?? '' }} {{ unitLabel(ing.unit) }} ×
-                    {{ formatAmount(ing.priceValue) }}<template v-if="ing.priceUnit || ing.priceQuantity > 1">/{{ ing.priceQuantity }} {{ unitLabel(ing.priceUnit) }}</template> =
+                    {{ formatAmount(ing.priceValue)
+                    }}<template v-if="ing.priceUnit || ing.priceQuantity > 1"
+                      >/{{ ing.priceQuantity }} {{ unitLabel(ing.priceUnit) }}</template
+                    >
+                    =
                   </span>
                   <span class="font-medium text-emerald-700">{{ formatAmount(ing.cost) }}</span>
                 </template>
@@ -197,20 +213,30 @@ async function save(payload: any) {
                 </span>
               </span>
             </li>
-            <li v-if="!recipe.ingredients?.length" class="py-2 text-slate-400">{{ t('recipeDetail.noIngredients') }}</li>
+            <li v-if="!recipe.ingredients?.length" class="py-2 text-slate-400">
+              {{ t('recipeDetail.noIngredients') }}
+            </li>
           </ul>
           <div
             v-if="recipe.estimatedCost !== null && recipe.estimatedCost !== undefined"
             class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3"
           >
             <span class="font-semibold text-slate-900">
-              {{ recipe.costIsPartial ? t('recipeDetail.estimatedTotalApprox') : t('recipeDetail.estimatedTotal') }}
+              {{
+                recipe.costIsPartial
+                  ? t('recipeDetail.estimatedTotalApprox')
+                  : t('recipeDetail.estimatedTotal')
+              }}
             </span>
-            <span class="font-semibold text-emerald-700">{{ formatAmount(recipe.estimatedCost) }}</span>
+            <span class="font-semibold text-emerald-700">{{
+              formatAmount(recipe.estimatedCost)
+            }}</span>
           </div>
         </div>
 
-        <p v-if="cookMsg" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ cookMsg }}</p>
+        <p v-if="cookMsg" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          {{ cookMsg }}
+        </p>
         <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
 
         <div v-if="canEdit" class="flex flex-wrap justify-end gap-2">
@@ -224,9 +250,16 @@ async function save(payload: any) {
 
       <div v-else class="space-y-4">
         <p v-if="errorMsg" class="text-sm text-red-600">{{ errorMsg }}</p>
-        <RecipeForm :initial="initial" :saving="saving" :submit-label="t('recipeDetail.saveChanges')" @submit="save">
+        <RecipeForm
+          :initial="initial"
+          :saving="saving"
+          :submit-label="t('recipeDetail.saveChanges')"
+          @submit="save"
+        >
           <template #actions>
-            <button type="button" class="btn-secondary" @click="editing = false">{{ t('common.cancel') }}</button>
+            <button type="button" class="btn-secondary" @click="editing = false">
+              {{ t('common.cancel') }}
+            </button>
           </template>
         </RecipeForm>
       </div>

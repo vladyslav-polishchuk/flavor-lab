@@ -14,7 +14,8 @@ export function cleanTranslations(value: unknown): NameTranslations {
   if (!value || typeof value !== 'object') return out
   for (const code of LOCALE_CODES) {
     const name = (value as Record<string, unknown>)[code]
-    if (typeof name === 'string' && name.trim() && name.trim().length <= 200) out[code] = name.trim()
+    if (typeof name === 'string' && name.trim() && name.trim().length <= 200)
+      out[code] = name.trim()
   }
   return out
 }

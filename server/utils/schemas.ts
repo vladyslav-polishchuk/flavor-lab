@@ -72,7 +72,16 @@ export const packQuantitySchema = z.number().positive().max(1000000).nullable().
 // Store section of an ingredient (see `ingredients.category`); the shopping
 // list groups items by it. null = other / not set. Keep in sync with
 // `INGREDIENT_CATEGORIES` in `app/utils/pantry.ts` and the DB check.
-export const INGREDIENT_CATEGORIES = ['produce', 'meat', 'dairy', 'grains', 'cooking', 'snacks', 'household', 'frozen'] as const
+export const INGREDIENT_CATEGORIES = [
+  'produce',
+  'meat',
+  'dairy',
+  'grains',
+  'cooking',
+  'snacks',
+  'household',
+  'frozen',
+] as const
 export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number]
 export const ingredientCategorySchema = z.enum(INGREDIENT_CATEGORIES).nullable().optional()
 
@@ -284,7 +293,10 @@ const dayPortionsSchema = z.object({
   dinner: portionCountSchema,
 })
 // Who usually eats which meal, Mon–Fri and at the weekend.
-export const mealPortionsSchema = z.object({ weekday: dayPortionsSchema, weekend: dayPortionsSchema })
+export const mealPortionsSchema = z.object({
+  weekday: dayPortionsSchema,
+  weekend: dayPortionsSchema,
+})
 
 export const houseRoleSchema = z.enum(['owner', 'viewer'])
 
