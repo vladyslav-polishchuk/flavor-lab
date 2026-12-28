@@ -899,10 +899,12 @@ begin
   update public.ingredients set                       serving_quantity = 1,   serving_unit = 'pieces', icon = '🍲' where id = public.seed_ingredient(hid, 'Кейтеринг: українська кухня (порція)');
 
   ---------------------------------------------------------------------------
-  -- Meal plan: a sample menu for this week and next (weeks start on Monday).
+  -- Meal plan: the two-week menu, which repeats forever. It is stored on the
+  -- days of the reference fortnight starting Monday 2024-01-01 (see
+  -- `shared/utils/mealCycle.ts`); `wk + 0` is week 1's Monday.
   -- Lunch is mostly left empty on purpose, so there are slots to try adding dishes.
   ---------------------------------------------------------------------------
-  wk := date_trunc('week', current_date)::date;
+  wk := date '2024-01-01';
 
   insert into public.meal_plan_entries (house_id, date, meal, recipe_id) values
     -- Week 1

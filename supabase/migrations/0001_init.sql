@@ -297,9 +297,15 @@ create table if not exists public.cook_logs (
   created_at  timestamptz not null default now()
 );
 
--- Meal plan: dated entries per house. Each entry puts one dish into one meal
--- slot (breakfast / lunch / dinner / snack) of one calendar day. A slot can
--- hold several entries (e.g. soup + main course), ordered by `position`.
+-- Meal plan: one two-week menu per house that repeats forever. Each entry puts
+-- one dish into one meal slot (breakfast / lunch / dinner / snack) of one day
+-- of the cycle. A slot can hold several entries (e.g. soup + main course),
+-- ordered by `position`.
+--
+-- `date` is the cycle day, stored as a day of the reference fortnight
+-- 2024-01-01 (a Monday) – 2024-01-14; the app shows it on every real day a
+-- whole number of fortnights away (see `shared/utils/mealCycle.ts`), so
+-- weekdays line up and week 1 always runs Monday → Sunday.
 --
 -- An entry is exactly one of:
 --  * a saved recipe (`recipe_id`), or
@@ -312,9 +318,6 @@ create table if not exists public.cook_logs (
 -- the day's snack (nuts, fruit, yogurt…) and the allowed treat (ice cream,
 -- chips…), picked from ingredients tagged with a `snack_kind`. A recipe (e.g.
 -- a homemade cake) works there too.
---
--- Entries are dated rather than stored as a repeating template, so past menus
--- stay as history and any two weeks can be copied forward to plan the next.
 create table if not exists public.meal_plan_entries (
   id          uuid primary key default gen_random_uuid(),
   house_id    uuid not null references public.houses (id) on delete cascade,
@@ -392,6 +395,61 @@ alter table public.meal_plan_entries
 alter table public.meal_plan_entries
   add constraint meal_plan_entries_portions_check
   check (portions is null or (recipe_id is not null and portions between 1 and 50));
+
+-- The menu as a repeating cycle. Databases from when entries were dated keep
+-- one fortnight per house (the latest that has started, else the earliest
+-- planned), moved onto the cycle days; leftovers whose cooking is dropped are
+-- cooked on their own earliest meal instead. Once every entry is on a cycle
+-- day this changes nothing, so the file can be re-run.
+do $$
+declare
+  anchor constant date := date '2024-01-01';
+begin
+  create temporary table meal_cycle_keep as
+  select house_id,
+         coalesce(max(fortnight) filter (where fortnight <= current_date), min(fortnight)) as kept_from
+  from (
+    select m.house_id, m.date - (((m.date - anchor) % 14 + 14) % 14) as fortnight
+    from public.meal_plan_entries m
+  ) p
+  group by house_id;
+
+  with orphans as (
+    select e.id,
+           first_value(e.id) over (
+             partition by e.leftover_of
+             order by e.date,
+                      case e.meal when 'breakfast' then 0 when 'lunch' then 1 when 'dinner' then 2 else 3 end,
+                      e.position
+           ) as new_cook
+    from public.meal_plan_entries e
+    join meal_cycle_keep k on k.house_id = e.house_id
+    join public.meal_plan_entries s on s.id = e.leftover_of
+    where e.date between k.kept_from and k.kept_from + 13
+      and s.date not between k.kept_from and k.kept_from + 13
+  )
+  update public.meal_plan_entries e
+  set leftover_of = nullif(o.new_cook, e.id)
+  from orphans o
+  where o.id = e.id;
+
+  delete from public.meal_plan_entries e
+  using meal_cycle_keep k
+  where e.house_id = k.house_id and e.date not between k.kept_from and k.kept_from + 13;
+
+  update public.meal_plan_entries e
+  set date = anchor + (e.date - k.kept_from)
+  from meal_cycle_keep k
+  where e.house_id = k.house_id and k.kept_from <> anchor;
+
+  drop table meal_cycle_keep;
+end $$;
+
+alter table public.meal_plan_entries
+  drop constraint if exists meal_plan_entries_cycle_date_check;
+alter table public.meal_plan_entries
+  add constraint meal_plan_entries_cycle_date_check
+  check (date between date '2024-01-01' and date '2024-01-14');
 
 create index if not exists ingredients_house_id_idx on public.ingredients (house_id);
 -- Case-insensitive uniqueness so "Eggs"/"eggs" resolve to a single ingredient.

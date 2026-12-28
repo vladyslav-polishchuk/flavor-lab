@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { compareSlots, defaultPortions } from '#shared/utils/mealPortions'
+import { CYCLE_DAYS, fromCycleDate, toCycleDate } from '#shared/utils/mealCycle'
 import type { ActiveHouse } from './house'
 import { convertibleCost } from './units'
 import { cleanTranslations } from './translations'
@@ -117,8 +118,16 @@ export async function toMealPlanEntries(client: SupabaseClient, house: ActiveHou
   return rows.map((row) => toMealPlanEntry(client, house, row, ctx))
 }
 
-/** One `MEAL_PLAN_SELECT` row, re-read by id, in the shape the client expects. */
-export async function readMealPlanEntry(client: SupabaseClient, house: ActiveHouse, id: string): Promise<MealPlanEntry> {
+/**
+ * One `MEAL_PLAN_SELECT` row, re-read by id, in the shape the client expects,
+ * shown in the cycle that holds the real day `near` (default: today).
+ */
+export async function readMealPlanEntry(
+  client: SupabaseClient,
+  house: ActiveHouse,
+  id: string,
+  near: string = new Date().toISOString().slice(0, 10),
+): Promise<MealPlanEntry> {
   const { data, error } = await client
     .from('meal_plan_entries')
     .select(MEAL_PLAN_SELECT)
@@ -126,7 +135,51 @@ export async function readMealPlanEntry(client: SupabaseClient, house: ActiveHou
     .eq('house_id', house.id)
     .single()
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  return (await toMealPlanEntries(client, house, [data]))[0]!
+  const entry = (await toMealPlanEntries(client, house, [data]))[0]!
+  return onDay(entry, fromCycleDate(entry.date, near))
+}
+
+// --- The repeating cycle ---------------------------------------------------------
+// Entries are stored on cycle days (see `#shared/utils/mealCycle`); the API
+// speaks real days and maps them onto the cycle on the way in and out.
+
+/**
+ * An entry (stored on its cycle day) as it shows on the real day `date`. Its
+ * cooking moves along, so a leftover still points at the day before it.
+ */
+export function onDay(entry: MealPlanEntry, date: string): MealPlanEntry {
+  const offset = daysBetween(entry.date, date)
+  return {
+    ...entry,
+    date,
+    leftoverOf: entry.leftoverOf ? { ...entry.leftoverOf, date: addDays(entry.leftoverOf.date, offset) } : null,
+  }
+}
+
+/**
+ * Rows stored on cycle days, repeated onto every real day from `from` to `to`
+ * (inclusive), in day order: a row shows once on each day that maps onto its
+ * cycle day.
+ */
+export function repeatOnDays<T extends { date: string }>(rows: T[], from: string, to: string): Array<{ row: T; date: string }> {
+  const byCycleDay = new Map<string, T[]>()
+  for (const row of rows) {
+    const list = byCycleDay.get(row.date) ?? []
+    list.push(row)
+    byCycleDay.set(row.date, list)
+  }
+  const out: Array<{ row: T; date: string }> = []
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    for (const row of byCycleDay.get(toCycleDate(date)) ?? []) out.push({ row, date })
+  }
+  return out
+}
+
+/** The distinct cycle days the real days from `from` to `to` (inclusive) show. */
+export function cycleDatesIn(from: string, to: string): string[] {
+  const dates = new Set<string>()
+  for (let date = from; date <= to && dates.size < CYCLE_DAYS; date = addDays(date, 1)) dates.add(toCycleDate(date))
+  return [...dates]
 }
 
 function toMealPlanEntry(client: SupabaseClient, house: ActiveHouse, row: any, ctx: BatchContext): MealPlanEntry {
@@ -301,25 +354,21 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /**
- * Delete every entry of a house between `from` and `to` (inclusive), keeping
- * leftover meals outside the range of dishes cooked inside it (see
+ * Delete every entry of a house on the cycle days that the real days `from`
+ * to `to` (inclusive) show, so two weeks or more clear the whole menu. Leftover
+ * meals on other days of dishes cooked on these days stay (see
  * `releaseLeftovers`).
  */
 export async function clearRange(client: SupabaseClient, houseId: string, from: string, to: string): Promise<void> {
+  const dates = cycleDatesIn(from, to)
   const { data, error: readErr } = await client
     .from('meal_plan_entries')
     .select('id')
     .eq('house_id', houseId)
-    .gte('date', from)
-    .lte('date', to)
+    .in('date', dates)
   if (readErr) throw createError({ statusCode: 500, statusMessage: readErr.message })
   await releaseLeftovers(client, houseId, (data ?? []).map((r) => r.id))
 
-  const { error } = await client
-    .from('meal_plan_entries')
-    .delete()
-    .eq('house_id', houseId)
-    .gte('date', from)
-    .lte('date', to)
+  const { error } = await client.from('meal_plan_entries').delete().eq('house_id', houseId).in('date', dates)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 }

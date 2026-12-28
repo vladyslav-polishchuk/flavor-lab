@@ -1,13 +1,14 @@
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
-import { mondayOf } from '../../utils/mealPlan'
+import { mondayOf, repeatOnDays } from '../../utils/mealPlan'
 import { generateListSchema } from '../../utils/schemas'
 import { convertQuantity } from '../../utils/units'
 import { countUnit, packOf, planPurchase, round, stockOf, type Amount } from '../../utils/purchase'
 
 /**
  * Build a shopping list from the selected recipes, from everything planned
- * in a meal-plan date range (recipes plus single products such as snacks), or
+ * in a meal-plan date range (recipes plus single products such as snacks, each
+ * once per day it shows on in the repeating two-week menu), or
  * from the picked snacks & treats of a range (its Snack & treat slot only):
  *  1. gather all ingredients of the chosen recipes (once per occurrence of a
  *     recipe id, so a dish planned twice is bought for twice; leftover meals
@@ -48,18 +49,18 @@ export default defineEventHandler(async (event) => {
     recipeIds = body.recipeIds
   } else {
     const range = 'mealPlan' in body ? body.mealPlan : body.snacks
+    // The menu is stored as one two-week cycle: read it all, then lay it out
+    // over the real days of the range.
     let query = client
       .from('meal_plan_entries')
       .select('date, recipe_id, ingredient_id, quantity, unit')
       .eq('house_id', house.id)
-      .gte('date', range.from)
-      .lte('date', range.to)
       // Leftovers are bought for once, where the dish is cooked.
       .is('leftover_of', null)
     if ('snacks' in body) query = query.eq('meal', 'snack')
     const { data, error: planErr } = await query
     if (planErr) throw createError({ statusCode: 500, statusMessage: planErr.message })
-    let planned = data ?? []
+    let planned = repeatOnDays(data ?? [], range.from, range.to).map(({ row, date }) => ({ ...row, date }))
     // Snacks & treats: only the products and recipes that were picked.
     if ('snacks' in body) {
       const pickedProducts = new Set(body.snacks.ingredientIds)

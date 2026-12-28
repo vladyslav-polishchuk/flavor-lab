@@ -1,4 +1,5 @@
 import { defaultPortions } from '#shared/utils/mealPortions'
+import { toCycleDate } from '#shared/utils/mealCycle'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { cookingEntryOf, nextPosition, normalizeBatch, readMealPlanEntry } from '../../utils/mealPlan'
@@ -6,7 +7,8 @@ import { mealPlanEntryPatchSchema } from '../../utils/schemas'
 
 /**
  * Change an entry:
- *  - move it to another day and/or meal slot, placing it last there. A dish
+ *  - move it to another day (a real day, mapped onto the two-week cycle)
+ *    and/or meal slot, placing it last there. A dish
  *    whose portions followed the old slot's default takes the new slot's
  *    default (a weekday lunch for one moved to dinner is for two);
  *  - set how many people eat it (`portions`);
@@ -36,7 +38,7 @@ export default defineEventHandler(async (event) => {
 
   const patch: Record<string, unknown> = {}
 
-  const date = body.date ?? current.date
+  const date = body.date ? toCycleDate(body.date) : current.date
   const meal = body.meal ?? current.meal
   const moved = date !== current.date || meal !== current.meal
   if (moved) {
@@ -81,5 +83,5 @@ export default defineEventHandler(async (event) => {
     await normalizeBatch(client, house.id, cookId ?? current.id)
   }
 
-  return readMealPlanEntry(client, house, id)
+  return readMealPlanEntry(client, house, id, body.date)
 })

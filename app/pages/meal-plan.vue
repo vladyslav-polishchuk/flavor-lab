@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { LEFTOVER_DAYS, compareSlots, defaultPortions } from '#shared/utils/mealPortions'
+import { CYCLE_DAYS, cycleStartOf } from '#shared/utils/mealCycle'
 import { SNACK_KIND_ICONS, servingOf, type PantryIngredient, type SnackKind } from '~/utils/pantry'
 import type { NameTranslations } from '#shared/utils/locales'
 
 // Two-week meal plan: 14 days × breakfast / lunch / dinner / snack & treat.
+// It is one menu that repeats forever: every two weeks show the same dishes,
+// so planning a day plans it for good (see `#shared/utils/mealCycle`).
 // Each slot holds any number of dishes: saved recipes or single products (an
 // ingredient + amount, e.g. 30 g of nuts). The snack slot
 // holds the day's snack and allowed treat; its picker offers the pantry
 // ingredients tagged as snacks / treats, one serving per click, so they are
 // priced and land on the shopping list like recipe ingredients. The visible period
-// always starts on a Monday and lives in `?start=YYYY-MM-DD`, so it can be
-// bookmarked and the browser back button walks through periods.
+// is one round of the cycle (it starts on week 1's Monday) and lives in
+// `?start=YYYY-MM-DD`, so it can be bookmarked and the browser back button
+// walks through periods: the dates change, the menu doesn't.
 //
 // A dish is either cooked in its slot (🔥) or leftovers of a batch cooked
 // earlier (♨️, e.g. Sunday's chili on Monday): only the cooking puts
@@ -46,7 +50,7 @@ interface MealPlanEntry {
   batch: { meals: number; portions: number } | null
 }
 
-const DAYS = 14
+const DAYS = CYCLE_DAYS
 const MEALS: Array<{ key: Meal; icon: string }> = [
   { key: 'breakfast', icon: '🍳' },
   { key: 'lunch', icon: '🍲' },
@@ -63,26 +67,24 @@ const route = useRoute()
 const router = useRouter()
 
 const today = toIsoDate(new Date())
-const currentMonday = mondayOf(new Date())
+const currentStart = cycleStartOf(today)
 
-// Any date in `?start` snaps to its Monday so weeks always read Mon → Sun.
+// Any date in `?start` snaps to the start of its round of the cycle, so the
+// period always reads week 1 → week 2, Mon → Sun.
 const start = computed(() => {
   const requested = parseIsoDate(route.query.start)
-  return requested ? mondayOf(requested) : currentMonday
+  return requested ? cycleStartOf(toIsoDate(requested)) : currentStart
 })
 const end = computed(() => addDaysIso(start.value, DAYS - 1))
-// Also load a few days around the period: dishes cooked just before it can be
-// eaten as leftovers in it, and leftovers of its last days land just after it.
-const fetchFrom = computed(() => addDaysIso(start.value, -LEFTOVER_DAYS))
-const fetchTo = computed(() => addDaysIso(end.value, LEFTOVER_DAYS))
 
+// Exactly one round of the cycle, so every entry (and id) shows once.
 const {
   data: entries,
   pending,
   refresh,
   error: loadError,
 } = await useFetch<MealPlanEntry[]>('/api/meal-plan', {
-  query: { from: fetchFrom, to: fetchTo },
+  query: { from: start, to: end },
   default: () => [],
   // Deep so optimistic moves (changing an entry's date/meal) re-render.
   deep: true,
@@ -91,7 +93,6 @@ const { data: recipes } = await useFetch('/api/recipes', { default: () => [] })
 const { data: ingredients } = await useFetch<PantryIngredient[]>('/api/ingredients', { default: () => [] })
 
 const errorMsg = ref('')
-const infoMsg = ref('')
 const busy = ref(false)
 
 function fail(err: any) {
@@ -102,8 +103,7 @@ function fail(err: any) {
 
 function goTo(newStart: string) {
   errorMsg.value = ''
-  infoMsg.value = ''
-  router.push({ query: newStart === currentMonday ? {} : { start: newStart } })
+  router.push({ query: newStart === currentStart ? {} : { start: newStart } })
 }
 
 const weeks = computed(() =>
@@ -144,8 +144,8 @@ const bySlot = computed(() => {
 
 const slot = (day: string, meal: Meal) => bySlot.value.get(slotKey(day, meal)) ?? []
 
-// The entries of the visible two weeks (without the days loaded around them).
-const periodEntries = computed(() => entries.value.filter((e) => e.date >= start.value && e.date <= end.value))
+// The entries of the visible two weeks: the whole menu.
+const periodEntries = computed(() => entries.value)
 
 const plannedSlots = computed(() => new Set(periodEntries.value.map((e) => slotKey(e.date, e.meal))).size)
 const totalSlots = DAYS * MEALS.length
@@ -402,12 +402,16 @@ function batchMeals(cook: MealPlanEntry) {
     .sort(compareSlots)
 }
 
-/** Empty lunch and dinner slots in the days after a cooking (from today on). */
+/**
+ * Empty lunch and dinner slots in the days after a cooking. The menu repeats,
+ * so past days count too (they come round again), but not the days after the
+ * period: a batch is cooked and eaten within one round of the cycle.
+ */
 function leftoverSlots(cook: MealPlanEntry) {
   const out: Array<{ date: string; meal: Meal; label: string; portions: number }> = []
   for (let i = 0; i <= LEFTOVER_DAYS; i++) {
     const date = addDaysIso(cook.date, i)
-    if (date < today) continue
+    if (date > end.value) break
     for (const meal of ['lunch', 'dinner'] as const) {
       if (compareSlots({ date, meal }, cook) <= 0 || slot(date, meal).length) continue
       out.push({ date, meal, label: slotLabel(date, meal), portions: defaultPortions(mealPortions.value, date, meal) })
@@ -643,33 +647,13 @@ async function buildShoppingList() {
   }
 }
 
-async function copyPrevious() {
-  if (periodEntries.value.length > 0 && !confirm(t('mealPlan.confirmCopy'))) return
-  busy.value = true
-  errorMsg.value = ''
-  infoMsg.value = ''
-  try {
-    const { count } = await $fetch<{ count: number }>('/api/meal-plan/copy', {
-      method: 'POST',
-      body: { sourceFrom: addDaysIso(start.value, -DAYS), targetFrom: start.value, days: DAYS },
-    })
-    infoMsg.value = count > 0 ? t('mealPlan.copied', { count }) : t('mealPlan.nothingToCopy')
-    await refresh()
-  } catch (err) {
-    fail(err)
-  } finally {
-    busy.value = false
-  }
-}
-
 async function clearPeriod() {
   if (!confirm(t('mealPlan.confirmClear'))) return
   busy.value = true
   errorMsg.value = ''
-  infoMsg.value = ''
   try {
+    // Two weeks: the whole repeating menu.
     await $fetch('/api/meal-plan', { method: 'DELETE', query: { from: start.value, to: end.value } })
-    // Leftovers after the period of dishes cooked in it are now cooked there.
     await refresh()
   } catch (err) {
     fail(err)
@@ -718,7 +702,10 @@ const pickerProducts = computed(() => {
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-slate-900">{{ t('mealPlan.title') }}</h1>
-        <p class="mt-1 text-slate-500">{{ formatRange(start, end) }}</p>
+        <p class="mt-1 text-slate-500">
+          {{ formatRange(start, end) }}
+          <span class="text-slate-400">· 🔁 {{ t('mealPlan.repeatsHint') }}</span>
+        </p>
       </div>
       <div class="flex items-center gap-1">
         <button
@@ -730,7 +717,7 @@ const pickerProducts = computed(() => {
         >
           ‹
         </button>
-        <button type="button" class="btn-secondary" :disabled="start === currentMonday" @click="goTo(currentMonday)">
+        <button type="button" class="btn-secondary" :disabled="start === currentStart" @click="goTo(currentStart)">
           {{ t('mealPlan.todayButton') }}
         </button>
         <button
@@ -778,9 +765,6 @@ const pickerProducts = computed(() => {
         >
           🛒 {{ t('mealPlan.buildShoppingList') }}
         </button>
-        <button type="button" class="btn-secondary" :disabled="busy" @click="copyPrevious">
-          {{ t('mealPlan.copyPrevious') }}
-        </button>
         <button type="button" class="btn-danger" :disabled="busy || periodEntries.length === 0" @click="clearPeriod">
           {{ t('mealPlan.clear') }}
         </button>
@@ -791,7 +775,6 @@ const pickerProducts = computed(() => {
       {{ t('house.viewerReadonly') }}
     </p>
     <p v-if="errorMsg || loadError" class="text-sm text-red-600">{{ errorMsg || t('common.somethingWrong') }}</p>
-    <p v-if="infoMsg" class="text-sm text-emerald-700">{{ infoMsg }}</p>
 
     <div
       v-if="leftoverPrompt && canEdit"

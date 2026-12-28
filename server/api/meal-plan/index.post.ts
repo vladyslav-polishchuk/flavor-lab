@@ -1,4 +1,5 @@
 import { defaultPortions } from '#shared/utils/mealPortions'
+import { toCycleDate } from '#shared/utils/mealCycle'
 import { getClient } from '../../utils/db'
 import { requireOwnerHouse } from '../../utils/house'
 import { defaultServing } from '../../utils/ingredients'
@@ -6,7 +7,8 @@ import { cookingEntryOf, nextPosition, normalizeBatch, readMealPlanEntry } from 
 import { mealPlanEntryCreateSchema } from '../../utils/schemas'
 
 /**
- * Add a dish to the end of a day's meal slot: a saved recipe (cooked here),
+ * Add a dish to the end of a day's meal slot (a real day: the dish goes on
+ * that day of the repeating two-week menu, so it shows every two weeks): a saved recipe (cooked here),
  * leftovers of a dish cooked earlier, or a single product (e.g. a snack; its
  * serving size is used unless a quantity is given). A dish is for the house's
  * usual number of people for the slot unless `portions` says otherwise.
@@ -15,6 +17,7 @@ export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)
   const client = await getClient(event)
   const body = mealPlanEntryCreateSchema.parse(await readBody(event))
+  const date = toCycleDate(body.date)
 
   let recipeId = body.recipeId ?? null
   let leftoverOf: string | null = null
@@ -52,15 +55,15 @@ export default defineEventHandler(async (event) => {
     .from('meal_plan_entries')
     .insert({
       house_id: house.id,
-      date: body.date,
+      date,
       meal: body.meal,
       recipe_id: recipeId,
       ingredient_id: body.ingredientId ?? null,
       leftover_of: leftoverOf,
-      portions: recipeId ? (body.portions ?? defaultPortions(house.mealPortions, body.date, body.meal)) : null,
+      portions: recipeId ? (body.portions ?? defaultPortions(house.mealPortions, date, body.meal)) : null,
       quantity: amount.quantity,
       unit: amount.unit,
-      position: await nextPosition(client, house.id, body.date, body.meal),
+      position: await nextPosition(client, house.id, date, body.meal),
     })
     .select('id')
     .single()
@@ -69,5 +72,5 @@ export default defineEventHandler(async (event) => {
   // Leftovers planned before the cooking take over the cooking.
   if (leftoverOf) await normalizeBatch(client, house.id, leftoverOf)
 
-  return readMealPlanEntry(client, house, data.id)
+  return readMealPlanEntry(client, house, data.id, body.date)
 })

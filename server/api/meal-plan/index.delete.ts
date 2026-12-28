@@ -4,8 +4,10 @@ import { clearRange } from '../../utils/mealPlan'
 import { mealPlanRangeSchema } from '../../utils/schemas'
 
 /**
- * Clear every entry between `?from` and `?to` (inclusive). Leftover meals after
- * the range of a dish cooked inside it stay, the earliest becoming the cooking.
+ * Clear the menu on the cycle days that the real days `?from` to `?to`
+ * (inclusive) show: two weeks or more clear the whole menu. Leftover meals on
+ * other days of a dish cooked on these days stay, the earliest becoming the
+ * cooking.
  */
 export default defineEventHandler(async (event) => {
   const house = await requireOwnerHouse(event)

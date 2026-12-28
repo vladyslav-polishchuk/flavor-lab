@@ -13,8 +13,10 @@ smart shopping lists, plan your meals and track your home pantry.
   sorting; each ingredient carries a typical price, an estimated shelf life and
   its store section
 - Two-week meal plan: breakfast / lunch / dinner for each day, filled with
-  saved recipes or free-text dishes, drag & drop to move (Alt to copy), copy
-  the previous two weeks forward, and turn the plan into a shopping list.
+  saved recipes or free-text dishes, drag & drop to move (Alt to copy), and
+  turn the plan into a shopping list. The menu is one two-week cycle that
+  repeats forever: plan it once and every following fortnight shows the same
+  dishes, with nothing to copy forward.
   A dish is either cooked in its meal (🔥) or leftovers of a batch cooked a
   few days earlier (♨️): leftovers need no shopping and cost nothing, so
   Sunday's chili eaten again on Monday and Tuesday is bought and priced once.

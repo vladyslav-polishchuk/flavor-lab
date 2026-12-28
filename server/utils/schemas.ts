@@ -168,7 +168,7 @@ export const isoDateSchema = z
     return !Number.isNaN(time) && new Date(time).toISOString().startsWith(s)
   }, 'Invalid date')
 
-// Longest range one request may read, clear or copy (keeps queries bounded).
+// Longest range one request may read or clear (keeps responses bounded).
 export const MAX_MEAL_PLAN_DAYS = 62
 
 export const mealPlanRangeSchema = z
@@ -260,14 +260,6 @@ export const mealPlanEntryPatchSchema = z
 // earliest becomes the cooking) or `delete` them too.
 export const mealPlanEntryDeleteSchema = z.object({
   leftovers: z.enum(['keep', 'delete']).default('keep'),
-})
-
-// Copy `days` days starting at `sourceFrom` onto the days starting at
-// `targetFrom`, replacing whatever the target days held.
-export const mealPlanCopySchema = z.object({
-  sourceFrom: isoDateSchema,
-  targetFrom: isoDateSchema,
-  days: z.number().int().min(1).max(MAX_MEAL_PLAN_DAYS),
 })
 
 /** Whole days from `from` to `to`, both `YYYY-MM-DD` (inclusive count). */
